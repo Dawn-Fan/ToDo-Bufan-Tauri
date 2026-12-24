@@ -1,5 +1,6 @@
 // 系统集成：仅在真实 Tauri 环境调用对应插件；浏览器/预览（mock）下全部静默降级。
 import { isTauri } from "./backend";
+import type { Digest } from "./types";
 
 export async function applyAutostart(enabled: boolean): Promise<void> {
   if (!isTauri) return;
@@ -40,6 +41,37 @@ export async function notify(title: string, body: string): Promise<void> {
   } catch {
     /* 忽略 */
   }
+}
+
+/**
+ * 推送每日摘要通知。桌面端走 Tauri 通知插件，浏览器预览走原生 Notification。
+ * 返回 sent（已发送）或 denied（未授权 / 环境不支持）。
+ */
+export async function notifyDigest(d: Digest): Promise<"sent" | "denied"> {
+  const title = "Todo不烦 · 每日摘要";
+  const body = `逾期 ${d.overdue} 项 · 等我验收 ${d.awaiting} 项 · 被阻塞 ${d.blocked} 项`;
+  if (isTauri) {
+    if (!(await requestNotifyPermission())) return "denied";
+    await notify(title, body);
+    return "sent";
+  }
+  if (typeof Notification === "undefined") return "denied";
+  if (Notification.permission === "default") {
+    try {
+      await Notification.requestPermission();
+    } catch {
+      return "denied";
+    }
+  }
+  if (Notification.permission !== "granted") return "denied";
+  await notify(title, body);
+  return "sent";
+}
+
+/** 本地日期 YYYY-MM-DD，用于每日摘要「一天只提醒一次」的去重键。 */
+export function localDayKey(d = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
 export async function openPath(path: string): Promise<void> {

@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from "vue";
 import { store, actions } from "../store";
+import { notifyDigest } from "../system";
 import type { Reminder, ReminderKind, Digest } from "../types";
 
 const reminders = ref<Reminder[]>([]);
 const dig = ref<Digest | null>(null);
 const loading = ref(true);
+const pushing = ref(false);
+const pushMsg = ref("");
 
 const KIND_META: Record<ReminderKind, { label: string; color: string }> = {
   AwaitingMe: { label: "等我验收", color: "var(--warn)" },
@@ -15,16 +18,39 @@ const KIND_META: Record<ReminderKind, { label: string; color: string }> = {
   Upcoming: { label: "未来 7 天", color: "var(--success)" },
 };
 
-async function load() {
-  loading.value = true;
-  const per = store.data?.settings?.reminder_per_group ?? 5;
-  const [r, d] = await Promise.all([actions.fetchReminders(per), actions.fetchDigest()]);
-  reminders.value = r;
-  dig.value = d;
-  loading.value = false;
+async function load(silent = false) {
+  if (!silent) loading.value = true;
+  const per = store.data?.settings?.reminder_per_group ?? 4;
+  try {
+    const [r, d] = await Promise.all([actions.fetchReminders(per), actions.fetchDigest()]);
+    reminders.value = r;
+    dig.value = d;
+  } finally {
+    loading.value = false;
+  }
 }
-onMounted(load);
-watch(() => store.data, () => { /* 数据变化时轻刷新 */ });
+onMounted(() => load());
+// 任务 / 设置变化后轻刷新（保留当前列表，避免整页闪成「加载中」）。
+watch(() => store.data, () => load(true));
+
+async function pushDigest() {
+  if (pushing.value) return;
+  pushing.value = true;
+  pushMsg.value = "";
+  try {
+    await load(true);
+    const d = dig.value;
+    if (!d) { pushMsg.value = "摘要尚未就绪，请稍后重试"; return; }
+    const res = await notifyDigest(d);
+    pushMsg.value = res === "sent"
+      ? "已推送每日摘要通知"
+      : "系统通知未授权或当前环境不支持（浏览器预览需允许通知，桌面端请在系统设置中允许）";
+  } catch (e) {
+    pushMsg.value = "推送失败：" + e;
+  } finally {
+    pushing.value = false;
+  }
+}
 
 const groups = computed(() => {
   const order: ReminderKind[] = ["AwaitingMe", "Chase", "Overdue", "Today", "Upcoming"];
@@ -44,6 +70,16 @@ const fmtDue = (ts: number) => {
 
 <template>
   <div class="rv">
+    <div class="rhead">
+      <div class="rhead-l">
+        <div class="rtitle">提醒中心</div>
+        <div class="rsub">汇总逾期、待验收、该催、今天与近 7 天任务；数据变化后自动刷新</div>
+      </div>
+      <div class="rhead-r">
+        <button class="btn sm" :disabled="pushing" @click="pushDigest">{{ pushing ? "推送中…" : "🔔 推送今日摘要" }}</button>
+      </div>
+    </div>
+    <p v-if="pushMsg" class="pushtip">{{ pushMsg }}</p>
     <div class="dig glass-strong">
       <div class="dcard od"><b>{{ dig?.overdue ?? 0 }}</b><span>已逾期</span></div>
       <div class="dcard aw"><b>{{ dig?.awaiting ?? 0 }}</b><span>等我验收</span></div>
@@ -83,6 +119,10 @@ const fmtDue = (ts: number) => {
 
 <style scoped>
 .rv { display: flex; flex-direction: column; gap: 16px; }
+.rhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.rtitle { font-size: 15px; font-weight: 700; color: var(--text); }
+.rsub { font-size: 12px; color: var(--text-3); margin-top: 2px; }
+.pushtip { font-size: 12px; color: var(--brand); margin: -8px 0 0; }
 .dig { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; border-radius: var(--r-card); padding: 16px; }
 .dcard { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px; border-radius: 14px; background: var(--chip); }
 .dcard b { font-size: 28px; font-weight: 800; }

@@ -16,7 +16,7 @@ import SettingsView from "./components/SettingsView.vue";
 import TodoDetailDrawer from "./components/TodoDetailDrawer.vue";
 import RequirementDrawer from "./components/RequirementDrawer.vue";
 import CommandPalette from "./components/CommandPalette.vue";
-import { applyAutostart, registerGlobalHotkey } from "./system";
+import { applyAutostart, registerGlobalHotkey, notifyDigest, localDayKey } from "./system";
 
 const naiveTheme = computed(() => (store.data?.settings?.dark ? darkTheme : null));
 const themeOverrides = {
@@ -70,12 +70,36 @@ function onAnyScroll() {
   scrollHideTimer = window.setTimeout(() => root.classList.remove("scrolling"), 650);
 }
 
+// 每日摘要：开启 daily_digest 时，每天首次启动汇总一次并推送系统通知（有需要处理的事项才推送）。
+// 用 localStorage 的按日 key 去重（一天只尝试一次，无论授权是否成功）。
+async function maybeDailyDigest() {
+  if (!store.data?.settings?.daily_digest) return;
+  const key = "todo-bufan.digest." + localDayKey();
+  try {
+    if (localStorage.getItem(key) === "1") return;
+  } catch {
+    /* 存储不可用时仍继续，只是无法跨启动去重 */
+  }
+  try {
+    const d = await actions.fetchDigest();
+    if ((d.overdue ?? 0) + (d.awaiting ?? 0) + (d.blocked ?? 0) > 0) await notifyDigest(d);
+  } catch {
+    /* 通知失败不影响启动 */
+  }
+  try {
+    localStorage.setItem(key, "1");
+  } catch {
+    /* ignore */
+  }
+}
+
 onMounted(async () => {
   await actions.load();
   document.addEventListener("keydown", onKey);
   window.addEventListener("scroll", onAnyScroll, true);
   applyAutostart(!!store.data?.settings?.autostart);
   registerGlobalHotkey();
+  void maybeDailyDigest();
 });
 onBeforeUnmount(() => {
   document.removeEventListener("keydown", onKey);
