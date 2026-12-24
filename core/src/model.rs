@@ -493,7 +493,7 @@ pub struct Settings {
     /// 滚动条：0 = 滚动时、1 = 悬停、2 = 常驻
     #[serde(default = "default_scrollbar_mode")]
     pub scrollbar_mode: u8,
-    /// 下次启动进入哪个视图：0 任务 / 1 日历 / 2 甘特 / 3 统计
+    /// 下次启动进入哪个视图：0 任务 / 1 日历 / 2 甘特 / 3 流水线 / 4 统计 / 5 人员（上限由 VIEW_COUNT = 6 钳位）
     #[serde(default)]
     pub default_view: u8,
     /// 甘特图默认缩放：0 日 / 1 周 / 2 月
