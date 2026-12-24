@@ -444,7 +444,95 @@ export function mockInvoke(cmd: string, a: Record<string, unknown>): AppData {
     case "import_backup":
       return ret();
 
+    case "add_todo_nl": {
+      const text = String(a.text ?? "").trim();
+      if (text) {
+        const id = s("next_id");
+        state.todos.push({
+          id, title: text, completed: false, list_id: Number(a.list_id ?? 1),
+          priority: "None", owner: "", created_at: now(), due_at: mockParseNatural(text),
+          subtasks: [], deps: [], tags: [],
+        } as never);
+        bump("next_id");
+      }
+      return ret();
+    }
+
+    case "reminders": {
+      const per = Number(a.per_group ?? 5);
+      const grace = Number(a.grace_days ?? 0);
+      const dayStart = new Date(); dayStart.setHours(0, 0, 0, 0);
+      const ds = Math.floor(dayStart.getTime() / 1000);
+      const de = ds + 86400, we = ds + 7 * 86400, nowT = now();
+      const out: any[] = [];
+      for (const t of state.todos as any[]) {
+        if (t.deleted_at || t.completed) continue;
+        let kind = "";
+        const log = (t.hand_log as any[]) ?? [];
+        const last = log[log.length - 1];
+        if (t.owner && last && last.kind === "Reported") kind = "AwaitingMe";
+        else if (t.owner && last && last.kind === "Handed" && t.due_at && t.due_at < nowT - grace * 86400) kind = "Chase";
+        else if (t.due_at && t.due_at < ds) kind = "Overdue";
+        else if (t.due_at && t.due_at < de) kind = "Today";
+        else if (t.due_at && t.due_at < we) kind = "Upcoming";
+        if (kind) out.push({ id: t.id, title: t.title, due: t.due_at ?? 0, kind, owner: t.owner || "" });
+      }
+      const order: Record<string, number> = { AwaitingMe: 0, Chase: 1, Overdue: 2, Today: 3, Upcoming: 4 };
+      out.sort((x, y) => (order[x.kind] - order[y.kind]) || (x.due - y.due));
+      const capped: any[] = []; const cnt: Record<string, number> = {};
+      for (const r of out) { cnt[r.kind] = (cnt[r.kind] || 0) + 1; if (cnt[r.kind] <= per) capped.push(r); }
+      return capped as never;
+    }
+
+    case "digest": {
+      const nowT = now();
+      const completed = new Set((state.todos as any[]).filter((t) => t.completed).map((t) => t.id));
+      let overdue = 0, awaiting = 0, blocked = 0;
+      for (const t of state.todos as any[]) {
+        if (t.deleted_at || t.completed) continue;
+        if (t.due_at && t.due_at < nowT) overdue++;
+        const log = (t.hand_log as any[]) ?? []; const last = log[log.length - 1];
+        if (t.owner && last && last.kind === "Reported") awaiting++;
+        if ((t.deps || []).some((d: number) => !completed.has(d))) blocked++;
+      }
+      return { overdue, awaiting, blocked } as never;
+    }
+
     default:
       throw new Error("mock 未实现命令: " + cmd);
   }
+}
+
+// 轻量自然语言时间解析（近似 core::nl_time，供浏览器预览）：今天/明天/后天/N天后/周X + HH:MM 或 H点
+function mockParseNatural(text: string): number | null {
+  const t = text;
+  const base = new Date(); base.setHours(0, 0, 0, 0);
+  let day: Date | null = null;
+  const dowMap: Record<string, number> = { 日: 0, 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 天: 0 };
+  if (/今天|今日/.test(t)) day = new Date(base);
+  else if (/明天|明日/.test(t)) { day = new Date(base); day.setDate(day.getDate() + 1); }
+  else if (/后天/.test(t)) { day = new Date(base); day.setDate(day.getDate() + 2); }
+  else if (/大后天/.test(t)) { day = new Date(base); day.setDate(day.getDate() + 3); }
+  else {
+    const rel = t.match(/(\d+)\s*天[后之]?(?:内)?/);
+    if (rel) { day = new Date(base); day.setDate(day.getDate() + Number(rel[1])); }
+  }
+  if (!day) {
+    const wk = t.match(/(?:周|星期|礼拜)([日一二三四五六天])/);
+    if (wk) {
+      const target = dowMap[wk[1]];
+      day = new Date(base);
+      let diff = (target - day.getDay() + 7) % 7; if (diff === 0) diff = 7;
+      day.setDate(day.getDate() + diff);
+    }
+  }
+  let hour: number | null = null, min = 0;
+  const hm = t.match(/(\d{1,2})[:：](\d{2})/);
+  const h = t.match(/(\d{1,2})\s*点(?:半|\s*(\d{1,2})\s*分?)?/);
+  if (hm) { hour = Number(hm[1]); min = Number(hm[2]); }
+  else if (h) { hour = Number(h[1]); min = h[2] ? Number(h[2]) : (/半/.test(h[0]) ? 30 : 0); }
+  if (!day && hour == null) return null;
+  const d = day ?? new Date(base);
+  d.setHours(hour ?? 18, min, 0, 0);
+  return Math.floor(d.getTime() / 1000);
 }

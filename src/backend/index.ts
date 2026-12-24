@@ -109,4 +109,14 @@ export const api = {
   importBackup: (src: string) => call("import_backup", { src }),
   saveTextFile: (path: string, content: string) =>
     callResult<string>("save_text_file", { path, content }),
+
+  // 自然语言时间 / 提醒 / 摘要
+  addTodoNl: (listId: number, text: string) =>
+    call("add_todo_nl", { list_id: listId, text }),
+  reminders: (perGroup: number, graceDays: number) =>
+    callRaw<import("../types").Reminder[]>("reminders", {
+      per_group: perGroup,
+      grace_days: graceDays,
+    }),
+  digest: () => callRaw<import("../types").Digest>("digest", {}),
 };

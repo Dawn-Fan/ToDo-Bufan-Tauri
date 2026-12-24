@@ -153,6 +153,22 @@ export async function run(): Promise<void> {
   const di = await api.dataInfo();
   A("data_info", !!di && !!di.data_dir && typeof di.bytes === "number");
 
+  // 17 自然语言时间解析
+  await actions.addTodoNl(store.activeList ?? 1, "明天15点交周报");
+  await tick();
+  const nlA = (store.data!.todos as any[]).find((t) => t.title === "明天15点交周报");
+  A("add_todo_nl_parsed", !!nlA && typeof nlA.due_at === "number" && nlA.due_at > 0);
+  await actions.addTodoNl(store.activeList ?? 1, "随便一个没有时间的标题");
+  await tick();
+  const nlB = (store.data!.todos as any[]).find((t) => t.title === "随便一个没有时间的标题");
+  A("add_todo_nl_no_time", !!nlB && (nlB.due_at == null || nlB.due_at === 0 || nlB.due_at === undefined));
+
+  // 18 提醒中心 + 每日摘要
+  const rs = await actions.fetchReminders(5, 0);
+  A("reminders_shape", Array.isArray(rs) && rs.every((x) => ["AwaitingMe", "Chase", "Overdue", "Today", "Upcoming"].includes(x.kind)));
+  const dg = await actions.fetchDigest();
+  A("digest_shape", !!dg && typeof dg.overdue === "number" && typeof dg.awaiting === "number" && typeof dg.blocked === "number");
+
   const pass = results.filter((r) => r.startsWith("PASS")).length;
   const el = document.getElementById("autotest-result") || (() => {
     const d = document.createElement("div");

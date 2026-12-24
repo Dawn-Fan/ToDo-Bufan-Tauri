@@ -11,6 +11,7 @@ import CalendarView from "./components/CalendarView.vue";
 import GanttView from "./components/GanttView.vue";
 import StatsView from "./components/StatsView.vue";
 import PeopleView from "./components/PeopleView.vue";
+import RemindersView from "./components/RemindersView.vue";
 import SettingsView from "./components/SettingsView.vue";
 import TodoDetailDrawer from "./components/TodoDetailDrawer.vue";
 import RequirementDrawer from "./components/RequirementDrawer.vue";
@@ -35,6 +36,7 @@ const VIEW_META: Record<string, { t: string; s: string }> = {
   pipeline: { t: "流水线", s: "需求看板，拖拽卡片流转阶段" },
   stats: { t: "统计", s: "完成情况与分布总览" },
   people: { t: "人员", s: "成员负载与交接" },
+  reminders: { t: "提醒", s: "逾期 / 待验收 / 该催 / 今天 / 近 7 天" },
   settings: { t: "设置", s: "外观、视图、数据与备份" },
 };
 const meta = computed(() => VIEW_META[store.activeView] ?? { t: "Todo不烦", s: "" });
@@ -99,6 +101,7 @@ watch(() => store.data?.settings?.scrollbar_mode, (m) => document.documentElemen
               <PipelineBoard v-else-if="store.activeView === 'pipeline'" />
               <StatsView v-else-if="store.activeView === 'stats'" />
               <PeopleView v-else-if="store.activeView === 'people'" />
+              <RemindersView v-else-if="store.activeView === 'reminders'" />
               <SettingsView v-else-if="store.activeView === 'settings'" />
             </template>
           </main>

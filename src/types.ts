@@ -170,3 +170,17 @@ export interface DataInfo {
   files: number;
   capped: boolean;
 }
+
+export type ReminderKind = "AwaitingMe" | "Chase" | "Overdue" | "Today" | "Upcoming";
+export interface Reminder {
+  id: number;
+  title: string;
+  due: number;
+  kind: ReminderKind;
+  owner: string;
+}
+export interface Digest {
+  overdue: number;
+  awaiting: number;
+  blocked: number;
+}

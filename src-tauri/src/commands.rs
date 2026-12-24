@@ -10,8 +10,8 @@ use serde_json::json;
 use tauri::State;
 
 use todo_core::{
-    files, gantt::{build_bars, Timeline, Zoom},
-    hand, AppData, Priority, Requirement, StageEvent, Subtask, Todo,
+    deps, files, gantt::{build_bars, Timeline, Zoom},
+    hand, logic, nl_time, AppData, Priority, Requirement, StageEvent, Subtask, Todo,
 };
 
 /// 共享后端状态：内存里的 AppData。
@@ -305,7 +305,7 @@ pub fn remove_subtask(state: State<AppState>, todo_id: u64, subtask_id: u64) -> 
 #[tauri::command(rename_all = "snake_case")]
 pub fn add_dep(state: State<AppState>, id: u64, dep_id: u64) -> AppData {
     let mut data = state.data.lock().unwrap();
-    if id != dep_id {
+    if id != dep_id && !deps::would_cycle(&data.todos, id, dep_id) {
         if let Some(t) = data.todos.iter_mut().find(|t| t.id == id) {
             if !t.deps.contains(&dep_id) {
                 t.deps.push(dep_id);
@@ -314,6 +314,48 @@ pub fn add_dep(state: State<AppState>, id: u64, dep_id: u64) -> AppData {
     }
     commit(&mut data);
     data.clone()
+}
+
+/// 自然语言快速添加：解析文本里的日期/时间作为截止，整串作为标题。
+#[tauri::command(rename_all = "snake_case")]
+pub fn add_todo_nl(state: State<AppState>, list_id: u64, text: String) -> AppData {
+    let mut data = state.data.lock().unwrap();
+    let text = text.trim().to_string();
+    if !text.is_empty() {
+        let due = nl_time::parse_natural(&text);
+        let id = data.next_id.max(1);
+        data.todos
+            .push(Todo::new(id, text, list_id, due, Priority::None));
+        data.next_id = id + 1;
+    }
+    commit(&mut data);
+    data.clone()
+}
+
+/// 提醒中心：等我验收 / 该催 / 已过期 / 今天 / 未来 7 天（复用 core::logic::build_reminders）。
+#[tauri::command(rename_all = "snake_case")]
+pub fn reminders(state: State<AppState>, per_group: usize, grace_days: i64) -> Vec<serde_json::Value> {
+    let data = state.data.lock().unwrap();
+    logic::build_reminders(&data.todos, now_ts(), per_group, grace_days)
+        .into_iter()
+        .map(|r| {
+            json!({
+                "id": r.id,
+                "title": r.title,
+                "due": r.due,
+                "kind": format!("{:?}", r.kind),
+                "owner": r.owner,
+            })
+        })
+        .collect()
+}
+
+/// 每日摘要：逾期 / 等我验收 / 被阻塞 的计数（复用 core::logic::digest）。
+#[tauri::command(rename_all = "snake_case")]
+pub fn digest(state: State<AppState>) -> serde_json::Value {
+    let data = state.data.lock().unwrap();
+    let d = logic::digest(&data.todos, now_ts());
+    json!({ "overdue": d.overdue, "awaiting": d.awaiting, "blocked": d.blocked })
 }
 
 #[tauri::command(rename_all = "snake_case")]

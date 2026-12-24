@@ -9,6 +9,7 @@ export type ViewKey =
   | "pipeline"
   | "stats"
   | "people"
+  | "reminders"
   | "settings";
 
 export type SmartFilter =
@@ -181,6 +182,12 @@ export const actions = {
 
   // 数据与备份
   importBackup: (src: string) => apply(api.importBackup(src)),
+
+  // 自然语言时间 / 提醒 / 摘要
+  addTodoNl: (listId: number, text: string) => apply(api.addTodoNl(listId, text)),
+  fetchReminders: (perGroup = 5, graceDays?: number) =>
+    api.reminders(perGroup, graceDays ?? store.data?.settings?.chase_grace_days ?? 0),
+  fetchDigest: () => api.digest(),
 };
 
 const VIEW_INDEX: ViewKey[] = [
@@ -443,4 +450,13 @@ export function handState(t: Todo): { state: HandStateKey; label: string } {
   const last = log[log.length - 1];
   if (last && last.kind === "Reported") return { state: "AwaitingMe", label: "等我验收" };
   return { state: "Waiting", label: "等对方" };
+}
+
+// 依赖阻塞（对齐 core::logic::is_blocked）：任一前置未完成即被阻塞
+export function isBlocked(t: Todo): boolean {
+  if (t.completed) return false;
+  const deps = (t.deps as number[] | undefined) ?? [];
+  if (!deps.length) return false;
+  const done = new Set((store.data?.todos ?? []).filter((x) => x.completed).map((x) => x.id));
+  return deps.some((d) => !done.has(d));
 }

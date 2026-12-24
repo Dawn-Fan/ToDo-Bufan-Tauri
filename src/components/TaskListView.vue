@@ -7,6 +7,7 @@ import {
   relDue,
   tagColor,
   isOverdue,
+  isBlocked,
   type SortKey,
   type GroupKey,
 } from "../store";
@@ -19,7 +20,7 @@ function submitQuick() {
   const v = quick.value.trim();
   if (v) {
     const lid = store.activeList ?? 1;
-    actions.addTodo(v, lid);
+    actions.addTodoNl(lid, v);
     quick.value = "";
   }
 }
@@ -130,6 +131,7 @@ function act(fn: () => void) {
                 </span>
                 <span v-if="t.requirement_id" class="chip req">需求内</span>
                 <span v-if="t.deps?.length" class="chip dep">依赖 {{ t.deps.length }}</span>
+                <span v-if="isBlocked(t)" class="chip blocked">⛔ 阻塞中</span>
                 <span
                   v-for="tag in t.tags"
                   :key="tag"
@@ -230,6 +232,7 @@ function act(fn: () => void) {
 .meta { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 4px; }
 .chip.req { background: var(--brand-soft); color: var(--brand); }
 .chip.dep { background: var(--warn); color: #fff; opacity: 0.9; }
+.chip.blocked { background: var(--danger-soft); color: var(--danger); font-weight: 600; }
 .chip.tag { color: #fff; }
 .right { display: flex; align-items: center; gap: 10px; }
 .due { font-size: 12px; padding: 3px 9px; border-radius: 10px; background: var(--chip); color: var(--text-2); white-space: nowrap; }
