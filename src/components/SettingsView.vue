@@ -7,11 +7,6 @@ import type { DataInfo } from "../types";
 const s = computed(() => store.data?.settings ?? ({} as any));
 const set = (k: string, v: unknown) => actions.setSettings({ [k]: v });
 
-const zooms = [90, 100, 110, 125, 150];
-function setZoom(idx: number) {
-  set("default_zoom", idx);
-  store.zoom = zooms[idx] ?? 100;
-}
 const views: { t: string; v: number }[] = [
   { t: "任务", v: 0 }, { t: "日历", v: 1 }, { t: "甘特", v: 2 },
   { t: "流水线", v: 3 }, { t: "统计", v: 4 }, { t: "人员", v: 5 },
@@ -103,12 +98,6 @@ async function doImport() {
       <div class="row">
         <div class="info"><div class="t">流畅模式</div><div class="d">关闭毛玻璃与阴影，降低 GPU 开销，提升滚动流畅度</div></div>
         <button class="toggle" :class="{ on: s.smooth_mode }" @click="set('smooth_mode', !s.smooth_mode)"><span /></button>
-      </div>
-      <div class="row">
-        <div class="info"><div class="t">界面缩放</div><div class="d">调整内容区字号与间距</div></div>
-        <div class="seg">
-          <button v-for="(z, i) in zooms" :key="z" :class="{ on: s.default_zoom === i }" @click="setZoom(i)">{{ z }}%</button>
-        </div>
       </div>
       <div class="row">
         <div class="info"><div class="t">滚动条样式</div><div class="d">纤细滚动条更省空间</div></div>

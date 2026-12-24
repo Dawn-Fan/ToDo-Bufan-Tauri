@@ -68,7 +68,7 @@ watch(
       <NavRail />
       <div class="mid">
         <AppSidebar />
-        <main class="main" :style="{ zoom: store.zoom / 100 }">
+        <main class="main">
           <p v-if="store.error" class="err">出错：{{ store.error }}</p>
           <p v-else-if="store.loading" class="loading">正在加载数据…（首次运行会创建默认数据文件）</p>
           <template v-else-if="store.data">
