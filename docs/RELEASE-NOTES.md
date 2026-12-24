@@ -2,6 +2,14 @@
 
 遵循 Semantic Versioning；每条含 `新增 / 变更 / 修复` 三栏，标注对应 `docs/IMPLEMENTATION-NOTES.md` 小节。
 
+## v0.6.5
+**修复 / 变更（布局与交互）**
+- 满高容器：`.app` 改 `100dvh` 且 `overflow:hidden`，仅 `.main` 内部滚动并加 `scrollbar-gutter:stable`
+  —— 修「点菜单时最左侧抖动」与「大片底部空白」（根因：容器未撑满视口，body 级滚动条时隐时现致横向抖动，§1.5）。
+- 统一顶栏（参考 GitX 设计分割）：顶栏承载视图标题 + 命令面板/主题；导航栏去掉重复的主题/面板按钮；
+  各视图去掉与顶栏重复的大标题。
+- 抽屉「开始/截止」由 `date` 改 `datetime`，恢复时分选择。
+
 ## v0.6.4
 **新增**
 - 人员页「导出 CSV」：Tauri 用原生保存对话框写盘、浏览器用 Blob 下载；含 UTF-8 BOM 供 Excel 正确显示中文。
