@@ -127,7 +127,7 @@ const listColor = (t: Todo) => hexOf((store.data?.lists.find((l) => l.id === t.l
 .cell.out { opacity: 0.4; }
 .cell.wk { background: color-mix(in srgb, var(--chip) 70%, var(--brand-soft)); }
 .cell.today { background: var(--brand-soft); border-color: var(--brand); }
-.cell.today .dnum { background: var(--brand); color: #fff; }
+.cell.today .dnum { background: var(--brand-solid); color: #fff; }
 .dnum { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: var(--text-2); margin-bottom: 4px; }
 .evs { display: flex; flex-direction: column; gap: 3px; }
 .ev { display: flex; align-items: center; gap: 4px; font-size: 11px; background: var(--panel); border-radius: 6px; padding: 2px 5px; }

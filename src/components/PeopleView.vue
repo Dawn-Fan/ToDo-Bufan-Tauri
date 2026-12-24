@@ -137,14 +137,14 @@ onMounted(() => { if (!persons.value.length && allOwners().length) allOwners().f
 .pcard { border-radius: var(--r-card); padding: 18px; animation: fadeUp 0.3s both; transition: box-shadow 0.16s; }
 .pcard:hover { box-shadow: var(--sh-panel); }
 .top { display: flex; align-items: center; justify-content: space-between; }
-.avatar.big { width: 44px; height: 44px; font-size: 19px; border-radius: 15px; background: linear-gradient(135deg, var(--brand-2), var(--brand)); color: #fff; display: grid; place-items: center; font-weight: 800; cursor: pointer; box-shadow: var(--sh-card); }
+.avatar.big { width: 44px; height: 44px; font-size: 19px; border-radius: var(--r-ctrl); background: var(--brand-solid); color: #fff; display: grid; place-items: center; font-weight: 800; cursor: pointer; box-shadow: var(--sh-card); }
 .ring { width: 44px; height: 44px; border-radius: 50%; background: conic-gradient(var(--success) calc(var(--p) * 1%), var(--chip) 0); display: grid; place-items: center; }
 .ring .pv { width: 34px; height: 34px; border-radius: 50%; background: var(--panel); display: grid; place-items: center; font-size: 11px; font-weight: 800; color: var(--text); }
 .name { font-size: 17px; font-weight: 700; color: var(--text); margin: 12px 0 6px; cursor: pointer; }
 .name:hover { color: var(--brand); }
 .name-edit { font-size: 16px; font-weight: 700; margin: 12px 0 6px; border: 1px solid var(--brand); background: var(--input); color: var(--text); border-radius: 8px; padding: 3px 8px; width: 100%; outline: none; }
 .load { height: 6px; background: var(--chip); border-radius: 3px; overflow: hidden; margin-bottom: 12px; }
-.fill { height: 100%; background: linear-gradient(90deg, var(--brand), var(--brand-2)); border-radius: 3px; }
+.fill { height: 100%; background: var(--brand); border-radius: 3px; }
 .stats { display: flex; gap: 12px; font-size: 11px; color: var(--text-3); flex-wrap: wrap; }
 .stats b { font-size: 15px; color: var(--text); font-weight: 800; display: block; }
 .stats .od, .stats .od b { color: var(--danger); }

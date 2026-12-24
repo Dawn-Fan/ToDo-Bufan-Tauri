@@ -8,11 +8,11 @@ const dig = ref<Digest | null>(null);
 const loading = ref(true);
 
 const KIND_META: Record<ReminderKind, { label: string; color: string }> = {
-  AwaitingMe: { label: "等我验收", color: "#e0942f" },
+  AwaitingMe: { label: "等我验收", color: "var(--warn)" },
   Chase: { label: "该催了", color: "#8b5cf6" },
-  Overdue: { label: "已逾期", color: "#e4573d" },
-  Today: { label: "今天", color: "#1e7bff" },
-  Upcoming: { label: "未来 7 天", color: "#1fa97a" },
+  Overdue: { label: "已逾期", color: "var(--danger)" },
+  Today: { label: "今天", color: "var(--brand)" },
+  Upcoming: { label: "未来 7 天", color: "var(--success)" },
 };
 
 async function load() {

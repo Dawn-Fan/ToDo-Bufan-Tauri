@@ -41,7 +41,7 @@ const due = computed(() => relDue(props.req.due_at));
 .t { font-size: 13.5px; font-weight: 600; color: var(--text); margin: 0 0 6px 4px; line-height: 1.4; }
 .src { font-size: 11px; color: var(--text-3); margin: 0 0 8px 4px; }
 .bar { height: 5px; background: var(--chip); border-radius: 3px; overflow: hidden; margin: 0 4px 8px; }
-.fill { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--brand-2)); transition: width 0.3s; }
+.fill { display: block; height: 100%; background: var(--accent, var(--brand)); transition: width var(--dur-base); }
 .foot { display: flex; align-items: center; justify-content: space-between; margin: 0 4px; font-size: 11px; color: var(--text-3); }
 .owner { display: flex; align-items: center; gap: 5px; }
 .avatar.sm { width: 18px; height: 18px; font-size: 10px; }

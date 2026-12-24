@@ -1,14 +1,14 @@
 # 页面框架地图 · UI-STRUCTURE（Tauri 版）
 
 > 面向「后续想调整某个页面」：先给顶层骨架，再逐视图列出分区、对应组件文件与常见改动落点。
-> 所有布局为 Vue 3 单文件组件 + `src/style.css` 的 AURA CSS 变量；设计约束见 [IMPLEMENTATION-NOTES.md](IMPLEMENTATION-NOTES.md) §1、[REQUIREMENTS.md](REQUIREMENTS.md) §2。
+> 所有布局为 Vue 3 单文件组件 + `src/style.css` 的 B 方向设计 token；设计约束见 [DESIGN-TOKENS.md](DESIGN-TOKENS.md)、[IMPLEMENTATION-NOTES.md](IMPLEMENTATION-NOTES.md) §1、[REQUIREMENTS.md](REQUIREMENTS.md) §2。
 
 ## 0. 窗口与关键常量
 
 | 项目 | 值 / 落点 |
 |---|---|
 | 窗口尺寸 | 默认 `1600 × 1000`，最小 `1180 × 720`（`src-tauri/tauri.conf.json`） |
-| 品牌与主题 token | `src/style.css` 的 `:root` / `html.dark` 变量，品牌蓝 `#1E7BFF`；Rust 侧常量 `core/src/lib.rs::theme_consts` |
+| 品牌与主题 token | `src/style.css` 的 `:root` / `html.dark` 变量，品牌蓝 `#125FD6`（文字 `--brand` / 白字实心 `--brand-solid`）；Rust 侧常量 `core/src/lib.rs::theme_consts` |
 | 外壳滚动 | `.app { height: 100vh; height: 100dvh; overflow: hidden }`，仅 `.main` 内部 `overflow: auto` + `scrollbar-gutter: stable`（`App.vue`） |
 | 环境徽标 | `.envbadge`，由 `isTauri` 显示「Tauri 原生」或「预览 · mock」 |
 | 主题联动 | `App.vue` 的 4 个 `watch`：`dark` → `html.dark`、`smooth_mode` → `html.smooth`、`scrollbar_mode` → `html.auto-scroll` / `html.hover-scroll` / 默认常驻、`autostart` → `applyAutostart()`；捕获阶段监听 `scroll` 驱动 `html.scrolling` |
@@ -113,8 +113,9 @@ NConfigProvider (Naive UI 主题 + themeOverrides)
 
 | 想改什么 | 去哪里 |
 |---|---|
-| 品牌色 / 圆角 / 深浅 token | `src/style.css` 的 `:root` / `html.dark`（Rust 侧同步 `core/src/lib.rs::theme_consts`，§1.3） |
-| 毛玻璃与光晕、流畅模式 | `style.css` 的 `.glass` / `.glass-strong` / `.aura-bg` + `App.vue` 的 `html.smooth` watch（§1.1、§1.2） |
+| 品牌色 / 圆角 / 字号 / 深浅 token | `src/style.css` 的 `:root` / `html.dark`（Rust 侧同步 `core/src/lib.rs::theme_consts`，§1.3、§1.6）；规范见 [DESIGN-TOKENS.md](DESIGN-TOKENS.md) |
+| 视觉对比度静态门禁 | `python scripts/check_design_tokens.py`（28 项，§1.6） |
+| 流畅模式（关闭阴影与动效） | `App.vue` 的 `html.smooth` watch + `style.css` 的 `html.smooth` 规则（§1.2、§1.6） |
 | 左侧导航入口 / 图标 | `NavRail.vue` 的 `ICONS` / `items`；新视图还需 `store.ts::ViewKey`、`App.vue::VIEW_META` 与路由分支 |
 | 智能视图与清单排序 | `AppSidebar.vue` 的 `smart` / `lists`；筛选口径在 `core/src/logic.rs`，命令在 `commands.rs` |
 | 任务行 / 详情字段 | `TaskList.vue`、`TodoDetailDrawer.vue`；字段真源是 `core/src/model.rs::Todo` |
@@ -126,7 +127,7 @@ NConfigProvider (Naive UI 主题 + themeOverrides)
 
 ## 6. 不可破坏的布局约束
 
-1. 模糊只用于结构层（导航栏、侧栏、浮层），**不要给任务行 / 卡片逐个加 `backdrop-filter`**（§1.4）。
+1. 全应用不使用 `backdrop-filter` 背景模糊与装饰渐变（B 方向，§1.4、§1.6）；承载白字的实心色一律用 `var(--brand-solid)`，不用 `var(--brand)`。
 2. 不用 CSS `zoom` 做整体缩放；吸顶 / 固定列用实心 `var(--solid)` 防渗漏（§1.4）。
 3. 保持 `.app { height: 100dvh; overflow: hidden }` 且只有 `.main` 滚动，预留 `scrollbar-gutter: stable`（§1.5）。
 4. 行悬停不做 `transform` 位移，筛选列表关掉 `list-move`（§1.4）。

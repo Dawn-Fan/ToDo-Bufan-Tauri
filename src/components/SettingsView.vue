@@ -113,7 +113,7 @@ function commitTagEdit() {
         <button class="toggle" :class="{ on: s.dark }" @click="set('dark', !s.dark)"><span /></button>
       </div>
       <div class="row">
-        <div class="info"><div class="t">流畅模式</div><div class="d">关闭毛玻璃与阴影，降低 GPU 开销，提升滚动流畅度</div></div>
+        <div class="info"><div class="t">流畅模式</div><div class="d">关闭阴影与过渡动效，降低 GPU 开销，提升滚动流畅度</div></div>
         <button class="toggle" :class="{ on: s.smooth_mode }" @click="set('smooth_mode', !s.smooth_mode)"><span /></button>
       </div>
       <div class="row">
@@ -263,7 +263,7 @@ function commitTagEdit() {
 .d { font-size: 12px; color: var(--text-3); margin-top: 2px; }
 .toggle { width: 46px; height: 27px; border-radius: 14px; border: none; background: var(--border-strong); position: relative; transition: background 0.2s; flex: none; }
 .toggle span { position: absolute; top: 3px; left: 3px; width: 21px; height: 21px; border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.25); transition: transform 0.2s; }
-.toggle.on { background: linear-gradient(135deg, var(--brand), var(--brand-2)); }
+.toggle.on { background: var(--brand-solid); }
 .toggle.on span { transform: translateX(19px); }
 .seg { display: inline-flex; padding: 3px; gap: 2px; background: var(--chip); border-radius: 11px; border: 1px solid var(--border); }
 .seg.wrap { flex-wrap: wrap; max-width: 320px; justify-content: flex-end; }

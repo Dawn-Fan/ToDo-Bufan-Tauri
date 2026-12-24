@@ -18,7 +18,7 @@ const confirmDel = ref<number | null>(null);
 
 function rebuild() {
   const cols: Column[] = [
-    { id: null, name: "未归类", color: "#948b82", reqs: [] },
+    { id: null, name: "未归类", color: "#636b88", reqs: [] },
     ...sortedStages.value.map((s) => ({ id: s.id, name: s.name, color: hexOf(s.color), reqs: [] as Requirement[] })),
   ];
   for (const r of activeRequirements.value) {

@@ -6,6 +6,13 @@
 - **发布产物**：Windows x64 NSIS 安装包 `Todo-BuFan_<版本>_x64-setup.exe`（不提供 `.msi`）。安装包未做代码签名。
 - **数据兼容**：与 GPUI 原版 [ToDo-BuFan](https://github.com/Dawn-Fan/ToDo-BuFan) 共用 v11 本地数据（`%APPDATA%\todo-bufan\todos.json`），无需迁移。
 
+## 未发布变更（main 分支）
+
+**变更**
+- 视觉体系切换为「B · 专业工具感」：低饱和中性底 + 单一品牌蓝 `#125FD6` + 高信息密度，移除 AURA 三层光斑、背景模糊与装饰渐变；圆角收敛 3 档、阴影 2 档、字号 5 档、紧凑行高 36px，启用 `tabular-nums`、统一 `:focus-visible` 与空状态骨架（§1.6）。
+- 按 WCAG 2.1 校准亮 / 暗文本与语义色，区分 `--brand`（文字 / 强调）与 `--brand-solid`（白字实心按钮）；同步 Naive UI 主题、`src/store.ts::priColor` 与 `core/src/lib.rs::theme_consts`；新增 `scripts/check_design_tokens.py`（28 项对比度静态门禁）与 [DESIGN-TOKENS.md](DESIGN-TOKENS.md)。
+- 「流畅模式」语义调整为关闭阴影与过渡 / 动画，设置页文案与文档同步；保留主内容区禁用 `backdrop-filter`、行悬停去位移等性能收敛策略与滚动条三档（默认常驻）。
+
 ## v0.7.4
 
 **修复**

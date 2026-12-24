@@ -17,15 +17,15 @@ const smart: { key: SmartFilter; label: string; icon: string }[] = [
   { key: "trash", label: "回收站", icon: "M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6" },
 ];
 const dotColor: Record<string, string> = {
-  all: "#6b78ff", today: "#1fa97a", scheduled: "#2e86de",
-  overdue: "#e4573d", done: "#948b82", inbox: "#1e7bff", trash: "#948b82",
+  all: "var(--brand)", today: "var(--success)", scheduled: "var(--info)",
+  overdue: "var(--danger)", done: "var(--none)", inbox: "var(--brand-solid)", trash: "var(--none)",
 };
 
 const addOpen = ref(false);
 const newName = ref("");
 function createList() {
   const v = newName.value.trim();
-  if (v) actions.addList(v, 0x1e7bff);
+  if (v) actions.addList(v, 0x125fd6);
   newName.value = "";
   addOpen.value = false;
 }

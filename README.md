@@ -71,7 +71,7 @@ Tauri 插件提供单实例、系统托盘（显示 / 隐藏 / 退出，关闭�
 
 ### 视觉与性能
 
-沿用原版 AURA 设计语言（品牌蓝 `#1E7BFF`、圆角与层次），在 WebView 中以 CSS 变量统一浅 / 深两套 token，实现真 `backdrop-filter` 毛玻璃与过渡动画；「流畅模式」关闭毛玻璃与光晕以降低 GPU 开销。布局采用满高容器（`.app { height: 100dvh; overflow: hidden }`），仅主内容区滚动，避免滚动条显隐导致的横向抖动与底部空白。
+采用 **B · 专业工具感**视觉体系：低饱和中性底 + 单一品牌蓝（`#125FD6`）+ 高信息密度，浅 / 深两套 CSS token 统一定义在 `src/style.css`，文本与语义色按 WCAG AA 校准（`python scripts/check_design_tokens.py` 校验 28 项全过）；无光斑、无背景模糊与装饰渐变。「流畅模式」关闭阴影与过渡动效降低 GPU 开销。布局采用满高容器（`.app { height: 100dvh; overflow: hidden }`），仅主内容区滚动，避免滚动条显隐导致的横向抖动与底部空白。详见 [docs/DESIGN-TOKENS.md](docs/DESIGN-TOKENS.md)。
 
 ## 目录结构
 
@@ -98,8 +98,9 @@ src/                      Vue 3 + TypeScript 前端
   backend/mock.ts         浏览器预览用模拟实现
   store.ts / types.ts     前端状态与数据类型
   autotest.ts             运行时无头自检（49 项断言，#autotest）
-  style.css               AURA 设计 token 与组件样式
-docs/                     需求规格、实现/界面/测试/发布/迁移/交接文档与发布记
+  style.css               B 方向设计 token 与组件样式
+scripts/check_design_tokens.py  WCAG 对比度静态校验（28 项）
+docs/                     需求规格、设计 token、实现/界面/测试/发布/迁移/交接文档与发布记
 ```
 
 ## 开发与验证
@@ -113,6 +114,7 @@ npm run tauri dev                   # Tauri 桌面开发
 npm run tauri build                 # 构建 Windows 安装包
 cargo test --manifest-path core/Cargo.toml   # 核心 crate 单元测试（341 项）
 npm run build                       # 前端构建（CI 硬门禁）
+python scripts/check_design_tokens.py # 设计 token 对比度静态校验（28 项）
 ```
 
 预览页加 `#autotest` 可运行 49 项运行时命令流自检；`npm run type-check` 为提示性检查，不作为 CI 硬门禁。CI 在 `main` 推送与 PR 上运行核心单测与前端构建；推送 `v*` tag 由 [release.yml](.github/workflows/release.yml) 在 `windows-latest` 构建并发布 NSIS 安装包。
@@ -122,6 +124,7 @@ npm run build                       # 前端构建（CI 硬门禁）
 | 文档 | 内容 |
 |---|---|
 | [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) | 需求规格：与实现解耦的功能与非功能要求 |
+| [docs/DESIGN-TOKENS.md](docs/DESIGN-TOKENS.md) | 设计 token 与视觉规范（B · 专业工具感、WCAG AA 对比度基线） |
 | [docs/IMPLEMENTATION-NOTES.md](docs/IMPLEMENTATION-NOTES.md) | 移植实现笔记：关键决策、踩坑与漂移防线 |
 | [docs/UI-STRUCTURE.md](docs/UI-STRUCTURE.md) | 页面框架地图与常见改动落点 |
 | [docs/TEST-CASES.md](docs/TEST-CASES.md) | 自动化覆盖、手动用例与已知回归点 |

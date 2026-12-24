@@ -376,10 +376,10 @@ export function taskViewGroups(): TodoGroup[] {
   const arr = taskViewTodos();
   if (store.groupBy === "priority") {
     const buckets: [string, string, string][] = [
-      ["High", "高优先", "#e4573d"],
-      ["Medium", "中优先", "#e0942f"],
-      ["Low", "低优先", "#2e86de"],
-      ["None", "无优先级", "#948b82"],
+      ["High", "高优先", "#c8402a"],
+      ["Medium", "中优先", "#9a5b00"],
+      ["Low", "低优先", "#2b6cb0"],
+      ["None", "无优先级", "#636b88"],
     ];
     return buckets
       .map(([k, label, color]) => ({
@@ -434,10 +434,10 @@ export function hexOf(n: number): string {
   return "#" + (n >>> 0).toString(16).padStart(6, "0");
 }
 export const priColor: Record<string, string> = {
-  High: "#e4573d",
-  Medium: "#e0942f",
-  Low: "#2e86de",
-  None: "#948b82",
+  High: "#c8402a",
+  Medium: "#9a5b00",
+  Low: "#2b6cb0",
+  None: "#636b88",
 };
 export function tagColor(name: string): string {
   const tg = (store.data?.tags as { name: string; color: number }[] | undefined)?.find(

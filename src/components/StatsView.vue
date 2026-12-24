@@ -17,7 +17,7 @@ const tipBg = computed(() => (dark.value ? "#2a2d4a" : "#ffffff"));
 
 const listColor = (id: number) => {
   const l = store.data?.lists.find((x) => x.id === id);
-  return l ? hexOf(l.color as number) : "#1e7bff";
+  return l ? hexOf(l.color as number) : "#125fd6";
 };
 
 const counts = computed(() => {
@@ -36,10 +36,10 @@ const counts = computed(() => {
 });
 
 const statCards = computed(() => [
-  { k: "总任务", v: counts.value.total, g: "linear-gradient(135deg,#4a8bff,#6b78ff)", ic: "▦" },
-  { k: "完成率", v: counts.value.rate + "%", g: "linear-gradient(135deg,#1fa97a,#4ec99b)", ic: "✓" },
-  { k: "今日到期", v: counts.value.today, g: "linear-gradient(135deg,#e0942f,#f0b95a)", ic: "◔" },
-  { k: "逾期未办", v: counts.value.overdue, g: "linear-gradient(135deg,#e4573d,#f08a5d)", ic: "⚑" },
+  { k: "总任务", v: counts.value.total, g: "var(--brand-solid)", ic: "▦" },
+  { k: "完成率", v: counts.value.rate + "%", g: "var(--success)", ic: "✓" },
+  { k: "今日到期", v: counts.value.today, g: "var(--warn)", ic: "◔" },
+  { k: "逾期未办", v: counts.value.overdue, g: "var(--danger)", ic: "⚑" },
 ]);
 
 const byList = computed(() => {
@@ -79,7 +79,7 @@ const barOption = computed(() => ({
       { value: byPriority.value.High, itemStyle: { color: priColor.High } },
       { value: byPriority.value.Medium, itemStyle: { color: priColor.Medium } },
       { value: byPriority.value.Low, itemStyle: { color: priColor.Low } },
-      { value: byPriority.value.None, itemStyle: { color: "#948b82" } },
+      { value: byPriority.value.None, itemStyle: { color: "#636b88" } },
     ],
   }],
 }));
@@ -105,9 +105,9 @@ const lineOption = computed(() => ({
   yAxis: { type: "value", axisLabel: { color: axisText.value }, splitLine: { lineStyle: { color: splitLine.value } } },
   series: [{
     type: "line", smooth: true, symbol: "circle", symbolSize: 6, data: trend.value.cnt,
-    lineStyle: { width: 3, color: "#1e7bff" },
-    itemStyle: { color: "#1e7bff" },
-    areaStyle: { color: { type: "linear", x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: "rgba(107,120,255,0.35)" }, { offset: 1, color: "rgba(107,120,255,0.02)" }] } },
+    lineStyle: { width: 3, color: "#125fd6" },
+    itemStyle: { color: "#125fd6" },
+    areaStyle: { color: { type: "linear", x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: "rgba(18,95,214,0.22)" }, { offset: 1, color: "rgba(18,95,214,0.01)" }] } },
   }],
 }));
 </script>

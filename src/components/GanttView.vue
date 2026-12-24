@@ -56,14 +56,14 @@ function goToday() {
 }
 
 const barColor = (b: GanttBar): string => {
-  if (b.completed) return "linear-gradient(135deg,#1fa97a,#4ec99b)";
-  if (b.overdue) return "linear-gradient(135deg,#e4573d,#f08a5d)";
+  if (b.completed) return "var(--success)";
+  if (b.overdue) return "var(--danger)";
   if (b.tag_color) return hexOf(b.tag_color);
   const m: Record<string, string> = {
-    High: "linear-gradient(135deg,#e4573d,#f08a5d)",
-    Medium: "linear-gradient(135deg,#e0942f,#f0b95a)",
-    Low: "linear-gradient(135deg,#2e86de,#4a8bff)",
-    None: "linear-gradient(135deg,#6b78ff,#1e7bff)",
+    High: "var(--danger)",
+    Medium: "var(--warn)",
+    Low: "var(--info)",
+    None: "var(--brand)",
   };
   return m[b.priority] || m.None;
 };

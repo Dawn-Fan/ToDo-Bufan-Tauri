@@ -21,10 +21,10 @@ import { applyAutostart, registerGlobalHotkey } from "./system";
 const naiveTheme = computed(() => (store.data?.settings?.dark ? darkTheme : null));
 const themeOverrides = {
   common: {
-    primaryColor: "#1e7bff",
-    primaryColorHover: "#0f6ae8",
-    primaryColorPressed: "#0f6ae8",
-    borderRadius: "12px",
+    primaryColor: "#125fd6",
+    primaryColorHover: "#0e4fb5",
+    primaryColorPressed: "#0e4fb5",
+    borderRadius: "8px",
     fontFamily: '"Microsoft YaHei UI", system-ui, sans-serif',
   },
 };

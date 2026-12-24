@@ -125,7 +125,7 @@ function setStage(id: number | null) { if (req.value) actions.moveRequirementSta
 .stag { font-size: 11px; font-weight: 700; color: #fff; padding: 3px 10px; border-radius: 9px; }
 .stag.soft { background: var(--chip); color: var(--text-2); }
 .stag.over { background: var(--danger); }
-.stag.today { background: var(--brand); }
+.stag.today { background: var(--brand-solid); }
 label { font-size: 12px; color: var(--text-3); margin-top: 4px; font-weight: 600; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .sec { border-top: 1px solid var(--sep); padding-top: 12px; margin-top: 8px; }

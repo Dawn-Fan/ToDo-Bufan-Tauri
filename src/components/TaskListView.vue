@@ -36,13 +36,13 @@ const groupOpts: { k: GroupKey; t: string }[] = [
 ];
 
 const GROUP_LABEL: Record<string, { t: string; color: string }> = {
-  Overdue: { t: "已逾期", color: "#e4573d" },
-  Today: { t: "今天", color: "#1e7bff" },
-  Tomorrow: { t: "明天", color: "#2e86de" },
-  Next7: { t: "未来 7 天", color: "#1fa97a" },
-  Later: { t: "更后", color: "#948b82" },
-  NoDate: { t: "无日期", color: "#c4bdb4" },
-  Done: { t: "已完成", color: "#948b82" },
+  Overdue: { t: "已逾期", color: "var(--danger)" },
+  Today: { t: "今天", color: "var(--brand)" },
+  Tomorrow: { t: "明天", color: "var(--info)" },
+  Next7: { t: "未来 7 天", color: "var(--success)" },
+  Later: { t: "更后", color: "var(--none)" },
+  NoDate: { t: "无日期", color: "var(--text-4)" },
+  Done: { t: "已完成", color: "var(--none)" },
 };
 const groupMap = ref<Record<number, string>>({});
 watch(

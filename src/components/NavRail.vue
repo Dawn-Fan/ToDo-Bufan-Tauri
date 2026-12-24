@@ -60,11 +60,11 @@ const items: NavItem[] = [
   border-right: 1px solid var(--border); border-radius: 0;
 }
 .logo {
-  width: 42px; height: 42px; border-radius: 13px;
-  background: linear-gradient(135deg, #2f8bff, #6b78ff);
+  width: 42px; height: 42px; border-radius: var(--r-ctrl);
+  background: var(--brand-solid);
   color: #fff; font-weight: 800; font-size: 22px;
   display: grid; place-items: center; margin-bottom: 12px;
-  box-shadow: 0 8px 18px -6px rgba(47, 139, 255, 0.7);
+  box-shadow: var(--sh-card);
 }
 .grp { display: flex; flex-direction: column; gap: 4px; width: 100%; align-items: center; }
 .nav {

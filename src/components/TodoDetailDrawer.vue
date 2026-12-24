@@ -22,7 +22,7 @@ const priOptions: { label: string; value: Priority }[] = [
   { label: "高", value: "High" }, { label: "中", value: "Medium" },
   { label: "低", value: "Low" }, { label: "无", value: "None" },
 ];
-const priTone: Record<string, string> = { High: "#e4573d", Medium: "#e0942f", Low: "#2e86de", None: "#948b82" };
+const priTone: Record<string, string> = { High: "var(--danger)", Medium: "var(--warn)", Low: "var(--info)", None: "var(--none)" };
 const ownerOptions = computed(() => allOwners().map((o) => ({ label: o, value: o })));
 const depOptions = computed(() =>
   activeTodos().filter((t) => t.id !== store.selectedTodoId).map((t) => ({ label: t.title, value: t.id })),

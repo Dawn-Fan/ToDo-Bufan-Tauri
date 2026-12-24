@@ -45,8 +45,9 @@
 ### 2.3 视觉与品牌
 
 - 应用显示名 **Todo不烦**，工程名 `todo-bufan-tauri`，安装包产品名 `Todo-BuFan`（ASCII，避免非 ASCII 文件名导致资产上传失败，§5.6）。
-- 沿用 AURA 设计语言：品牌蓝 `#1E7BFF`、圆角与层次，浅 / 深两套 CSS token 统一定义在 `src/style.css`；真 `backdrop-filter` 只用于结构层（导航栏 / 侧栏 / 浮层），内容级一律用近实心 `var(--panel)`（§1.1、§1.4）。
-- **流畅模式**（`smooth_mode`）：开启后关闭 `.aura-bg` 光晕与 `backdrop-filter`，降低 GPU 合成开销；唯一接线点是 `App.vue` 的 `html.smooth` 类切换（§1.2）。
+- 采用 **B · 专业工具感**视觉体系：低饱和中性底、单一品牌蓝 `#125FD6`、3 档圆角与 5 档字号，浅 / 深两套 CSS token 统一定义在 `src/style.css`；正文对比度 ≥4.5:1、占位符 / 色条 ≥3:1，详见 [DESIGN-TOKENS.md](DESIGN-TOKENS.md)（§1.6）。
+- 不使用 `backdrop-filter` 背景模糊、AURA 光斑与装饰渐变；结构层与内容层均用实心面板（§1.4、§1.6）。
+- **流畅模式**（`smooth_mode`）：开启后关闭阴影与全部过渡 / 动画，降低 GPU 合成开销；唯一接线点是 `App.vue` 的 `html.smooth` 类切换（§1.2、§1.6）。
 
 ## 3. 任务管理（MUST）
 
@@ -150,7 +151,7 @@
 
 ## 11. 非功能要求
 
-- **性能**：结构层才用 `backdrop-filter`；禁用非整数 `zoom` 缩放，避免边框接缝错位与像素测量失准；吸顶 / 固定列用实心背景防渗漏；行悬停不做 `transform` 位移、筛选列表关掉 `list-move`（§1.4）。
+- **性能**：全应用不使用 `backdrop-filter` 背景模糊；禁用非整数 `zoom` 缩放，避免边框接缝错位与像素测量失准；吸顶 / 固定列用实心背景防渗漏；行悬停不做 `transform` 位移、筛选列表关掉 `list-move`（§1.4、§1.6）。
 - **编码**：文本文件一律 UTF-8 无 BOM（人员 CSV 例外，需带 UTF-8 BOM）；PowerShell 禁用 `Set-Content -Encoding utf8` 与 `Get-Content -Raw` 处理含中文文件（§5.1、§5.6）。
 - **可扩展性**：新增后端命令必须同步 `commands.rs` → `main.rs::generate_handler!` → `backend/index.ts` + `mock.ts` → `store.ts`，并补 `autotest.ts`（§8.4）。
 - **可测试性**：核心逻辑为纯函数，不依赖 UI 框架；真机与浏览器 mock 共用同一套命令名与类型约定。

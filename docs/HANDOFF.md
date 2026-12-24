@@ -40,7 +40,7 @@ npm run build
 | 前后端漂移 | 前端臆造 `Folder/Link`、`from/to` 字段 | 以 `core` 结构为准 | §3.3 |
 | PowerShell 编码 | BOM 破坏 `package.json`；ANSI 读中文写回造成双重编码、产物名非法 | UTF-8 无 BOM 的 `ReadAllText/WriteAllText`；`productName` 用 ASCII | §5.1、§5.6 |
 | `Option` 取反 | `todo_groups` / `export_people_csv` 直接 `!opt` 编译失败 | `is_none()` 判断 | §8.4 |
-| 合成层开销 | 每个任务行加 `backdrop-filter` 或整体 `zoom` 导致卡顿 / 错位 | 模糊只用于结构层，不用非整数 `zoom` | §1.4 |
+| 合成层开销 | 每个任务行加 `backdrop-filter` 或整体 `zoom` 导致卡顿 / 错位 | 全应用不用背景模糊（B 方向），也不用非整数 `zoom`；改色跑 `scripts/check_design_tokens.py` | §1.4、§1.6 |
 
 ## 5. 三次误诊，都栽在同一件事上
 
