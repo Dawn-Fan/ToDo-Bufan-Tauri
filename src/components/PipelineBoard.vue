@@ -2,7 +2,7 @@
 import { ref, watch, computed } from "vue";
 import { VueDraggable } from "vue-draggable-plus";
 import type { Requirement } from "../types";
-import { store, actions, sortedStages, activeRequirements, hexOf } from "../store";
+import { store, actions, sortedStages, activeRequirements, hexOf, readableOn } from "../store";
 import RequirementCard from "./RequirementCard.vue";
 
 const Draggable = VueDraggable as any;
@@ -42,7 +42,7 @@ function submitNew() {
 }
 function submitStage() {
   const v = stageName.value.trim();
-  if (v) actions.addStage(v, 0x6b78ff);
+  if (v) actions.addStage(v, 0x125fd6);
   stageName.value = "";
   addingStage.value = false;
 }
@@ -83,7 +83,7 @@ const total = computed(() => activeRequirements.value.length);
             <input v-model="editName" class="ch-rename" @keyup.enter="commitRename(col.id!)" @blur="commitRename(col.id!)" />
           </template>
           <span v-else class="ch-nm">{{ col.name }}</span>
-          <span class="cnt">{{ col.reqs.length }}</span>
+          <span class="cnt" :style="{ background: col.color, color: readableOn(col.color) }">{{ col.reqs.length }}</span>
           <div v-if="col.id != null" class="ch-acts">
             <button class="mini" title="左移" @click="actions.moveStage(col.id, -1)">‹</button>
             <button class="mini" title="右移" @click="actions.moveStage(col.id, 1)">›</button>
@@ -132,7 +132,7 @@ const total = computed(() => activeRequirements.value.length);
 .ch-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); flex: none; }
 .ch-nm { flex: 1; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ch-rename { flex: 1; border: 1px solid var(--brand); background: var(--input); color: var(--text); border-radius: 7px; padding: 2px 6px; font-size: 13px; outline: none; min-width: 0; }
-.cnt { background: var(--accent); color: #fff; border-radius: 10px; padding: 1px 8px; font-size: 12px; font-weight: 700; }
+.cnt { border-radius: 10px; padding: 1px 8px; font-size: 12px; font-weight: 700; }
 .ch-acts { display: none; gap: 1px; }
 .col:hover .ch-acts { display: inline-flex; }
 .mini { border: none; background: transparent; color: var(--text-4); cursor: pointer; font-size: 12px; padding: 2px 4px; border-radius: 5px; white-space: nowrap; }

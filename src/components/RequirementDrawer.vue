@@ -4,7 +4,7 @@ import {
   NDrawer, NDrawerContent, NInput, NSelect, NDatePicker, NButton,
   NCheckbox, NPopconfirm, NEmpty,
 } from "naive-ui";
-import { store, actions, reqById, devTasksOf, sortedStages, hexOf, priColor, relDue } from "../store";
+import { store, actions, reqById, devTasksOf, sortedStages, hexOf, priColor, relDue, allOwners, readableOn } from "../store";
 import type { Priority } from "../types";
 import AddDevTask from "./AddDevTask.vue";
 
@@ -13,7 +13,7 @@ const visible = computed({
   get: () => store.selectedReqId !== null,
   set: (v: boolean) => { if (!v) actions.openReq(null); },
 });
-const owners = computed(() => (store.data?.owners ?? []).map((o) => ({ label: o, value: o })));
+const owners = computed(() => allOwners().map((o) => ({ label: o, value: o })));
 const priOptions: { label: string; value: Priority }[] = [
   { label: "高", value: "High" }, { label: "中", value: "Medium" }, { label: "低", value: "Low" }, { label: "无", value: "None" },
 ];
@@ -34,7 +34,7 @@ function setStage(id: number | null) { if (req.value) actions.moveRequirementSta
     <NDrawerContent :title="req?.title || '需求详情'" closable>
       <div v-if="req" class="form">
         <div class="tags">
-          <span class="stag" :style="{ background: priColor[req.priority] }">{{ req.priority === 'High' ? '高优先' : req.priority === 'Medium' ? '中优先' : req.priority === 'Low' ? '低优先' : '无优先' }}</span>
+          <span class="stag" :style="{ background: priColor[req.priority], color: readableOn(priColor[req.priority]) }">{{ req.priority === 'High' ? '高优先' : req.priority === 'Medium' ? '中优先' : req.priority === 'Low' ? '低优先' : '无优先' }}</span>
           <span class="stag soft">清单 · {{ listName }}</span>
           <span v-if="due" class="stag" :class="due.tone">期望 {{ due.text }}</span>
         </div>
@@ -48,7 +48,7 @@ function setStage(id: number | null) { if (req.value) actions.moveRequirementSta
               :key="st.id"
               class="fstep"
               :class="{ done: i <= curStageIdx, cur: i === curStageIdx }"
-              :style="i <= curStageIdx ? { background: hexOf(st.color), borderColor: hexOf(st.color) } : {}"
+              :style="i <= curStageIdx ? { background: hexOf(st.color), borderColor: hexOf(st.color), color: readableOn(hexOf(st.color)) } : {}"
               @click="setStage(st.id)"
             >
               <span class="fdot">{{ i + 1 }}</span>{{ st.name }}
@@ -131,9 +131,9 @@ label { font-size: 12px; color: var(--text-3); margin-top: 4px; font-weight: 600
 .sec { border-top: 1px solid var(--sep); padding-top: 12px; margin-top: 8px; }
 .sec-t { display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 10px; }
 .flow { display: flex; flex-wrap: wrap; gap: 6px; }
-.fstep { display: flex; align-items: center; gap: 5px; border: 1px solid var(--border); background: var(--chip); color: var(--text-3); padding: 5px 10px; border-radius: 10px; font-size: 12px; font-weight: 600; transition: all 0.15s; }
-.fstep:hover { transform: translateY(-1px); }
-.fstep.done { color: #fff; border-color: transparent; }
+.fstep { display: flex; align-items: center; gap: 5px; border: 1px solid var(--border); background: var(--chip); color: var(--text-3); padding: 5px 10px; border-radius: 10px; font-size: 12px; font-weight: 600; transition: background 0.15s, border-color 0.15s, color 0.15s; }
+.fstep:hover { border-color: var(--brand); }
+.fstep.done { border-color: transparent; }
 .fstep.cur { box-shadow: 0 0 0 2px var(--brand-soft); font-weight: 800; }
 .fdot { width: 15px; height: 15px; border-radius: 50%; background: rgba(255,255,255,0.3); display: grid; place-items: center; font-size: 10px; }
 .fstep:not(.done) .fdot { background: var(--border-strong); }

@@ -433,6 +433,18 @@ export function listActiveCount(id: number): number {
 export function hexOf(n: number): string {
   return "#" + (n >>> 0).toString(16).padStart(6, "0");
 }
+/** 在 #ffffff 与深色文字之间为给定底色挑选对比度更高的前景色（WCAG 相对亮度）。 */
+export function readableOn(hex: string): string {
+  const m = /^#?([0-9a-fA-F]{6})$/.exec(hex.trim());
+  if (!m) return "#ffffff";
+  const h = m[1];
+  const ch = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+  const lin = ch.map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  const L = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+  const onWhite = 1.05 / (L + 0.05);
+  const onDark = (L + 0.05) / (0.0152 + 0.05);
+  return onWhite >= onDark ? "#ffffff" : "#1c2032";
+}
 export const priColor: Record<string, string> = {
   High: "#c8402a",
   Medium: "#9a5b00",

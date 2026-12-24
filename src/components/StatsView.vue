@@ -136,7 +136,7 @@ const lineOption = computed(() => ({
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
 .scard { position: relative; overflow: hidden; display: flex; align-items: center; gap: 14px; padding: 18px; border-radius: var(--r-card); background: var(--panel); border: 1px solid var(--border); box-shadow: var(--sh-card); animation: fadeUp 0.3s both; }
 .scard::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--g); }
-.sico { width: 46px; height: 46px; border-radius: 14px; background: var(--g); color: #fff; display: grid; place-items: center; font-size: 22px; box-shadow: var(--sh-card); }
+.sico { width: 46px; height: 46px; border-radius: 14px; background: var(--g); color: var(--bg); display: grid; place-items: center; font-size: 22px; box-shadow: var(--sh-card); }
 .sval { font-size: 26px; font-weight: 800; color: var(--text); line-height: 1; }
 .sk { font-size: 12px; color: var(--text-3); margin-top: 4px; }
 .charts { display: grid; grid-template-columns: repeat(2, 1fr); grid-auto-rows: minmax(240px, 1fr); gap: 14px; flex: 1; min-height: 0; }

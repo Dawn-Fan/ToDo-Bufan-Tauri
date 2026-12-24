@@ -220,7 +220,7 @@ const fmtTime = (ts?: number | null) => {
 .aitem.done .att { text-decoration: line-through; color: var(--text-3); }
 .acb { width: 18px; height: 18px; flex: none; border-radius: 6px; border: 2px solid var(--border-strong); background: var(--panel); display: grid; place-items: center; color: transparent; padding: 0; }
 .acb svg { width: 11px; height: 11px; }
-.acb.on { background: var(--success); border-color: var(--success); color: #fff; }
+.acb.on { background: var(--success); border-color: var(--success); color: var(--panel); }
 .adot { width: 3px; height: 18px; border-radius: 2px; flex: none; }
 .att { flex: 1; min-width: 0; font-size: 13px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .atag.od { font-size: 11px; color: var(--danger); background: var(--danger-soft); border-radius: 6px; padding: 1px 6px; }

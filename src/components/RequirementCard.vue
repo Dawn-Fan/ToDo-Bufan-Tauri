@@ -30,12 +30,12 @@ const due = computed(() => relDue(props.req.due_at));
 
 <style scoped>
 .card {
-  position: relative; background: var(--panel); backdrop-filter: blur(12px);
+  position: relative; background: var(--panel);
   border: 1px solid var(--border); border-radius: 13px; padding: 11px 12px 10px;
-  cursor: grab; transition: transform 0.16s cubic-bezier(0.22,1,0.36,1), box-shadow 0.16s, border-color 0.14s;
+  cursor: grab; transition: box-shadow 0.16s, border-color 0.14s;
   box-shadow: var(--sh-card);
 }
-.card:hover { transform: translateY(-2px); box-shadow: var(--sh-panel); border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
+.card:hover { box-shadow: var(--sh-panel); border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
 .card:active { cursor: grabbing; }
 .pri { position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; border-radius: 3px; }
 .t { font-size: 13.5px; font-weight: 600; color: var(--text); margin: 0 0 6px 4px; line-height: 1.4; }

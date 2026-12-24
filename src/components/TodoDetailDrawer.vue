@@ -127,7 +127,7 @@ function doReject() { if (todo.value) { actions.handReject(todo.value.id, handNo
 
         <div class="grid2">
           <div class="fld"><label>清单</label>
-            <div class="static"><span class="ldot" :style="{ background: hexOf((store.data?.lists.find((l) => l.id === todo!.list_id)?.color ?? 0x1e7bff) as number) }" />{{ listName(todo.list_id) }}</div>
+            <div class="static"><span class="ldot" :style="{ background: hexOf((store.data?.lists.find((l) => l.id === todo!.list_id)?.color ?? 0x125fd6) as number) }" />{{ listName(todo.list_id) }}</div>
           </div>
           <div class="fld"><label>负责人</label>
             <NSelect filterable tag clearable size="small" :value="todo.owner || null" :options="ownerOptions" placeholder="未指派"
@@ -309,7 +309,7 @@ function doReject() { if (todo.value) { actions.handReject(todo.value.id, handNo
 .hs { font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 9px; }
 .hs.mine { background: var(--chip); color: var(--text-2); }
 .hs.waiting { background: var(--brand-soft); color: var(--brand); }
-.hs.awaitingme { background: var(--warn); color: #fff; }
+.hs.awaitingme { background: var(--warn-soft); color: var(--warn); }
 .hs.done { background: var(--success-soft); color: var(--success); }
 .hand { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
 .hrow { display: flex; gap: 10px; font-size: 12.5px; color: var(--text); }

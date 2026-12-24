@@ -7,6 +7,7 @@ import {
   taskViewTodos,
   relDue,
   tagColor,
+  readableOn,
   isOverdue,
   isBlocked,
   type SortKey,
@@ -184,7 +185,7 @@ function act(fn: () => void) {
                   v-for="tag in shownTags(t)"
                   :key="tag"
                   class="chip tag"
-                  :style="{ background: tagColor(tag) }"
+                  :style="{ background: tagColor(tag), color: readableOn(tagColor(tag)) }"
                 >{{ tag }}</span>
                 <span
                   v-if="hiddenTags(t).length"
@@ -278,13 +279,13 @@ function act(fn: () => void) {
 }
 .cb svg { width: 14px; height: 14px; }
 .cb:hover { border-color: var(--brand); }
-.cb.on { background: var(--success); border-color: var(--success); color: #fff; animation: popIn 0.22s; }
+.cb.on { background: var(--success); border-color: var(--success); color: var(--panel); animation: popIn 0.22s; }
 .body { flex: 1; min-width: 0; }
 .title { font-size: 14.5px; color: var(--text); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row.done .title { text-decoration: line-through; color: var(--text-3); }
 .meta { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 4px; }
 .chip.req { background: var(--brand-soft); color: var(--brand); }
-.chip.dep { background: var(--warn); color: #fff; opacity: 0.9; }
+.chip.dep { background: var(--warn-soft); color: var(--warn); font-weight: 600; }
 .chip.blocked { background: var(--danger-soft); color: var(--danger); font-weight: 600; }
 .chip.tag { color: #fff; }
 .chip.tag.more { background: var(--chip); color: var(--text-2); cursor: help; }
