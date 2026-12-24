@@ -55,9 +55,9 @@ function focus(o: string) {
 </template>
 
 <style scoped>
-.pv { }
+.pv { min-height: 100%; display: flex; flex-direction: column; }
 .pg { font-size: 24px; color: var(--text); margin-bottom: 16px; }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; flex: 1; align-content: center; }
 .pcard { border-radius: var(--r-card); padding: 18px; cursor: pointer; animation: fadeUp 0.3s both; transition: transform 0.16s, box-shadow 0.16s; }
 .pcard:hover { transform: translateY(-3px); box-shadow: var(--sh-panel); }
 .top { display: flex; align-items: center; justify-content: space-between; }

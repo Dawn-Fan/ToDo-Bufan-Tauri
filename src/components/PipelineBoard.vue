@@ -97,7 +97,7 @@ const total = computed(() => activeRequirements.value.length);
 .plus { font-size: 18px; color: var(--brand); font-weight: 700; }
 .add-input { flex: 1; border: none; background: transparent; outline: none; color: var(--text); font-size: 14px; }
 .add-input::placeholder { color: var(--text-4); }
-.board { display: flex; gap: 12px; align-items: flex-start; overflow-x: auto; flex: 1; padding-bottom: 10px; }
+.board { display: flex; gap: 12px; align-items: stretch; overflow-x: auto; flex: 1; min-height: 0; padding-bottom: 10px; }
 .col { flex: 1 1 0; min-width: 210px; max-width: 300px; display: flex; flex-direction: column; background: var(--glass); backdrop-filter: blur(16px) saturate(160%); border: 1px solid var(--border); border-radius: var(--r-card); overflow: hidden; box-shadow: var(--sh-card); }
 .col-h { display: flex; align-items: center; gap: 8px; padding: 11px 12px; font-weight: 700; font-size: 13px; border-bottom: 1px solid var(--sep); }
 .ch-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }

@@ -277,7 +277,7 @@ export function smartMatch(t: Todo, f: SmartFilter): boolean {
   if (dead) return false;
   switch (f) {
     case "all":
-      return !t.completed;
+      return true;
     case "today":
       return !t.completed && isToday(t);
     case "scheduled":

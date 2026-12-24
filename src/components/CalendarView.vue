@@ -109,7 +109,7 @@ const listColor = (t: Todo) => hexOf((store.data?.lists.find((l) => l.id === t.l
 </template>
 
 <style scoped>
-.cal { border-radius: var(--r-card); padding: 16px; display: flex; flex-direction: column; }
+.cal { border-radius: var(--r-card); padding: 16px; display: flex; flex-direction: column; height: 100%; }
 .ch { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
 .navs { display: flex; align-items: center; gap: 8px; }
 .mlabel { font-size: 17px; font-weight: 700; color: var(--text); min-width: 130px; text-align: center; }
@@ -121,7 +121,7 @@ const listColor = (t: Todo) => hexOf((store.data?.lists.find((l) => l.id === t.l
 .d { width: 8px; height: 8px; border-radius: 50%; }
 .dowrow { display: grid; grid-template-columns: repeat(7, 1fr); margin-bottom: 6px; }
 .dowh { text-align: center; font-size: 12px; font-weight: 700; color: var(--text-4); padding: 6px 0; }
-.grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; flex: 1; }
+.grid { display: grid; grid-template-columns: repeat(7, 1fr); grid-auto-rows: 1fr; gap: 6px; flex: 1; min-height: 0; }
 .cell { border-radius: 12px; padding: 6px; min-height: 92px; background: var(--chip); border: 1px solid transparent; cursor: pointer; transition: border-color 0.14s, transform 0.12s, background 0.14s; overflow: hidden; }
 .cell:hover { border-color: var(--brand); transform: translateY(-1px); }
 .cell.out { opacity: 0.4; }

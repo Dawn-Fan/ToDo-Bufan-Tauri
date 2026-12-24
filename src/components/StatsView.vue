@@ -132,17 +132,17 @@ const lineOption = computed(() => ({
 </template>
 
 <style scoped>
-.stats { display: flex; flex-direction: column; gap: 16px; }
+.stats { display: flex; flex-direction: column; gap: 16px; min-height: 100%; }
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
-.scard { position: relative; overflow: hidden; display: flex; align-items: center; gap: 14px; padding: 18px; border-radius: var(--r-card); background: var(--panel); backdrop-filter: blur(16px); border: 1px solid var(--border); box-shadow: var(--sh-card); animation: fadeUp 0.3s both; }
+.scard { position: relative; overflow: hidden; display: flex; align-items: center; gap: 14px; padding: 18px; border-radius: var(--r-card); background: var(--panel); border: 1px solid var(--border); box-shadow: var(--sh-card); animation: fadeUp 0.3s both; }
 .scard::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--g); }
 .sico { width: 46px; height: 46px; border-radius: 14px; background: var(--g); color: #fff; display: grid; place-items: center; font-size: 22px; box-shadow: var(--sh-card); }
 .sval { font-size: 26px; font-weight: 800; color: var(--text); line-height: 1; }
 .sk { font-size: 12px; color: var(--text-3); margin-top: 4px; }
-.charts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
-.chart { border-radius: var(--r-card); padding: 14px 16px; height: 280px; }
+.charts { display: grid; grid-template-columns: repeat(2, 1fr); grid-auto-rows: minmax(240px, 1fr); gap: 14px; flex: 1; min-height: 0; }
+.chart { border-radius: var(--r-card); padding: 14px 16px; display: flex; flex-direction: column; min-height: 0; }
 .chart.wide { grid-column: 1 / -1; }
 .ct { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
-.chart :deep(div) { height: 226px !important; }
+.chart :deep(div) { flex: 1; min-height: 0; height: auto !important; }
 @media (max-width: 720px) { .charts { grid-template-columns: 1fr; } }
 </style>
