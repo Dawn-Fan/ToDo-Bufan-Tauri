@@ -1,5 +1,6 @@
 // 自检：在真实前端运行时（Vue + store + mock）驱动命令流并断言，结果写入 #autotest-result 供无头抓取。
 import { store, actions, reqById } from "./store";
+import { api } from "./backend";
 
 const tick = (ms = 60) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -131,6 +132,26 @@ export async function run(): Promise<void> {
   await tick();
   const rj = (store.data!.todos as any[]).find((t) => t.id === u.id);
   A("hand_reject", (rj.hand_log as any[]).slice(-1)[0].kind === "Rejected");
+
+  // 14 甘特真实排程数据
+  const g = await api.ganttData(1, 800, 0);
+  A("gantt_data_shape", !!g && g.bottom.length > 0 && Array.isArray(g.bars) && g.px_per_day > 0);
+  // AT 任务无起止日期，不应出现在排程里；种子中带日期的任务才应成条
+  const dated = g.bars.length > 0 && g.bars.every((b) => typeof b.x === "number" && typeof b.width === "number" && b.width > 0);
+  A("gantt_bars_have_geometry", dated);
+
+  // 15 目录附件展开一层
+  await actions.addAttachment(u.id, "D:\\素材\\");
+  await tick();
+  const dirAtt = ((store.data!.todos as any[]).find((t) => t.id === u.id).attachments as any[])
+    .slice(-1)[0];
+  A("dir_attachment_created", dirAtt.kind === "Dir");
+  const kids = await api.listAttachmentChildren(u.id, dirAtt.id);
+  A("list_attachment_children", Array.isArray(kids) && kids.length === 2 && kids.some((k) => k.is_dir));
+
+  // 16 数据信息
+  const di = await api.dataInfo();
+  A("data_info", !!di && !!di.data_dir && typeof di.bytes === "number");
 
   const pass = results.filter((r) => r.startsWith("PASS")).length;
   const el = document.getElementById("autotest-result") || (() => {

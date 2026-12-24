@@ -25,6 +25,18 @@ async function callVoid(cmd: string, args: Record<string, unknown> = {}): Promis
   mockInvoke(cmd, args);
 }
 
+// 返回任意 JSON 的查询型命令（甘特排程、附件子项、数据信息）。
+async function callRaw<T>(cmd: string, args: Record<string, unknown> = {}): Promise<T> {
+  if (isTauri) return await tauriInvoke<T>(cmd, args);
+  return mockInvoke(cmd, args) as unknown as T;
+}
+
+// 返回错误即抛出（Result<T,String>）的命令。
+async function callResult<T>(cmd: string, args: Record<string, unknown> = {}): Promise<T> {
+  if (isTauri) return await tauriInvoke<T>(cmd, args);
+  return mockInvoke(cmd, args) as unknown as T;
+}
+
 export const api = {
   getData: () => call("get_data"),
   addTodo: (title: string, listId: number) =>
@@ -78,4 +90,21 @@ export const api = {
     call("hand_report", { id, note }),
   handReject: (id: number, note: string) =>
     call("hand_reject", { id, note }),
+
+  // 甘特排程 / 附件展开 / 数据备份
+  ganttData: (zoomIdx: number, availW: number, offsetDays: number) =>
+    callRaw<import("../types").GanttData>("gantt_data", {
+      zoom_idx: zoomIdx,
+      avail_w: availW,
+      offset_days: offsetDays,
+    }),
+  listAttachmentChildren: (todoId: number, attId: number) =>
+    callRaw<import("../types").AttachmentChild[]>("list_attachment_children", {
+      todo_id: todoId,
+      att_id: attId,
+    }),
+  dataInfo: () => callRaw<import("../types").DataInfo>("data_info", {}),
+  openDataDir: () => callVoid("open_data_dir", {}),
+  exportBackup: (root: string) => callResult<string>("export_backup", { root }),
+  importBackup: (src: string) => call("import_backup", { src }),
 };

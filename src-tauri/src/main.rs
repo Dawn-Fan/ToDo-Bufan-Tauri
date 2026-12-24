@@ -115,6 +115,12 @@ fn main() {
             commands::transfer_todo,
             commands::hand_report,
             commands::hand_reject,
+            commands::gantt_data,
+            commands::list_attachment_children,
+            commands::data_info,
+            commands::open_data_dir,
+            commands::export_backup,
+            commands::import_backup,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Todo不烦 (Tauri)");

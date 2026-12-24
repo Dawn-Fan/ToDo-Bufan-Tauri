@@ -9,7 +9,8 @@ import {
   relDue, hexOf, handState, handKindLabel,
 } from "../store";
 import { isTauri } from "../backend";
-import type { Priority, Attachment, HandEvent } from "../types";
+import { api } from "../backend";
+import type { Priority, Attachment, AttachmentChild, HandEvent } from "../types";
 
 const todo = computed(() => todoById(store.selectedTodoId));
 const visible = computed({
@@ -69,6 +70,19 @@ function addManual() {
   if (v && todo.value) { actions.addAttachment(todo.value.id, v); manualPath.value = ""; showPathInput.value = false; }
 }
 const fmtSize = (n: number) => (n >= 1048576 ? (n / 1048576).toFixed(1) + "MB" : n >= 1024 ? Math.round(n / 1024) + "KB" : n ? n + "B" : "");
+
+// 目录型附件：展开一层（core::files::list_children）
+const expanded = ref<number | null>(null);
+const kids = ref<Record<number, AttachmentChild[]>>({});
+async function toggleExpand(a: Attachment) {
+  if (a.kind !== "Dir") return;
+  if (expanded.value === a.id) { expanded.value = null; return; }
+  expanded.value = a.id;
+  if (!kids.value[a.id]) {
+    try { kids.value[a.id] = await api.listAttachmentChildren(todo.value!.id, a.id); }
+    catch { kids.value[a.id] = []; }
+  }
+}
 
 // 交接
 const toOwner = ref("");
@@ -170,15 +184,31 @@ function doReject() { if (todo.value) { actions.handReject(todo.value.id, handNo
             <button class="btn sm primary" @click="addManual">导入</button>
           </div>
           <div class="attlist">
-            <div v-for="a in attachments" :key="a.id" class="att">
-              <span class="att-ic">{{ a.kind === 'Dir' ? '📁' : '📄' }}</span>
-              <div class="att-main">
-                <span class="att-n">{{ a.name }}</span>
-                <span class="att-s muted">{{ fmtSize(a.size) || '—' }} · {{ a.kind === 'Dir' ? '目录' : '文件' }}</span>
+            <div v-for="a in attachments" :key="a.id" class="attwrap">
+              <div class="att">
+                <span class="att-ic">{{ a.kind === 'Dir' ? '📁' : '📄' }}</span>
+                <div class="att-main">
+                  <span class="att-n">{{ a.name }}</span>
+                  <span class="att-s muted">{{ fmtSize(a.size) || '—' }} · {{ a.kind === 'Dir' ? '目录' : '文件' }}</span>
+                </div>
+                <button v-if="a.kind === 'Dir'" class="mini" :title="expanded === a.id ? '收起' : '展开一层'" @click="toggleExpand(a)">{{ expanded === a.id ? '▾' : '▸' }}</button>
+                <button class="mini" title="打开" @click="actions.openAttachment(todo.id, a.id)">↗</button>
+                <button class="mini" title="在文件夹中显示" @click="actions.revealAttachment(todo.id, a.id)">📂</button>
+                <button class="mini del" title="移除" @click="actions.removeAttachment(todo.id, a.id)">✕</button>
               </div>
-              <button class="mini" title="打开" @click="actions.openAttachment(todo.id, a.id)">↗</button>
-              <button class="mini" title="在文件夹中显示" @click="actions.revealAttachment(todo.id, a.id)">📂</button>
-              <button class="mini del" title="移除" @click="actions.removeAttachment(todo.id, a.id)">✕</button>
+              <div v-if="expanded === a.id" class="kids">
+                <Transition name="fade">
+                  <div>
+                    <div v-for="(k, i) in kids[a.id] || []" :key="i" class="kid">
+                      <span>{{ k.is_dir ? '📁' : '📄' }}</span>
+                      <span class="kid-n">{{ k.name }}</span>
+                      <span class="kid-s muted">{{ k.is_dir ? '' : fmtSize(k.size) }}</span>
+                    </div>
+                    <div v-if="!kids[a.id]" class="hint">加载中…</div>
+                    <div v-else-if="!kids[a.id].length" class="hint">空目录</div>
+                  </div>
+                </Transition>
+              </div>
             </div>
             <div v-if="!attachments.length && !showPathInput" class="hint">暂无附件</div>
           </div>
@@ -264,6 +294,13 @@ function doReject() { if (todo.value) { actions.handReject(todo.value.id, handNo
 .hint { font-size: 12px; color: var(--text-4); }
 .attlist { display: flex; flex-direction: column; gap: 6px; }
 .att { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 10px; background: var(--chip); }
+.attwrap { display: flex; flex-direction: column; gap: 2px; }
+.kids { padding: 2px 0 4px 14px; display: flex; flex-direction: column; gap: 2px; }
+.kid { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--text-2); padding: 3px 8px; border-left: 2px solid var(--border); }
+.kid-n { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kid-s { font-size: 11px; }
+.fade-enter-active, .fade-leave-active { transition: opacity 0.15s; }
+.fade-enter-from, .fade-leave-to { opacity: 0; }
 .att-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .att-n { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .att-s { font-size: 11px; }

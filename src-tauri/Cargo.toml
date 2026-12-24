@@ -1,7 +1,7 @@
 [package]
 name = "todo-bufan-tauri"
-version = "0.5.0"
-description = "TodoÃ¤Â¸ÂÃ§Æ’Â¦ Ã¢â‚¬â€ Tauri + Vue Ã¦Â¡Å’Ã©ÂÂ¢Ã¥Âºâ€Ã§â€Â¨"
+version = "0.6.0"
+description = "TodoÃƒÂ¤Ã‚Â¸Ã‚ÂÃƒÂ§Ã†â€™Ã‚Â¦ ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Tauri + Vue ÃƒÂ¦Ã‚Â¡Ã…â€™ÃƒÂ©Ã‚ÂÃ‚Â¢ÃƒÂ¥Ã‚ÂºÃ¢â‚¬ÂÃƒÂ§Ã¢â‚¬ÂÃ‚Â¨"
 edition = "2021"
 rust-version = "1.77.2"
 
@@ -13,7 +13,7 @@ tauri = { version = "2", features = ["tray-icon"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 chrono = { version = "0.4", features = ["serde"] }
-# Ã¤Â¸Å½ GPUI Ã§â€°Ë†Ã¥â€¦Â±Ã§â€Â¨Ã§Å¡â€ž UI Ã¦â€”Â Ã¥â€¦Â³Ã¦Â Â¸Ã¥Â¿Æ’Ã¯Â¼Ë†core/Ã¯Â¼â€°
+# ÃƒÂ¤Ã‚Â¸Ã…Â½ GPUI ÃƒÂ§Ã¢â‚¬Â°Ã‹â€ ÃƒÂ¥Ã¢â‚¬Â¦Ã‚Â±ÃƒÂ§Ã¢â‚¬ÂÃ‚Â¨ÃƒÂ§Ã…Â¡Ã¢â‚¬Å¾ UI ÃƒÂ¦Ã¢â‚¬â€Ã‚Â ÃƒÂ¥Ã¢â‚¬Â¦Ã‚Â³ÃƒÂ¦Ã‚Â Ã‚Â¸ÃƒÂ¥Ã‚Â¿Ã†â€™ÃƒÂ¯Ã‚Â¼Ã‹â€ core/ÃƒÂ¯Ã‚Â¼Ã¢â‚¬Â°
 todo-core = { path = "../core" }
 tauri-plugin-single-instance = "2"
 tauri-plugin-autostart = "2"

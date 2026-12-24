@@ -336,6 +336,111 @@ export function mockInvoke(cmd: string, a: Record<string, unknown>): AppData {
       return ret();
     }
 
+    case "gantt_data": {
+      // 近似核心 gantt 引擎的产出（真机由 Rust 精确计算；此处给浏览器预览用）
+      const zoom = Number(a.zoom_idx ?? 1);
+      const avail = Number(a.avail_w ?? 900);
+      const off = Number(a.offset_days ?? 0);
+      const n = new Date();
+      let span: number;
+      let startD: Date;
+      if (zoom === 0) {
+        // 日档：今天前后各 2 天
+        span = 5;
+        startD = new Date(n.getFullYear(), n.getMonth(), n.getDate() - 2);
+      } else if (zoom === 1) {
+        span = 14;
+        startD = new Date(n.getFullYear(), n.getMonth(), n.getDate() - 3);
+      } else {
+        // 月档：当月
+        startD = new Date(n.getFullYear(), n.getMonth(), 1);
+        span = new Date(n.getFullYear(), n.getMonth() + 1, 0).getDate();
+      }
+      startD.setDate(startD.getDate() + off * (zoom === 2 ? 30 : span));
+      const pxPerDay = Math.max(28, avail / span);
+      const startTs = Math.floor(startD.getTime() / 1000);
+      const dow = ["日", "一", "二", "三", "四", "五", "六"];
+      const bottom: unknown[] = [];
+      for (let i = 0; i < span; i++) {
+        const d = new Date(startD);
+        d.setDate(startD.getDate() + i);
+        const weekend = d.getDay() === 0 || d.getDay() === 6;
+        bottom.push({
+          label: String(d.getDate()),
+          sub: "周" + dow[d.getDay()],
+          x: i * pxPerDay,
+          width: pxPerDay,
+          is_weekend: weekend,
+          date: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`,
+        });
+      }
+      const top = [{ label: `${startD.getFullYear()} 年 ${startD.getMonth() + 1} 月`, x: 0, width: span * pxPerDay }];
+      const todayTs = new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime() / 1000;
+      const todayIdx = Math.round((todayTs - startTs) / 86400);
+      const now = Math.floor(Date.now() / 1000);
+      const bars = state.todos
+        .filter((t) => !t.deleted_at && (t.due_at || t.start_at))
+        .map((t) => {
+          const s = (t.start_at ?? t.due_at!) as number;
+          const e = (t.due_at ?? t.start_at!) as number;
+          const subs = (t.subtasks as { completed: boolean }[]) ?? [];
+          const progress = subs.length ? Math.round((subs.filter((x) => x.completed).length / subs.length) * 100) : t.completed ? 100 : 0;
+          return {
+            todo_id: t.id,
+            x: ((s - startTs) / 86400) * pxPerDay,
+            width: Math.max(pxPerDay * 0.8, ((e - s) / 86400) * pxPerDay + pxPerDay),
+            progress,
+            overdue: !t.completed && !!t.due_at && t.due_at < now,
+            completed: t.completed,
+            priority: t.priority,
+            tag_color: 0,
+            title: t.title,
+          };
+        });
+      return {
+        total_width: span * pxPerDay,
+        px_per_day: pxPerDay,
+        days: span,
+        zoom,
+        zoom_label: zoom === 0 ? "日" : zoom === 1 ? "周" : "月",
+        start: startD.toISOString().slice(0, 10),
+        end: "",
+        today_x: todayIdx >= 0 && todayIdx < span ? todayIdx * pxPerDay : null,
+        top,
+        bottom,
+        bars,
+      } as never;
+    }
+
+    case "list_attachment_children": {
+      const t = findTodo(Number(a.todo_id));
+      const aid = Number(a.att_id);
+      const list = ((t as Record<string, unknown> | undefined)?.attachments as { id: number; kind?: string }[]) ?? [];
+      const att = list.find((x) => x.id === aid);
+      if (!att || att.kind !== "Dir") return [] as never;
+      // 预览无法读盘，返回两个示意子项（真机由 core::files::list_children 提供）
+      return [
+        { name: "说明.md", is_dir: false, size: 2048 },
+        { name: "assets", is_dir: true, size: 0 },
+      ] as never;
+    }
+
+    case "data_info":
+      return {
+        data_dir: "%APPDATA%\\todo-bufan（浏览器预览为模拟）",
+        files_dir: "%APPDATA%\\todo-bufan\\files",
+        bytes: 0,
+        files: 0,
+        capped: false,
+      } as never;
+
+    case "open_data_dir":
+    case "export_backup":
+      return ret();
+
+    case "import_backup":
+      return ret();
+
     default:
       throw new Error("mock 未实现命令: " + cmd);
   }

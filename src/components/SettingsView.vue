@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref, onMounted } from "vue";
 import { store, actions, type ViewKey } from "../store";
+import { api, isTauri } from "../backend";
+import type { DataInfo } from "../types";
 
 const s = computed(() => store.data?.settings ?? ({} as any));
 const set = (k: string, v: unknown) => actions.setSettings({ [k]: v });
@@ -17,6 +19,74 @@ const views: { t: string; v: number }[] = [
 function step(k: string, delta: number, min: number, max: number) {
   const cur = Number(s.value[k] ?? min);
   set(k, Math.max(min, Math.min(max, cur + delta)));
+}
+
+// ── 数据与备份 ──
+const info = ref<DataInfo | null>(null);
+const busy = ref(false);
+const msg = ref("");
+onMounted(async () => {
+  try {
+    info.value = await api.dataInfo();
+  } catch {
+    info.value = null;
+  }
+});
+const fmtB = (n: number) => (n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : n >= 1024 ? Math.round(n / 1024) + " KB" : n + " B");
+
+async function pickDir(): Promise<string | null> {
+  if (isTauri) {
+    try {
+      const { open } = await import("@tauri-apps/plugin-dialog");
+      const sel = await open({ directory: true, multiple: false });
+      return typeof sel === "string" ? sel : null;
+    } catch {
+      return window.prompt("输入目标文件夹路径：") || null;
+    }
+  }
+  return window.prompt("输入目标文件夹路径（浏览器预览为模拟）：") || null;
+}
+async function openDataDir() {
+  if (!isTauri) {
+    msg.value = "浏览器预览不支持打开系统目录，请用桌面版";
+    return;
+  }
+  try {
+    await api.openDataDir();
+    msg.value = "已在资源管理器中打开数据目录";
+  } catch (e) {
+    msg.value = "打开失败：" + e;
+  }
+}
+async function doExport() {
+  const root = await pickDir();
+  if (!root) return;
+  busy.value = true;
+  msg.value = "";
+  try {
+    const path = await api.exportBackup(root);
+    msg.value = isTauri ? "已导出到：" + path : "浏览器预览仅模拟导出（真机会生成备份文件夹）";
+  } catch (e) {
+    msg.value = "导出失败：" + e;
+  } finally {
+    busy.value = false;
+  }
+}
+async function doImport() {
+  const src = await pickDir();
+  if (!src) return;
+  if (!window.confirm("确定从该备份恢复？当前数据会先自动保留一份再被替换。")) return;
+  busy.value = true;
+  msg.value = "";
+  try {
+    await actions.importBackup(src);
+    msg.value = isTauri ? "已恢复并重新载入" : "浏览器预览模拟恢复";
+    info.value = await api.dataInfo();
+  } catch (e) {
+    msg.value = "恢复失败：" + e;
+  } finally {
+    busy.value = false;
+  }
 }
 </script>
 
@@ -131,6 +201,27 @@ function step(k: string, delta: number, min: number, max: number) {
         <button class="btn danger" @click="actions.clearTrash()">清空</button>
       </div>
     </section>
+
+    <section class="card">
+      <div class="card-h">数据与备份</div>
+      <div class="row">
+        <div class="info">
+          <div class="t">存储位置</div>
+          <div class="d mono">{{ info?.data_dir || '读取中…' }}</div>
+          <div class="d" v-if="info">附件：{{ fmtB(info.bytes) }}{{ info.capped ? '（较多，未完全统计）' : '' }} · {{ info.files }} 个文件</div>
+        </div>
+        <button class="btn" @click="openDataDir">打开目录</button>
+      </div>
+      <div class="row">
+        <div class="info"><div class="t">导出备份</div><div class="d">把数据与附件成套复制到所选文件夹（含恢复说明）</div></div>
+        <button class="btn primary" :disabled="busy" @click="doExport">导出…</button>
+      </div>
+      <div class="row">
+        <div class="info"><div class="t">从备份恢复</div><div class="d">选择备份文件夹替换当前数据（恢复前自动保留现状）</div></div>
+        <button class="btn" :disabled="busy" @click="doImport">恢复…</button>
+      </div>
+      <p v-if="msg" class="dbmsg">{{ msg }}</p>
+    </section>
   </div>
 </template>
 
@@ -158,4 +249,6 @@ function step(k: string, delta: number, min: number, max: number) {
 .stepper span { min-width: 48px; text-align: center; font-size: 13px; font-weight: 700; color: var(--text); }
 .steplist { display: flex; gap: 10px; }
 .row.danger .t { color: var(--danger); }
+.mono { font-family: ui-monospace, "Consolas", monospace; font-size: 11px; word-break: break-all; }
+.dbmsg { font-size: 12px; color: var(--brand); margin: 4px 0 10px; }
 </style>

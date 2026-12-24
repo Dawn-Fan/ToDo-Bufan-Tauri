@@ -45,6 +45,36 @@ Tauri 侧对应 `html.smooth` 类：关闭 `.aura-bg` 与所有 `backdrop-filter
 `PipelineBoard` 用 `const Draggable = VueDraggable as any` 规避，运行时不变；
 这是**明知类型的取舍**，不是绕过——若将来类型补全可去掉该别名。
 
+### 2.3 甘特条形拖动 setPointerCapture 兜底（坑）
+`bar` 的 `pointerdown` 里调 `setPointerCapture(e.pointerId)`。真实指针没问题，但**程序化派发的事件
+没有活动指针**，会抛 `NotFoundError`；若不 `try/catch`，异常发生在「设置拖动状态」之前 → 整条拖动链静默失效
+（表现为「拖了没反应」，而单测/数据层全绿）。故 `onBarDown` 把该调用包进 `try {} catch {}`。
+拖动落点换算：`deltaDays = round(dx / px_per_day)`，`px_per_day` 由 `gantt_data` 回传；随后只调
+`update_todo(start_at/due_at)`，**不新增后端命令**——排程重算靠 `watch(store.data)` 自动 `fetchGantt`。
+
+## 七、甘特真实排程数据（新增）
+
+### 7.1 复用 core::gantt，返回 json! 而非改核心结构（决策）
+`Timeline / Tick / HeadCell / Bar` 未 `derive(Serialize)`。为不动核心（保持 341 单测），`gantt_data` 命令用
+`serde_json::json!` 把字段投影成前端 `GanttData`。**唯一渲染真源**是这个命令的字段名，前端 `types.ts::GanttData`
+须逐一对齐（漂移点）。缩放 `zoom_idx`、时间窗平移 `offset_days`、可用宽 `avail_w` 全由前端传入，核心负责刻度/对齐/取色。
+
+### 7.2 浏览器 mock 是近似、真机是引擎（经验）
+mock 的 `gantt_data` 只给「按天刻度 + 起止算条」的近似（预览够用）；**日档的 24 小时刻度、月档列宽自适应、
+精确今天时间线**只有真机 Rust 引擎才有。二者命令名一致，前端一份渲染代码通吃（对齐 §3.4）。
+
+## 八、数据与备份（新增）
+
+### 8.1 备份一律复用 core::model（决策）
+`export_to / import_from / data_dir / dir_usage / files_root` 都在 `core::model`（经 `pub use model::*` 暴露）。
+命令层只做「先 commit 落盘再导出」「import 后 `load_data()` 重载内存」的编排。`export_to` 生成
+`todo-bufan-backup-<时间戳>/` 并附 `README-restore.txt`；`import_from` **先改名保留现状再覆盖**（原仓库既定的安全网）。
+
+### 8.2 目录选择用 plugin-dialog，浏览器退回手输（决策）
+导出/恢复要先拿到用户选的文件夹：Tauri 用 `@tauri-apps/plugin-dialog` 的 `open({directory:true})`；
+浏览器 mock 无法弹原生框，退回 `window.prompt` 路径 + 提示「浏览器预览为模拟」。选择器调用**动态 import**，
+不进主包，避免非 Tauri 环境无谓加载。
+
 ## 三、附件命令链（新增）
 
 ### 3.1 复用 core::files，不重写落盘（决策）

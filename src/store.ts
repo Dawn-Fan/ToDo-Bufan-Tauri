@@ -178,6 +178,9 @@ export const actions = {
     apply(api.transferTodo(id, toOwner, note)),
   handReport: (id: number, note: string) => apply(api.handReport(id, note)),
   handReject: (id: number, note: string) => apply(api.handReject(id, note)),
+
+  // 数据与备份
+  importBackup: (src: string) => apply(api.importBackup(src)),
 };
 
 const VIEW_INDEX: ViewKey[] = [

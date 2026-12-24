@@ -117,3 +117,56 @@ export interface AppData {
   settings?: Settings;
   [k: string]: unknown;
 }
+
+// ── 甘特排程数据（core::gantt 引擎产出，字段对齐 commands.rs::gantt_data）──
+export interface GanttTick {
+  label: string;
+  sub: string;
+  x: number;
+  width: number;
+  is_weekend: boolean;
+  date: string;
+}
+export interface GanttHeadCell {
+  label: string;
+  x: number;
+  width: number;
+}
+export interface GanttBar {
+  todo_id: number;
+  x: number;
+  width: number;
+  progress: number;
+  overdue: boolean;
+  completed: boolean;
+  priority: Priority;
+  tag_color: number;
+  title: string;
+}
+export interface GanttData {
+  total_width: number;
+  px_per_day: number;
+  days: number;
+  zoom: number;
+  zoom_label: string;
+  start: string;
+  end: string;
+  today_x: number | null;
+  top: GanttHeadCell[];
+  bottom: GanttTick[];
+  bars: GanttBar[];
+}
+
+export interface AttachmentChild {
+  name: string;
+  is_dir: boolean;
+  size: number;
+}
+
+export interface DataInfo {
+  data_dir: string;
+  files_dir: string;
+  bytes: number;
+  files: number;
+  capped: boolean;
+}

@@ -1,127 +1,217 @@
 <script setup lang="ts">
-import { computed } from "vue";
-import { store, actions, visibleTodos, priColor, hexOf, relDue } from "../store";
+import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from "vue";
+import { api } from "../backend";
+import { store, actions, todoById, hexOf } from "../store";
+import type { GanttData, GanttBar } from "../types";
 
-const DAY = 46;
-const NAME_W = 200;
-const N = 21;
-const dow = ["日", "一", "二", "三", "四", "五", "六"];
+const NAME_W = 190;
+const zoom = ref(1); // 0 日 / 1 周 / 2 月
+const offset = ref(0);
+const availW = ref(900);
+const loading = ref(true);
+const gd = ref<GanttData | null>(null);
+const wrap = ref<HTMLElement | null>(null);
+const scrollEl = ref<HTMLElement | null>(null);
 
-const days = computed(() => {
-  const out: { label: string; dow: string; isToday: boolean; weekend: boolean }[] = [];
-  const base = new Date();
-  const start = new Date(base.getFullYear(), base.getMonth(), base.getDate());
-  start.setDate(start.getDate() - 3);
-  const todayStr = new Date().toDateString();
-  for (let i = 0; i < N; i++) {
-    const d = new Date(start);
-    d.setDate(start.getDate() + i);
-    out.push({
-      label: `${d.getMonth() + 1}/${d.getDate()}`,
-      dow: dow[d.getDay()],
-      isToday: d.toDateString() === todayStr,
-      weekend: d.getDay() === 0 || d.getDay() === 6,
-    });
+const zooms = [
+  { v: 0, t: "日" },
+  { v: 1, t: "周" },
+  { v: 2, t: "月" },
+];
+
+async function fetchGantt() {
+  loading.value = true;
+  const w = wrap.value?.clientWidth ? wrap.value.clientWidth - NAME_W - 8 : 900;
+  availW.value = Math.max(360, w);
+  try {
+    gd.value = await api.ganttData(zoom.value, availW.value, offset.value);
+  } catch (e) {
+    console.error("gantt_data 失败", e);
+    gd.value = null;
+  } finally {
+    loading.value = false;
   }
-  return out;
+}
+function reflow() {
+  fetchGantt();
+}
+onMounted(async () => {
+  await nextTick();
+  fetchGantt();
+  window.addEventListener("resize", reflow);
 });
-const startTs = computed(() => {
-  const base = new Date();
-  const start = new Date(base.getFullYear(), base.getMonth(), base.getDate());
-  start.setDate(start.getDate() - 3);
-  return Math.floor(start.getTime() / 1000);
+onBeforeUnmount(() => window.removeEventListener("resize", reflow));
+watch(() => store.data, () => fetchGantt());
+watch(zoom, () => {
+  offset.value = 0;
+  fetchGantt();
 });
-const rows = computed(() =>
-  visibleTodos()
-    .filter((t) => t.due_at || t.start_at)
-    .sort((a, b) => (a.start_at ?? a.due_at ?? 9e12) - (b.start_at ?? b.due_at ?? 9e12))
-    .map((t) => {
-      const s = t.start_at ?? t.due_at!;
-      const e = t.due_at ?? t.start_at!;
-      const left = ((s - startTs.value) / 86400) * DAY;
-      const w = Math.max(DAY * 0.85, ((e - s) / 86400) * DAY + DAY);
-      const color = t.priority && t.priority !== "None" ? priColor[t.priority] : hexOf((store.data?.lists.find((l) => l.id === t.list_id)?.color ?? 0x1e7bff) as number);
-      const due = relDue(t.due_at);
-      return { t, left: Math.max(0, left), w, color, due };
-    }),
-);
-const todayLeft = computed(() => 3 * DAY + DAY / 2);
-const totalW = computed(() => N * DAY);
+watch(offset, fetchGantt);
+
+function pan(dir: number) {
+  offset.value += dir * (zoom.value === 0 ? 5 : zoom.value === 1 ? 14 : 1);
+}
+function goToday() {
+  offset.value = 0;
+}
+
+const barColor = (b: GanttBar): string => {
+  if (b.completed) return "linear-gradient(135deg,#1fa97a,#4ec99b)";
+  if (b.overdue) return "linear-gradient(135deg,#e4573d,#f08a5d)";
+  if (b.tag_color) return hexOf(b.tag_color);
+  const m: Record<string, string> = {
+    High: "linear-gradient(135deg,#e4573d,#f08a5d)",
+    Medium: "linear-gradient(135deg,#e0942f,#f0b95a)",
+    Low: "linear-gradient(135deg,#2e86de,#4a8bff)",
+    None: "linear-gradient(135deg,#6b78ff,#1e7bff)",
+  };
+  return m[b.priority] || m.None;
+};
+
+// 拖动改期
+const drag = ref<{ id: number; x0: number; dx: number } | null>(null);
+function onBarDown(e: PointerEvent, b: GanttBar) {
+  try {
+    (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
+  } catch {
+    /* 无活动指针（如程序化事件）时忽略，不影响后续拖动状态 */
+  }
+  drag.value = { id: b.todo_id, x0: e.clientX, dx: 0 };
+}
+function onBarMove(e: PointerEvent) {
+  if (drag.value) drag.value.dx = e.clientX - drag.value.x0;
+}
+function onBarUp() {
+  const d = drag.value;
+  drag.value = null;
+  if (!d) return;
+  const pxD = gd.value?.px_per_day || 1;
+  const deltaDays = Math.round(d.dx / pxD);
+  if (!deltaDays) return;
+  const t = todoById(d.id);
+  if (!t) return;
+  const DAY = 86400;
+  const hasStart = !!t.start_at;
+  const hasDue = !!t.due_at;
+  if (!hasStart && !hasDue) return;
+  const patch: Record<string, unknown> = {};
+  if (hasStart) patch.start_at = (t.start_at as number) + deltaDays * DAY;
+  if (hasDue) patch.due_at = (t.due_at as number) + deltaDays * DAY;
+  actions.updateTodo(d.id, patch);
+}
 </script>
 
 <template>
-  <div class="gwrap">
-    <div class="gantt glass-strong">
-      <div class="inner" :style="{ width: NAME_W + totalW + 'px' }">
-        <!-- 表头 -->
-        <div class="hrow">
-          <div class="hname" :style="{ width: NAME_W + 'px' }">任务</div>
-          <div class="htime" :style="{ width: totalW + 'px' }">
-            <div v-for="(d, i) in days" :key="i" class="dh" :class="{ today: d.isToday, wk: d.weekend }" :style="{ width: DAY + 'px' }">
-              <div class="lbl">{{ d.label }}</div>
-              <div class="dw">{{ d.dow }}</div>
+  <div class="gw">
+    <div class="tb">
+      <div class="seg">
+        <button v-for="z in zooms" :key="z.v" :class="{ on: zoom === z.v }" @click="zoom = z.v">{{ z.t }}</button>
+      </div>
+      <div class="nav">
+        <button class="btn icon sm" @click="pan(-1)">‹</button>
+        <button class="btn sm" @click="goToday">回到今天</button>
+        <button class="btn icon sm" @click="pan(1)">›</button>
+      </div>
+      <div v-if="gd" class="range muted">{{ gd.start }} → 共 {{ gd.days }} 天 · {{ gd.zoom_label }}档</div>
+      <div class="spacer" />
+      <div class="hint muted">拖动条形按天改期 · 点击打开任务</div>
+    </div>
+
+    <div ref="wrap" class="gantt glass-strong">
+      <p v-if="loading" class="ld">计算排程…</p>
+      <div v-else-if="!gd || !gd.bars.length" class="empty">暂无带起止日期的任务</div>
+      <div v-else ref="scrollEl" class="scroll" @pointermove="onBarMove" @pointerup="onBarUp">
+        <div class="inner" :style="{ width: NAME_W + gd.total_width + 'px' }">
+          <!-- 表头 -->
+          <div class="hrow">
+            <div class="hname" :style="{ width: NAME_W + 'px' }">任务</div>
+            <div class="hright" :style="{ width: gd.total_width + 'px' }">
+              <div class="htop">
+                <div v-for="(c, i) in gd.top" :key="'t' + i" class="topc" :style="{ left: c.x + 'px', width: c.width + 'px' }">{{ c.label }}</div>
+              </div>
+              <div class="hbot">
+                <div
+                  v-for="(t, i) in gd.bottom"
+                  :key="'b' + i"
+                  class="botc"
+                  :class="{ wk: t.is_weekend }"
+                  :style="{ left: t.x + 'px', width: t.width + 'px' }"
+                >
+                  <span class="bl">{{ t.label }}</span>
+                  <span class="bs">{{ t.sub }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="body">
+            <!-- 今日线 -->
+            <div v-if="gd.today_x != null" class="todayline" :style="{ left: NAME_W + gd.today_x + 'px' }" />
+            <!-- 纵向网格 -->
+            <div class="gridlines" :style="{ width: gd.total_width + 'px', left: NAME_W + 'px' }">
+              <div v-for="(t, i) in gd.bottom" :key="'g' + i" class="gl" :class="{ wkg: t.is_weekend }" :style="{ left: t.x + 'px', width: t.width + 'px' }" />
+            </div>
+            <div v-for="b in gd.bars" :key="b.todo_id" class="grow">
+              <div class="gname" :style="{ width: NAME_W + 'px' }" @click="actions.openTodo(b.todo_id)">
+                <span class="gnm">{{ b.title }}</span>
+              </div>
+              <div class="gtrack" :style="{ width: gd.total_width + 'px' }">
+                <div
+                  class="bar"
+                  :class="{ dragging: drag?.id === b.todo_id }"
+                  :style="{
+                    left: (b.x + (drag?.id === b.todo_id ? drag.dx : 0)) + 'px',
+                    width: b.width + 'px',
+                    background: barColor(b),
+                  }"
+                  @pointerdown.stop="onBarDown($event, b)"
+                  @click.stop="actions.openTodo(b.todo_id)"
+                >
+                  <div class="fill" :style="{ width: b.progress + '%' }" />
+                  <span class="bt">{{ b.title }}</span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
-        <!-- 今日线 -->
-        <div class="todayline" :style="{ left: NAME_W + todayLeft + 'px' }" />
-        <!-- 行 -->
-        <div v-for="row in rows" :key="row.t.id" class="gr" @click="actions.openTodo(row.t.id)">
-          <div class="gname" :style="{ width: NAME_W + 'px' }">
-            <span class="gf" :style="{ background: row.color }" />
-            <span class="gnm" :class="{ done: row.t.completed }">{{ row.t.title }}</span>
-          </div>
-          <div class="gtrack" :style="{ width: totalW + 'px' }">
-            <div
-              v-for="(d, i) in days"
-              :key="'g' + i"
-              class="gc"
-              :class="{ wk: d.weekend }"
-              :style="{ width: DAY + 'px' }"
-            />
-            <div
-              class="bar"
-              :class="{ done: row.t.completed, over: row.due?.tone === 'over' }"
-              :style="{ left: row.left + 'px', width: row.w + 'px' }"
-              :title="row.t.title"
-            >
-              <span class="bt">{{ row.t.title }}</span>
-            </div>
-          </div>
-        </div>
-        <div v-if="!rows.length" class="empty">暂无带起止日期的任务</div>
       </div>
     </div>
-    <div class="tip">共 {{ rows.length }} 条排程 · 点击任务行查看详情 · 竖线为今天</div>
   </div>
 </template>
 
 <style scoped>
-.gwrap { display: flex; flex-direction: column; gap: 10px; }
-.gantt { border-radius: var(--r-card); overflow: auto; max-height: calc(100vh - 150px); }
+.gw { display: flex; flex-direction: column; gap: 12px; height: 100%; }
+.tb { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.nav { display: flex; align-items: center; gap: 6px; }
+.range { font-size: 12px; }
+.spacer { flex: 1; }
+.hint { font-size: 12px; }
+.gantt { border-radius: var(--r-card); overflow: hidden; flex: 1; min-height: 0; position: relative; }
+.ld, .empty { padding: 50px; text-align: center; color: var(--text-3); font-size: 13px; }
+.scroll { overflow: auto; height: 100%; touch-action: none; }
 .inner { position: relative; }
-.hrow { display: flex; position: sticky; top: 0; z-index: 3; background: var(--glass-2); backdrop-filter: blur(10px); }
-.hname { flex: none; display: flex; align-items: center; padding: 8px 12px; font-size: 12px; font-weight: 700; color: var(--text-3); border-right: 1px solid var(--sep); position: sticky; left: 0; background: var(--glass-2); }
-.htime { display: flex; }
-.dh { flex: none; text-align: center; padding: 6px 0; font-size: 11px; color: var(--text-3); border-right: 1px solid var(--sep); }
-.dh.wk { background: var(--chip); }
-.dh.today { color: var(--brand); font-weight: 800; }
-.dw { opacity: 0.6; font-size: 10px; }
-.todayline { position: absolute; top: 34px; bottom: 0; width: 2px; background: var(--brand); opacity: 0.55; z-index: 2; pointer-events: none; }
-.gr { display: flex; height: 38px; align-items: center; border-top: 1px solid var(--sep); cursor: pointer; transition: background 0.14s; position: relative; }
-.gr:hover { background: var(--hover); }
-.gname { flex: none; display: flex; align-items: center; gap: 8px; padding: 0 12px; position: sticky; left: 0; background: var(--glass); backdrop-filter: blur(6px); z-index: 1; }
-.gf { width: 4px; height: 16px; border-radius: 2px; flex: none; }
+.hrow { display: flex; position: sticky; top: 0; z-index: 4; background: var(--glass-2); backdrop-filter: blur(10px); }
+.hname { flex: none; display: flex; align-items: center; padding: 6px 12px; font-size: 12px; font-weight: 700; color: var(--text-3); border-right: 1px solid var(--sep); position: sticky; left: 0; background: var(--glass-2); }
+.hright { position: relative; }
+.htop { height: 24px; position: relative; border-bottom: 1px solid var(--sep); }
+.topc { position: absolute; top: 0; height: 24px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: var(--text-2); border-right: 1px solid var(--sep); overflow: hidden; white-space: nowrap; }
+.hbot { height: 30px; position: relative; }
+.botc { position: absolute; top: 0; height: 30px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 11px; color: var(--text-3); border-right: 1px solid var(--sep); }
+.botc.wk { background: color-mix(in srgb, var(--chip) 60%, transparent); }
+.bl { font-weight: 700; color: var(--text-2); }
+.bs { font-size: 9px; opacity: 0.7; }
+.body { position: relative; }
+.todayline { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--brand); opacity: 0.6; z-index: 3; pointer-events: none; }
+.gridlines { position: absolute; top: 0; bottom: 0; z-index: 0; }
+.gl { position: absolute; top: 0; bottom: 0; border-right: 1px solid var(--sep); }
+.gl.wkg { background: color-mix(in srgb, var(--chip) 34%, transparent); }
+.grow { display: flex; height: 40px; align-items: center; border-top: 1px solid var(--sep); position: relative; z-index: 1; }
+.gname { flex: none; display: flex; align-items: center; padding: 0 12px; position: sticky; left: 0; background: var(--glass); backdrop-filter: blur(6px); z-index: 2; cursor: pointer; }
+.gname:hover .gnm { color: var(--brand); }
 .gnm { font-size: 13px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.gnm.done { text-decoration: line-through; color: var(--text-4); }
-.gtrack { position: relative; height: 100%; display: flex; align-items: center; }
-.gc { height: 100%; flex: none; border-right: 1px solid var(--sep); }
-.gc.wk { background: color-mix(in srgb, var(--chip) 60%, transparent); }
-.bar { position: absolute; height: 20px; border-radius: 6px; display: flex; align-items: center; padding: 0 8px; color: #fff; font-size: 11px; white-space: nowrap; overflow: hidden; box-shadow: var(--sh-card); transition: transform 0.14s, filter 0.14s; background: linear-gradient(135deg, var(--brand), var(--brand-2)); }
-.bar:hover { transform: translateY(-1px); filter: brightness(1.08); }
-.bar.over { background: linear-gradient(135deg, var(--danger), #f08a5d); }
-.bar.done { background: linear-gradient(135deg, var(--success), #4ec99b); opacity: 0.8; }
-.bt { overflow: hidden; text-overflow: ellipsis; }
-.empty { padding: 40px; text-align: center; color: var(--text-3); font-size: 13px; }
-.tip { font-size: 12px; color: var(--text-3); padding-left: 4px; }
+.gtrack { position: relative; height: 100%; }
+.bar { position: absolute; top: 8px; height: 24px; border-radius: 7px; display: flex; align-items: center; padding: 0 8px; color: #fff; font-size: 11px; white-space: nowrap; overflow: hidden; box-shadow: var(--sh-card); cursor: grab; touch-action: none; transition: filter 0.14s, transform 0.08s; }
+.bar:hover { filter: brightness(1.08); }
+.bar.dragging { cursor: grabbing; z-index: 5; box-shadow: var(--sh-pop); transform: scale(1.02); }
+.bar .fill { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(255, 255, 255, 0.22); }
+.bt { position: relative; overflow: hidden; text-overflow: ellipsis; z-index: 1; }
 </style>

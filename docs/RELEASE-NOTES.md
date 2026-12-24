@@ -2,6 +2,23 @@
 
 遵循 Semantic Versioning；每条含 `新增 / 变更 / 修复` 三栏，标注对应 `docs/IMPLEMENTATION-NOTES.md` 小节。
 
+## v0.6.0
+**新增**
+- 甘特真实排程数据命令 `gantt_data`：复用 `core::gantt` 引擎（缩放日/周/月、刻度对齐、表头分组、今天线、
+  进度、逾期、标签取色），前端 `GanttView` 改为按该数据渲染，并支持**拖动条形按天改期**（回写 `update_todo`，§2.3）。
+- 目录型附件「展开一层」`list_attachment_children`（对齐 `core::files::list_children` / `ChildEntry`）。
+- 数据与备份可见入口：`data_info`（存储位置与占用）、`open_data_dir`、`export_backup`、`import_backup`
+  （复用 `core::model` 的 `data_dir / dir_usage / export_to / import_from`；导出含恢复说明、恢复前自动保留现状）。
+- 设置页新增「数据与备份」分区；详情抽屉附件目录可展开子项。
+
+**变更**
+- 前端 API 层新增 `callRaw / callResult`（查询型 / 抛错型命令）；`types.ts` 增加 `GanttData / AttachmentChild / DataInfo`。
+- headless autotest 由 27 例扩至 **32 例**（甘特数据形状/几何、目录附件、附件展开、数据信息）。
+
+**修复**
+- 甘特条形指针拖起时 `setPointerCapture` 在无活动指针（程序化事件）下抛错，改为 try/catch 兜底，
+  保证真实与合成事件都能拖动（§2.3）。
+
 ## v0.5.0
 **新增**
 - 附件完整命令链：`add_attachment / remove_attachment / open_attachment / reveal_attachment`，

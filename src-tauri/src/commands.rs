@@ -5,10 +5,14 @@
 
 use std::sync::Mutex;
 
-use chrono::Local;
+use chrono::{Duration, Local};
+use serde_json::json;
 use tauri::State;
 
-use todo_core::{files, hand, AppData, Priority, Requirement, StageEvent, Subtask, Todo};
+use todo_core::{
+    files, gantt::{build_bars, Timeline, Zoom},
+    hand, AppData, Priority, Requirement, StageEvent, Subtask, Todo,
+};
 
 /// 共享后端状态：内存里的 AppData。
 pub struct AppState {
@@ -608,4 +612,127 @@ pub fn hand_reject(state: State<AppState>, id: u64, note: String) -> AppData {
     }
     commit(&mut data);
     data.clone()
+}
+
+// ── 甘特：真实排程数据（复用 core::gantt 引擎，含缩放/刻度/今天线/进度/标签色）──
+#[tauri::command(rename_all = "snake_case")]
+pub fn gantt_data(
+    state: State<AppState>,
+    zoom_idx: u8,
+    avail_w: f32,
+    offset_days: i64,
+) -> serde_json::Value {
+    let data = state.data.lock().unwrap();
+    let zoom = Zoom::from_u8(zoom_idx);
+    let base = Local::now().date_naive();
+    let anchor = base
+        .checked_add_signed(Duration::days(offset_days))
+        .unwrap_or(base);
+    let todos: Vec<&Todo> = data
+        .todos
+        .iter()
+        .filter(|t| !t.deleted_at && (t.due_at.is_some() || t.start_at.is_some()))
+        .collect();
+    let titles: Vec<&str> = todos.iter().map(|t| t.title.as_str()).collect();
+    let tl = Timeline::new_with_titles(anchor, zoom, avail_w, &titles, data.settings.bar_title_chars);
+    let bars = build_bars(&todos, &tl);
+    json!({
+        "total_width": tl.total_width(),
+        "px_per_day": tl.px_per_day,
+        "days": tl.days,
+        "zoom": zoom.to_u8(),
+        "zoom_label": zoom.label(),
+        "start": tl.start.format("%Y-%m-%d").to_string(),
+        "end": tl.end.format("%Y-%m-%d").to_string(),
+        "today_x": tl.today_x,
+        "top": tl
+            .top
+            .iter()
+            .map(|c| json!({ "label": c.label, "x": c.x, "width": c.width }))
+            .collect::<Vec<_>>(),
+        "bottom": tl
+            .bottom
+            .iter()
+            .map(|t| json!({
+                "label": t.label, "sub": t.sub, "x": t.x, "width": t.width,
+                "is_weekend": t.is_weekend, "date": t.date.format("%Y-%m-%d").to_string(),
+            }))
+            .collect::<Vec<_>>(),
+        "bars": bars
+            .iter()
+            .map(|b| json!({
+                "todo_id": b.todo_id, "x": b.x, "width": b.width, "progress": b.progress,
+                "overdue": b.overdue, "completed": b.completed, "priority": b.priority,
+                "tag_color": b.tag_color, "title": b.title,
+            }))
+            .collect::<Vec<_>>(),
+    })
+}
+
+/// 展开目录型附件的一层子项（对齐 core::files::list_children）。
+#[tauri::command(rename_all = "snake_case")]
+pub fn list_attachment_children(
+    state: State<AppState>,
+    todo_id: u64,
+    att_id: u64,
+) -> Vec<serde_json::Value> {
+    let data = state.data.lock().unwrap();
+    let att = data
+        .todos
+        .iter()
+        .find(|t| t.id == todo_id)
+        .and_then(|t| t.attachments.iter().find(|a| a.id == att_id))
+        .cloned();
+    match att {
+        Some(a) => files::list_children(&a)
+            .into_iter()
+            .map(|c| json!({ "name": c.name, "is_dir": c.is_dir, "size": c.size }))
+            .collect(),
+        None => Vec::new(),
+    }
+}
+
+// ── 数据与备份（复用 core::model 的目录 / 导出 / 导入 / 占用统计）──
+#[tauri::command(rename_all = "snake_case")]
+pub fn data_info() -> serde_json::Value {
+    let dir = todo_core::data_dir();
+    let usage = todo_core::dir_usage(&dir, 5000);
+    json!({
+        "data_dir": dir.to_string_lossy().to_string(),
+        "files_dir": files::files_root().to_string_lossy().to_string(),
+        "bytes": usage.bytes,
+        "files": usage.files,
+        "capped": usage.capped,
+    })
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub fn open_data_dir() -> Result<(), String> {
+    files::open_with_system(&todo_core::data_dir()).map_err(|e| e.to_string())
+}
+
+/// 导出成套数据到用户选择的备份根目录，返回生成的备份文件夹路径。
+#[tauri::command(rename_all = "snake_case")]
+pub fn export_backup(state: State<AppState>, root: String) -> Result<String, String> {
+    {
+        let mut data = state.data.lock().unwrap();
+        commit(&mut data);
+    }
+    let target =
+        todo_core::export_to(&todo_core::data_dir(), std::path::Path::new(root.trim()), now_ts())
+            .map_err(|e| e.to_string())?;
+    Ok(target.to_string_lossy().to_string())
+}
+
+/// 从备份文件夹恢复；恢复后重新载入内存态并返回最新 AppData（会先自动保留旧数据）。
+#[tauri::command(rename_all = "snake_case")]
+pub fn import_backup(state: State<AppState>, src: String) -> Result<AppData, String> {
+    todo_core::import_from(
+        std::path::Path::new(src.trim()),
+        &todo_core::data_dir(),
+        now_ts(),
+    )?;
+    let mut data = state.data.lock().unwrap();
+    *data = todo_core::load_data();
+    Ok(data.clone())
 }
