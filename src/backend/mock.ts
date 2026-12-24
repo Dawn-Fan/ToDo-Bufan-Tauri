@@ -603,6 +603,37 @@ export function mockInvoke(cmd: string, a: Record<string, unknown>): AppData {
       return ("\uFEFF" + lines.join("\r\n")) as never;
     }
 
+    case "rename_tag": {
+      const from = String(a.from), to = String(a.to ?? "").trim();
+      if (to && from !== to) {
+        const defs = state.tags as any[];
+        const d = defs.find((x) => x.name === from);
+        if (d && !defs.some((x) => x.name === to)) d.name = to;
+        for (const t of state.todos as any[]) {
+          const tg = (t.tags as string[]) ?? [];
+          t.tags = [...new Set(tg.map((g) => (g === from ? to : g)))];
+        }
+      }
+      return ret();
+    }
+    case "remove_tag": {
+      const name = String(a.name);
+      state.tags = (state.tags as any[]).filter((x) => x.name !== name) as never;
+      for (const t of state.todos as any[]) t.tags = ((t.tags as string[]) ?? []).filter((g) => g !== name);
+      return ret();
+    }
+    case "move_list": {
+      const arr = [...(state.lists as any[])].sort((x, y) => (x.order ?? 0) - (y.order ?? 0));
+      const i = arr.findIndex((x) => x.id === Number(a.id));
+      const j = Math.max(0, Math.min(arr.length - 1, i + Number(a.delta ?? 0)));
+      if (i >= 0 && i !== j) {
+        const [m] = arr.splice(i, 1);
+        arr.splice(j, 0, m);
+        arr.forEach((x, k) => (x.order = k));
+      }
+      return ret();
+    }
+
     default:
       throw new Error("mock 未实现命令: " + cmd);
   }

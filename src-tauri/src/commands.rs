@@ -452,6 +452,44 @@ pub fn export_people_csv(state: State<AppState>) -> String {
     })
 }
 
+// ── 全局标签管理（复用 core::model 的 rename_tag / remove_tag）──
+#[tauri::command(rename_all = "snake_case")]
+pub fn rename_tag(state: State<AppState>, from: String, to: String) -> AppData {
+    let mut data = state.data.lock().unwrap();
+    data.rename_tag(&from, &to);
+    commit(&mut data);
+    data.clone()
+}
+#[tauri::command(rename_all = "snake_case")]
+pub fn remove_tag(state: State<AppState>, name: String) -> AppData {
+    let mut data = state.data.lock().unwrap();
+    data.remove_tag(&name);
+    commit(&mut data);
+    data.clone()
+}
+
+/// 清单排序：把某清单在有序序列里移动 delta 位（交换 order）。
+#[tauri::command(rename_all = "snake_case")]
+pub fn move_list(state: State<AppState>, id: u64, delta: i64) -> AppData {
+    let mut data = state.data.lock().unwrap();
+    let mut sorted: Vec<(u64, i64)> = data.lists.iter().map(|l| (l.id, l.order)).collect();
+    sorted.sort_by_key(|(_, o)| *o);
+    if let Some(i) = sorted.iter().position(|(lid, _)| *lid == id) {
+        let j = (i as i64 + delta).clamp(0, sorted.len() as i64 - 1) as usize;
+        if i != j {
+            let item = sorted.remove(i);
+            sorted.insert(j, item);
+            for (k, (lid, _)) in sorted.iter().enumerate() {
+                if let Some(l) = data.lists.iter_mut().find(|l| l.id == *lid) {
+                    l.order = k as i64;
+                }
+            }
+        }
+    }
+    commit(&mut data);
+    data.clone()
+}
+
 #[tauri::command(rename_all = "snake_case")]
 pub fn remove_dep(state: State<AppState>, id: u64, dep_id: u64) -> AppData {
     let mut data = state.data.lock().unwrap();

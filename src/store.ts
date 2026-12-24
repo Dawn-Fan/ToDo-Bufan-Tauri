@@ -203,6 +203,11 @@ export const actions = {
   addPersonField: (label: string, kind: string) => apply(api.addPersonField(label, kind)),
   removePersonField: (key: string) => apply(api.removePersonField(key)),
   exportPeopleCsv: () => api.exportPeopleCsv(),
+
+  // 标签管理 / 清单排序
+  renameTag: (from: string, to: string) => apply(api.renameTag(from, to)),
+  removeTag: (name: string) => apply(api.removeTag(name)),
+  moveList: (id: number, delta: number) => apply(api.moveList(id, delta)),
 };
 
 const VIEW_INDEX: ViewKey[] = [

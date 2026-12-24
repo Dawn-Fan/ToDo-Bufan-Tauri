@@ -98,6 +98,8 @@ function onListClick(id: number) {
         <span v-else class="nm">{{ l.name }}</span>
         <span v-if="listActiveCount(l.id)" class="cnt">{{ listActiveCount(l.id) }}</span>
         <span v-else class="acts">
+          <button class="mini" title="上移" @click.stop="actions.moveList(l.id, -1)">↑</button>
+          <button class="mini" title="下移" @click.stop="actions.moveList(l.id, 1)">↓</button>
           <button class="mini" title="改名" @click.stop="startRename(l.id, l.name)">✎</button>
           <button class="mini del" title="删除" @click.stop="actions.deleteList(l.id)">✕</button>
         </span>

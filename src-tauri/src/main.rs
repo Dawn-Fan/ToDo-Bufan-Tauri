@@ -136,6 +136,9 @@ fn main() {
             commands::add_person_field,
             commands::remove_person_field,
             commands::export_people_csv,
+            commands::rename_tag,
+            commands::remove_tag,
+            commands::move_list,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Todo不烦 (Tauri)");

@@ -136,4 +136,9 @@ export const api = {
     call("add_person_field", { label, kind }),
   removePersonField: (key: string) => call("remove_person_field", { key }),
   exportPeopleCsv: () => callResult<string>("export_people_csv", {}),
+
+  // 标签管理 / 清单排序
+  renameTag: (from: string, to: string) => call("rename_tag", { from, to }),
+  removeTag: (name: string) => call("remove_tag", { name }),
+  moveList: (id: number, delta: number) => call("move_list", { id, delta }),
 };

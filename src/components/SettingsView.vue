@@ -83,6 +83,25 @@ async function doImport() {
     busy.value = false;
   }
 }
+
+// ── 标签管理 ──
+const tagRows = computed(() => {
+  const defs = (store.data?.tags as { name: string; color: number }[]) ?? [];
+  const todos = store.data?.todos ?? [];
+  return defs.map((d) => ({
+    name: d.name,
+    color: "#" + (d.color >>> 0).toString(16).padStart(6, "0"),
+    count: todos.filter((t) => !t.deleted_at && !t.completed && (t.tags ?? []).includes(d.name)).length,
+  }));
+});
+const editingTag = ref<string | null>(null);
+const tagEdit = ref("");
+function startTagEdit(name: string) { editingTag.value = name; tagEdit.value = name; }
+function commitTagEdit() {
+  if (editingTag.value && tagEdit.value.trim() && tagEdit.value.trim() !== editingTag.value)
+    actions.renameTag(editingTag.value, tagEdit.value.trim());
+  editingTag.value = null;
+}
 </script>
 
 <template>
@@ -190,6 +209,25 @@ async function doImport() {
     </section>
 
     <section class="card">
+      <div class="card-h">标签管理</div>
+      <div v-if="!tagRows.length" class="row"><div class="info"><div class="d">还没有标签，在任务详情里添加标签后会出现在这里</div></div></div>
+      <div v-for="t in tagRows" :key="t.name" class="row">
+        <div class="info tagrow">
+          <span class="tdot" :style="{ background: t.color }" />
+          <template v-if="editingTag === t.name">
+            <input class="tagedit" v-model="tagEdit" @keyup.enter="commitTagEdit" @blur="commitTagEdit" />
+          </template>
+          <span v-else class="tname">{{ t.name }}</span>
+          <span class="tcount">{{ t.count }} 进行中</span>
+        </div>
+        <div class="tacts">
+          <button class="btn sm" @click="startTagEdit(t.name)">改名</button>
+          <button class="btn sm danger" @click="actions.removeTag(t.name)">删除</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
       <div class="card-h">数据与备份</div>
       <div class="row">
         <div class="info">
@@ -238,4 +276,10 @@ async function doImport() {
 .row.danger .t { color: var(--danger); }
 .mono { font-family: ui-monospace, "Consolas", monospace; font-size: 11px; word-break: break-all; }
 .dbmsg { font-size: 12px; color: var(--brand); margin: 4px 0 10px; }
+.tagrow { display: flex; align-items: center; gap: 10px; }
+.tdot { width: 12px; height: 12px; border-radius: 4px; flex: none; }
+.tname { font-size: 14px; font-weight: 600; color: var(--text); }
+.tcount { font-size: 12px; color: var(--text-3); }
+.tagedit { border: 1px solid var(--brand); background: var(--input); color: var(--text); border-radius: 8px; padding: 3px 8px; font-size: 14px; outline: none; }
+.tacts { display: flex; gap: 8px; }
 </style>

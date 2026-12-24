@@ -202,6 +202,23 @@ export async function run(): Promise<void> {
   const csv = await actions.exportPeopleCsv();
   A("export_people_csv", typeof csv === "string" && csv.indexOf("姓名") > -1 && csv.charCodeAt(0) === 0xfeff);
 
+  // 21 标签管理
+  await actions.renameTag("前端", "前端FE");
+  await tick();
+  A("rename_tag", (store.data!.tags as any[]).some((x) => x.name === "前端FE") && !(store.data!.tags as any[]).some((x) => x.name === "前端"));
+  const tagged = (store.data!.todos as any[]).find((t) => (t.tags || []).includes("前端FE"));
+  A("rename_tag_propagates", !!tagged);
+  await actions.removeTag("前端FE");
+  await tick();
+  A("remove_tag", !(store.data!.tags as any[]).some((x) => x.name === "前端FE") && !(store.data!.todos as any[]).some((t) => (t.tags || []).includes("前端FE")));
+
+  // 22 清单排序
+  const orderBefore = (store.data!.lists as any[]).map((x) => x.id);
+  await actions.moveList(orderBefore[1], -1);
+  await tick();
+  const orderAfter = (store.data!.lists as any[]).map((x) => x.id);
+  A("move_list", orderAfter[0] === orderBefore[1] && orderAfter[1] === orderBefore[0]);
+
   const pass = results.filter((r) => r.startsWith("PASS")).length;
   const el = document.getElementById("autotest-result") || (() => {
     const d = document.createElement("div");
