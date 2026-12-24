@@ -447,7 +447,7 @@ pub fn export_people_csv(state: State<AppState>) -> String {
     todo_core::people::to_csv(&data.persons, &data.person_fields, |name| {
         data.todos
             .iter()
-            .filter(|t| !t.deleted_at && !t.completed && t.owner == name)
+            .filter(|t| t.deleted_at.is_none() && !t.completed && t.owner == name)
             .count()
     })
 }
@@ -498,7 +498,7 @@ pub fn todo_groups(state: State<AppState>) -> Vec<serde_json::Value> {
     let now = now_ts();
     data.todos
         .iter()
-        .filter(|t| !t.deleted_at)
+        .filter(|t| t.deleted_at.is_none())
         .map(|t| json!({ "id": t.id, "group": format!("{:?}", logic::group_of(t, now)) }))
         .collect()
 }
