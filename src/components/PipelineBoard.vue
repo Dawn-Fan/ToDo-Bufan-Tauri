@@ -43,10 +43,6 @@ const total = computed(() => activeRequirements.value.length);
 <template>
   <div class="board-wrap">
     <header class="hd">
-      <div class="hd-l">
-        <h2 class="ttl">流水线</h2>
-        <span class="cnt-pill">{{ total }} 需求</span>
-      </div>
       <div class="add glass-row">
         <span class="plus">＋</span>
         <input v-model="newTitle" class="add-input" placeholder="新需求，回车创建" @keyup.enter="submitNew" />

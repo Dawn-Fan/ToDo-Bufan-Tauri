@@ -137,11 +137,11 @@ function doReject() { if (todo.value) { actions.handReject(todo.value.id, handNo
 
         <div class="grid2">
           <div class="fld"><label>开始</label>
-            <NDatePicker type="date" size="small" clearable :value="todo.start_at ? todo.start_at * 1000 : null"
+            <NDatePicker type="datetime" size="small" clearable :value="todo.start_at ? todo.start_at * 1000 : null"
               @update:value="(v: number | null) => actions.updateTodo(todo!.id, { start_at: v ? Math.round(v / 1000) : null })" />
           </div>
           <div class="fld"><label>截止<span v-if="relDue(todo?.due_at)" class="due-tag" :class="relDue(todo?.due_at)!.tone">{{ relDue(todo?.due_at)!.text }}</span></label>
-            <NDatePicker type="date" size="small" clearable :value="todo.due_at ? todo.due_at * 1000 : null"
+            <NDatePicker type="datetime" size="small" clearable :value="todo.due_at ? todo.due_at * 1000 : null"
               @update:value="(v: number | null) => actions.updateTodo(todo!.id, { due_at: v ? Math.round(v / 1000) : null })" />
           </div>
         </div>

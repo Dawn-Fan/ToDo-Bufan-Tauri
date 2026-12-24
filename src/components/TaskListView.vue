@@ -6,24 +6,12 @@ import {
   taskViewGroups,
   relDue,
   tagColor,
-  hexOf,
   isOverdue,
-  isToday,
-  listName,
   type SortKey,
   type GroupKey,
 } from "../store";
 import type { Todo, Priority } from "../types";
 
-const FILTER_LABEL: Record<string, string> = {
-  all: "全部", today: "今天", scheduled: "计划", overdue: "已逾期",
-  done: "已完成", inbox: "收集箱", trash: "回收站",
-};
-const title = computed(() => {
-  if (store.activeList != null && store.filter !== "trash")
-    return listName(store.activeList);
-  return FILTER_LABEL[store.filter] ?? "任务";
-});
 const total = computed(() => taskViewGroups().reduce((n, g) => n + g.items.length, 0));
 
 const quick = ref("");
@@ -72,10 +60,6 @@ function act(fn: () => void) {
   <div class="tv">
     <!-- 顶部工具条 -->
     <header class="hd">
-      <div class="hd-l">
-        <h2 class="ttl">{{ title }}</h2>
-        <span class="cnt-pill">{{ total }}</span>
-      </div>
       <div class="hd-r">
         <div class="search glass-in">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7" /><path d="M21 21l-4-4" /></svg>

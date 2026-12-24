@@ -75,7 +75,6 @@ const msg = ref("");
   <div class="pv">
     <div class="hd">
       <div>
-        <h2 class="pg">人员</h2>
         <div class="sum">
           <span><b>{{ totals.people }}</b> 人</span>
           <span><b>{{ totals.active }}</b> 进行中</span>

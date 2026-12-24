@@ -87,8 +87,6 @@ async function doImport() {
 
 <template>
   <div class="sv">
-    <h2 class="pg">设置</h2>
-
     <section class="card">
       <div class="card-h">外观</div>
       <div class="row">
