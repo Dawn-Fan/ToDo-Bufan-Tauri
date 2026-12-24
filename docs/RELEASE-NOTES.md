@@ -2,6 +2,14 @@
 
 遵循 Semantic Versioning；每条含 `新增 / 变更 / 修复` 三栏，标注对应 `docs/IMPLEMENTATION-NOTES.md` 小节。
 
+## v0.6.4
+**新增**
+- 人员页「导出 CSV」：Tauri 用原生保存对话框写盘、浏览器用 Blob 下载；含 UTF-8 BOM 供 Excel 正确显示中文。
+- 后端通用 `save_text_file(path, content)` 命令（供导出落盘）。
+
+**变更**
+- 人员页补全：卡片显示 进行中/已完成/逾期/负责需求 + 该人前 4 条进行中任务；顶部汇总条（人数/进行中/逾期/已完成）。
+
 ## v0.6.3
 **修复**
 - NSIS 安装包上传失败（`Error saving asset`）：根因是早前用 PowerShell `Get-Content`（按 ANSI 读）改版本号，
