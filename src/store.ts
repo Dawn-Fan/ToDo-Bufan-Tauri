@@ -22,7 +22,7 @@ export type SmartFilter =
   | "trash";
 
 export type SortKey = "smart" | "priority" | "due" | "created" | "alpha";
-export type GroupKey = "none" | "priority" | "list";
+export type GroupKey = "none" | "priority" | "list" | "semantic";
 
 interface State {
   data: AppData | null;

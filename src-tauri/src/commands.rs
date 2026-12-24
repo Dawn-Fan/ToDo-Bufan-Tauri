@@ -490,6 +490,52 @@ pub fn move_list(state: State<AppState>, id: u64, delta: i64) -> AppData {
     data.clone()
 }
 
+// ── 语义分组 / 团队负载 / 附件递归大小（复用 core::logic / core::files）──
+/// 每个未删任务的核心语义分组（逾期/今天/明天/近7天/更后/无日期/已完成）。
+#[tauri::command(rename_all = "snake_case")]
+pub fn todo_groups(state: State<AppState>) -> Vec<serde_json::Value> {
+    let data = state.data.lock().unwrap();
+    let now = now_ts();
+    data.todos
+        .iter()
+        .filter(|t| !t.deleted_at)
+        .map(|t| json!({ "id": t.id, "group": format!("{:?}", logic::group_of(t, now)) }))
+        .collect()
+}
+
+/// 团队负载（复用 core::logic::team_load）。
+#[tauri::command(rename_all = "snake_case")]
+pub fn team_load(state: State<AppState>) -> Vec<serde_json::Value> {
+    let data = state.data.lock().unwrap();
+    logic::team_load(&data.todos, now_ts())
+        .into_iter()
+        .map(|o| {
+            json!({
+                "name": o.name, "open": o.open, "overdue": o.overdue, "awaiting": o.awaiting,
+            })
+        })
+        .collect()
+}
+
+/// 附件（目录型）递归占用统计（复用 core::model::dir_usage）。
+#[tauri::command(rename_all = "snake_case")]
+pub fn attachment_dir_size(state: State<AppState>, todo_id: u64, att_id: u64) -> serde_json::Value {
+    let data = state.data.lock().unwrap();
+    let att = data
+        .todos
+        .iter()
+        .find(|t| t.id == todo_id)
+        .and_then(|t| t.attachments.iter().find(|a| a.id == att_id))
+        .cloned();
+    match att {
+        Some(a) => {
+            let u = todo_core::dir_usage(&a.path(), 5000);
+            json!({ "bytes": u.bytes, "files": u.files, "capped": u.capped })
+        }
+        None => json!({ "bytes": 0, "files": 0, "capped": false }),
+    }
+}
+
 #[tauri::command(rename_all = "snake_case")]
 pub fn remove_dep(state: State<AppState>, id: u64, dep_id: u64) -> AppData {
     let mut data = state.data.lock().unwrap();

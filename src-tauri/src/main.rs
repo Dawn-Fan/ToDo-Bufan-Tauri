@@ -139,6 +139,9 @@ fn main() {
             commands::rename_tag,
             commands::remove_tag,
             commands::move_list,
+            commands::todo_groups,
+            commands::team_load,
+            commands::attachment_dir_size,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Todo不烦 (Tauri)");

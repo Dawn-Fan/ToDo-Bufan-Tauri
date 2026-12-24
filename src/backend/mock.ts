@@ -634,6 +634,44 @@ export function mockInvoke(cmd: string, a: Record<string, unknown>): AppData {
       return ret();
     }
 
+    case "todo_groups": {
+      const nowT = now();
+      const ds = new Date(); ds.setHours(0, 0, 0, 0);
+      const dsTs = Math.floor(ds.getTime() / 1000);
+      const day = 86400;
+      return (state.todos as any[])
+        .filter((t) => !t.deleted_at)
+        .map((t) => {
+          let g = "NoDate";
+          if (t.completed) g = "Done";
+          else if (t.due_at) {
+            if (t.due_at < dsTs) g = "Overdue";
+            else if (t.due_at < dsTs + day) g = "Today";
+            else if (t.due_at < dsTs + 2 * day) g = "Tomorrow";
+            else if (t.due_at < dsTs + 7 * day) g = "Next7";
+            else g = "Later";
+          }
+          return { id: t.id, group: g };
+        }) as never;
+    }
+    case "team_load": {
+      const nowT = now();
+      const map: Record<string, any> = {};
+      for (const t of state.todos as any[]) {
+        if (t.deleted_at || !t.owner) continue;
+        const o = (map[t.owner] ||= { name: t.owner, open: 0, overdue: 0, awaiting: 0 });
+        if (!t.completed) {
+          o.open++;
+          if (t.due_at && t.due_at < nowT) o.overdue++;
+          const log = (t.hand_log as any[]) ?? [];
+          if (log.length && log[log.length - 1].kind === "Reported") o.awaiting++;
+        }
+      }
+      return Object.values(map) as never;
+    }
+    case "attachment_dir_size":
+      return { bytes: 0, files: 0, capped: false } as never;
+
     default:
       throw new Error("mock 未实现命令: " + cmd);
   }

@@ -1,16 +1,19 @@
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, onBeforeUnmount } from "vue";
+import { ref, reactive, computed, watch, onMounted, onBeforeUnmount } from "vue";
 import {
   store,
   actions,
   taskViewGroups,
+  taskViewTodos,
   relDue,
   tagColor,
   isOverdue,
   isBlocked,
   type SortKey,
   type GroupKey,
+  type TodoGroup,
 } from "../store";
+import { api } from "../backend";
 import type { Todo, Priority } from "../types";
 
 const total = computed(() => taskViewGroups().reduce((n, g) => n + g.items.length, 0));
@@ -29,8 +32,47 @@ const sortOpts: { k: SortKey; t: string }[] = [
   { k: "smart", t: "智能" }, { k: "priority", t: "优先级" }, { k: "due", t: "截止" }, { k: "created", t: "最新" },
 ];
 const groupOpts: { k: GroupKey; t: string }[] = [
-  { k: "none", t: "不分组" }, { k: "priority", t: "按优先级" }, { k: "list", t: "按清单" },
+  { k: "none", t: "不分组" }, { k: "priority", t: "按优先级" }, { k: "list", t: "按清单" }, { k: "semantic", t: "按语义" },
 ];
+
+const GROUP_LABEL: Record<string, { t: string; color: string }> = {
+  Overdue: { t: "已逾期", color: "#e4573d" },
+  Today: { t: "今天", color: "#1e7bff" },
+  Tomorrow: { t: "明天", color: "#2e86de" },
+  Next7: { t: "未来 7 天", color: "#1fa97a" },
+  Later: { t: "更后", color: "#948b82" },
+  NoDate: { t: "无日期", color: "#c4bdb4" },
+  Done: { t: "已完成", color: "#948b82" },
+};
+const groupMap = ref<Record<number, string>>({});
+watch(
+  () => [store.groupBy, store.data],
+  async () => {
+    if (store.groupBy === "semantic") {
+      try {
+        const gs = await api.todoGroups();
+        const m: Record<number, string> = {};
+        for (const g of gs) m[g.id] = g.group;
+        groupMap.value = m;
+      } catch { /* ignore */ }
+    }
+  },
+  { immediate: true },
+);
+const shownGroups = computed<TodoGroup[]>(() => {
+  if (store.groupBy !== "semantic") return taskViewGroups();
+  const arr = taskViewTodos();
+  const order = ["Overdue", "Today", "Tomorrow", "Next7", "Later", "NoDate", "Done"];
+  const m = new Map<string, Todo[]>();
+  for (const t of arr) {
+    const g = groupMap.value[t.id] ?? "NoDate";
+    if (!m.has(g)) m.set(g, []);
+    m.get(g)!.push(t);
+  }
+  return order
+    .filter((g) => m.has(g))
+    .map((g) => ({ key: g, label: GROUP_LABEL[g]?.t ?? g, color: GROUP_LABEL[g]?.color, items: m.get(g)! }));
+});
 
 // 右键菜单
 const menu = reactive({ show: false, x: 0, y: 0, id: 0 });
@@ -98,7 +140,7 @@ function act(fn: () => void) {
 
     <!-- 列表 -->
     <div class="groups">
-      <section v-for="(g, gi) in taskViewGroups()" :key="g.key" class="group">
+      <section v-for="(g, gi) in shownGroups" :key="g.key" class="group">
         <div v-if="g.label" class="g-hd">
           <span v-if="g.color" class="g-dot" :style="{ background: g.color }" />
           {{ g.label }}

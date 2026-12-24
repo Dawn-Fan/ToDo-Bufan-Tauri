@@ -141,4 +141,13 @@ export const api = {
   renameTag: (from: string, to: string) => call("rename_tag", { from, to }),
   removeTag: (name: string) => call("remove_tag", { name }),
   moveList: (id: number, delta: number) => call("move_list", { id, delta }),
+
+  // 语义分组 / 团队负载 / 附件递归大小
+  todoGroups: () => callRaw<{ id: number; group: string }[]>("todo_groups", {}),
+  teamLoad: () => callRaw<{ name: string; open: number; overdue: number; awaiting: number }[]>("team_load", {}),
+  attachmentDirSize: (todoId: number, attId: number) =>
+    callRaw<{ bytes: number; files: number; capped: boolean }>("attachment_dir_size", {
+      todo_id: todoId,
+      att_id: attId,
+    }),
 };
