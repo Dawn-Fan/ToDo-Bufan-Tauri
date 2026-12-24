@@ -37,6 +37,12 @@ CSS `zoom` 非整数缩放会让边框接缝错位、文字发虚、依赖像素
 **唯一姿势**：`.app { height:100dvh; overflow:hidden }`，让**只有 `.main` 内部滚动**，并给 `.main`
 加 `scrollbar-gutter: stable` 预留滚动条槽位。导航栏 / 侧栏作为 flex 行子项自然满高，不再有空底。
 
+滚动条三档（`Settings::scrollbar_mode`：`0` 滚动时 / `1` 悬停 / `2` 常驻，默认 `2`）的**唯一落点**：
+`core/src/model.rs::default_scrollbar_mode` 与 `normalize()` 钳位 `.min(2)` 定口径；
+`SettingsView.vue` 暴露三档按钮；`App.vue` 的 `applyScrollbarMode` 切换 `html.auto-scroll` /
+`html.hover-scroll`（默认无类即常驻），并在捕获阶段监听 `scroll` 给 `html.scrolling` 加 650ms 短类；
+`style.css` 按类控制 thumb 显隐与宽度。改任一档不得去掉 `scrollbar-gutter: stable`，否则会恢复横向抖动。
+
 ## 二、拖拽：vue-draggable-plus 的正确用法
 
 ### 2.1 用默认插槽 v-for，不是 #item 插槽（坑）

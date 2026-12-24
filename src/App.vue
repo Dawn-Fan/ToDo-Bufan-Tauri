@@ -54,18 +54,39 @@ function onKey(e: KeyboardEvent) {
   }
 }
 
+// 滚动条三档：0 滚动时 / 1 悬停 / 2 常驻（默认）；scroll 不冒泡，用捕获阶段监听所有滚动容器
+let scrollHideTimer: number | undefined;
+function applyScrollbarMode(m: number | undefined) {
+  const root = document.documentElement;
+  root.classList.toggle("auto-scroll", m === 0);
+  root.classList.toggle("hover-scroll", m === 1);
+  root.classList.remove("scrolling");
+}
+function onAnyScroll() {
+  const root = document.documentElement;
+  if (!root.classList.contains("auto-scroll")) return;
+  root.classList.add("scrolling");
+  if (scrollHideTimer) window.clearTimeout(scrollHideTimer);
+  scrollHideTimer = window.setTimeout(() => root.classList.remove("scrolling"), 650);
+}
+
 onMounted(async () => {
   await actions.load();
   document.addEventListener("keydown", onKey);
+  window.addEventListener("scroll", onAnyScroll, true);
   applyAutostart(!!store.data?.settings?.autostart);
   registerGlobalHotkey();
 });
-onBeforeUnmount(() => document.removeEventListener("keydown", onKey));
+onBeforeUnmount(() => {
+  document.removeEventListener("keydown", onKey);
+  window.removeEventListener("scroll", onAnyScroll, true);
+  if (scrollHideTimer) window.clearTimeout(scrollHideTimer);
+});
 
 watch(() => store.data?.settings?.autostart, (v) => applyAutostart(!!v));
 watch(() => store.data?.settings?.dark, (d) => document.documentElement.classList.toggle("dark", !!d));
 watch(() => store.data?.settings?.smooth_mode, (s) => document.documentElement.classList.toggle("smooth", !!s));
-watch(() => store.data?.settings?.scrollbar_mode, (m) => document.documentElement.classList.toggle("thin-scroll", m === 1));
+watch(() => store.data?.settings?.scrollbar_mode, applyScrollbarMode);
 </script>
 
 <template>

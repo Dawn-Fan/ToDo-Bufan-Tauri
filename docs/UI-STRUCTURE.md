@@ -11,7 +11,7 @@
 | 品牌与主题 token | `src/style.css` 的 `:root` / `html.dark` 变量，品牌蓝 `#1E7BFF`；Rust 侧常量 `core/src/lib.rs::theme_consts` |
 | 外壳滚动 | `.app { height: 100vh; height: 100dvh; overflow: hidden }`，仅 `.main` 内部 `overflow: auto` + `scrollbar-gutter: stable`（`App.vue`） |
 | 环境徽标 | `.envbadge`，由 `isTauri` 显示「Tauri 原生」或「预览 · mock」 |
-| 主题联动 | `App.vue` 的 4 个 `watch`：`dark` → `html.dark`、`smooth_mode` → `html.smooth`、`scrollbar_mode === 1` → `html.thin-scroll`、`autostart` → `applyAutostart()` |
+| 主题联动 | `App.vue` 的 4 个 `watch`：`dark` → `html.dark`、`smooth_mode` → `html.smooth`、`scrollbar_mode` → `html.auto-scroll` / `html.hover-scroll` / 默认常驻、`autostart` → `applyAutostart()`；捕获阶段监听 `scroll` 驱动 `html.scrolling` |
 
 ## 1. 顶层框架（`src/App.vue`）
 

@@ -57,7 +57,7 @@ function seed(): AppData {
       { key: "note", label: "备注", kind: "Text" },
     ],
     settings: {
-      dark: false, default_view: 0, scrollbar_mode: 0, default_zoom: 3,
+      dark: false, default_view: 0, scrollbar_mode: 2, default_zoom: 3,
       reminder_per_group: 8, chase_grace_days: 1, bar_title_chars: 12,
       calendar_cell_max: 3, trash_keep_days: 30, trash_keep_count: 100,
       backup_keep: 30, tags_per_row: 8, autostart: true, close_to_taskbar: true,

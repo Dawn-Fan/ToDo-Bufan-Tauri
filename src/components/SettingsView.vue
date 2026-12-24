@@ -117,10 +117,11 @@ function commitTagEdit() {
         <button class="toggle" :class="{ on: s.smooth_mode }" @click="set('smooth_mode', !s.smooth_mode)"><span /></button>
       </div>
       <div class="row">
-        <div class="info"><div class="t">滚动条样式</div><div class="d">纤细滚动条更省空间</div></div>
+        <div class="info"><div class="t">滚动条样式</div><div class="d">滚动条显示方式：滚动时 / 悬停 / 常驻（默认）</div></div>
         <div class="seg">
-          <button :class="{ on: s.scrollbar_mode === 0 }" @click="set('scrollbar_mode', 0)">标准</button>
-          <button :class="{ on: s.scrollbar_mode === 1 }" @click="set('scrollbar_mode', 1)">纤细</button>
+          <button :class="{ on: s.scrollbar_mode === 0 }" @click="set('scrollbar_mode', 0)">滚动时</button>
+          <button :class="{ on: s.scrollbar_mode === 1 }" @click="set('scrollbar_mode', 1)">悬停</button>
+          <button :class="{ on: s.scrollbar_mode === 2 }" @click="set('scrollbar_mode', 2)">常驻</button>
         </div>
       </div>
     </section>
