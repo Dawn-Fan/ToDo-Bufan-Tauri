@@ -1,0 +1,26 @@
+# Rust 构建产物
+/target
+**/target
+
+# 前端
+node_modules
+dist
+dist-ssr
+.vite
+
+# Tauri
+src-tauri/target
+src-tauri/gen/schemas
+
+# 打包 / 临时
+*.exe
+*.msi
+*.nsis
+outputs/
+*.zip
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
