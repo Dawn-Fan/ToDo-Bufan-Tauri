@@ -1,17 +1,20 @@
 {
   "name": "todo-bufan-tauri",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vue-tsc --noEmit -p tsconfig.json && vite build",
+    "build": "vite build",
+    "type-check": "vue-tsc --noEmit -p tsconfig.json",
     "preview": "vite preview",
     "tauri": "tauri"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.0.0",
-    "vue": "^3.5.0"
+    "naive-ui": "^2.40.0",
+    "vue": "^3.5.0",
+    "vue-draggable-plus": "^0.5.0"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.0.0",

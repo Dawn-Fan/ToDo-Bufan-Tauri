@@ -24,3 +24,7 @@ outputs/
 .idea/
 .DS_Store
 Thumbs.db
+
+# ??????,???
+preview-*.png
+tauri-preview-*.png

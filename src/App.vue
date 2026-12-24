@@ -1,51 +1,121 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
-import * as api from "./tauri-api";
-import type { AppData } from "./types";
-import TaskList from "./components/TaskList.vue";
+import { onMounted } from "vue";
+import { NConfigProvider, NMessageProvider } from "naive-ui";
+import { store, actions } from "./store";
+import { isTauri } from "./backend";
+import AppSidebar from "./components/AppSidebar.vue";
 import PipelineBoard from "./components/PipelineBoard.vue";
+import TaskListView from "./components/TaskListView.vue";
+import RequirementDrawer from "./components/RequirementDrawer.vue";
 
-const data = ref<AppData | null>(null);
-const tab = ref<"tasks" | "pipeline">("pipeline");
-const loading = ref(true);
-const error = ref<string | null>(null);
-
-// 命令返回最新 AppData，用它整体刷新。
-async function refresh(promise: Promise<AppData>) {
-  try {
-    data.value = await promise;
-  } catch (e) {
-    error.value = String(e);
-  }
-}
-
-onMounted(async () => {
-  await refresh(api.getData());
-  loading.value = false;
-});
+onMounted(() => actions.load());
 </script>
 
 <template>
-  <header class="tabs">
-    <span class="brand">Todo不烦 · Tauri MVP</span>
-    <div class="tab" :class="{ active: tab === 'pipeline' }" @click="tab = 'pipeline'">
-      流水线看板
-    </div>
-    <div class="tab" :class="{ active: tab === 'tasks' }" @click="tab = 'tasks'">任务</div>
-  </header>
+  <NConfigProvider>
+    <NMessageProvider>
+      <div class="app">
+        <header class="top">
+          <span class="brand">Todo不烦 · Tauri</span>
+          <div class="tabs">
+            <div
+              class="tab"
+              :class="{ active: store.tab === 'pipeline' }"
+              @click="actions.setTab('pipeline')"
+            >
+              流水线看板
+            </div>
+            <div
+              class="tab"
+              :class="{ active: store.tab === 'tasks' }"
+              @click="actions.setTab('tasks')"
+            >
+              任务
+            </div>
+          </div>
+          <span class="badge" :class="{ real: isTauri }">
+            {{ isTauri ? "Tauri 后端" : "浏览器预览 (mock)" }}
+          </span>
+        </header>
 
-  <main>
-    <p v-if="error" class="err">出错了：{{ error }}</p>
-    <p v-else-if="loading">加载中…（首次运行会创建默认数据文件）</p>
-    <template v-else-if="data">
-      <PipelineBoard v-if="tab === 'pipeline'" :data="data" :refresh="refresh" />
-      <TaskList v-else :data="data" :refresh="refresh" />
-    </template>
-  </main>
+        <div class="body">
+          <AppSidebar />
+          <main class="main">
+            <p v-if="store.error" class="err">出错：{{ store.error }}</p>
+            <p v-else-if="store.loading" class="muted">加载中…（首次运行创建默认数据）</p>
+            <template v-else-if="store.data">
+              <PipelineBoard v-if="store.tab === 'pipeline'" />
+              <TaskListView v-else :data="store.data" />
+            </template>
+          </main>
+        </div>
+
+        <RequirementDrawer />
+      </div>
+    </NMessageProvider>
+  </NConfigProvider>
 </template>
 
-<style>
+<style scoped>
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+.top {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.65);
+}
+.brand {
+  font-weight: 700;
+  color: var(--brand);
+}
+.tabs {
+  display: flex;
+  gap: 6px;
+}
+.tab {
+  padding: 6px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+.tab.active {
+  background: var(--brand);
+  color: #fff;
+}
+.badge {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--text-tertiary);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 2px 10px;
+}
+.badge.real {
+  color: #1fa97a;
+  border-color: #b6e6d3;
+}
+.body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.main {
+  flex: 1;
+  min-width: 0;
+  padding: 16px;
+  overflow: auto;
+}
 .err {
   color: #e4573d;
+}
+.muted {
+  color: var(--text-tertiary);
 }
 </style>

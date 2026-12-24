@@ -8,7 +8,7 @@ use std::sync::Mutex;
 use chrono::Local;
 use tauri::State;
 
-use todo_core::{AppData, Requirement, StageEvent, Todo};
+use todo_core::{AppData, Priority, Requirement, StageEvent, Todo};
 
 /// 共享后端状态：内存里的 AppData。
 pub struct AppState {
@@ -95,6 +95,73 @@ pub fn create_requirement(state: State<AppState>, title: String, list_id: u64) -
             now_ts(),
         ));
         data.next_requirement_id = id + 1;
+    }
+    commit(&mut data);
+    data.clone()
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub fn update_requirement(
+    state: State<AppState>,
+    req_id: u64,
+    title: Option<String>,
+    owner: Option<String>,
+    priority: Option<Priority>,
+    source: Option<String>,
+    notes: Option<String>,
+    due_at: Option<Option<i64>>,
+) -> AppData {
+    let mut data = state.data.lock().unwrap();
+    if let Some(r) = data.requirements.iter_mut().find(|r| r.id == req_id) {
+        if let Some(t) = title {
+            let t = t.trim();
+            if !t.is_empty() {
+                r.title = t.to_string();
+            }
+        }
+        if let Some(o) = owner {
+            r.owner = o;
+        }
+        if let Some(p) = priority {
+            r.priority = p;
+        }
+        if let Some(s) = source {
+            r.source = s;
+        }
+        if let Some(n) = notes {
+            r.notes = n;
+        }
+        if let Some(d) = due_at {
+            r.due_at = d; // Some(Some(ts)) 设值，Some(None) 清空
+        }
+    }
+    commit(&mut data);
+    data.clone()
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub fn delete_requirement(state: State<AppState>, req_id: u64) -> AppData {
+    let mut data = state.data.lock().unwrap();
+    if let Some(r) = data.requirements.iter_mut().find(|r| r.id == req_id) {
+        r.deleted_at = Some(now_ts());
+    }
+    commit(&mut data);
+    data.clone()
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub fn add_dev_task(state: State<AppState>, req_id: u64, title: String) -> AppData {
+    let mut data = state.data.lock().unwrap();
+    let title = title.trim();
+    let list_id = data.requirements.iter().find(|r| r.id == req_id).map(|r| r.list_id);
+    if !title.is_empty() {
+        if let Some(list_id) = list_id {
+            let id = data.next_id.max(1);
+            let mut t = Todo::new(id, title.to_string(), list_id, None, Priority::None);
+            t.requirement_id = Some(req_id);
+            data.todos.push(t);
+            data.next_id = id + 1;
+        }
     }
     commit(&mut data);
     data.clone()

@@ -22,6 +22,9 @@ fn main() {
             commands::toggle_todo,
             commands::delete_todo,
             commands::create_requirement,
+            commands::update_requirement,
+            commands::delete_requirement,
+            commands::add_dev_task,
             commands::move_requirement_stage,
         ])
         .run(tauri::generate_context!())

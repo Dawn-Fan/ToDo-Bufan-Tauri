@@ -1,0 +1,35 @@
+// 统一 API 层：在 Tauri 里走真实 invoke，否则走浏览器内 mock。
+// 这样同一套前端既能被自动化测试（纯浏览器 + mock），也能在真机跑 Tauri。
+import { invoke as tauriInvoke } from "@tauri-apps/api/core";
+import { mockInvoke } from "./mock";
+import type { AppData } from "../types";
+
+export const isTauri =
+  typeof window !== "undefined" && "__TAURI_INTERNALS__" in (window as unknown as object);
+
+async function call(
+  cmd: string,
+  args: Record<string, unknown> = {},
+): Promise<AppData> {
+  if (isTauri) return await tauriInvoke<AppData>(cmd, args);
+  // mock 为同步实现，统一以 Promise 暴露
+  return Promise.resolve(mockInvoke(cmd, args));
+}
+
+export const api = {
+  getData: () => call("get_data"),
+  addTodo: (title: string, listId: number) =>
+    call("add_todo", { title, list_id: listId }),
+  toggleTodo: (id: number) => call("toggle_todo", { id }),
+  deleteTodo: (id: number) => call("delete_todo", { id }),
+  createRequirement: (title: string, listId: number) =>
+    call("create_requirement", { title, list_id: listId }),
+  updateRequirement: (reqId: number, patch: Record<string, unknown>) =>
+    call("update_requirement", { req_id: reqId, ...patch }),
+  deleteRequirement: (reqId: number) =>
+    call("delete_requirement", { req_id: reqId }),
+  moveRequirementStage: (reqId: number, stageId: number | null) =>
+    call("move_requirement_stage", { req_id: reqId, stage_id: stageId }),
+  addDevTask: (reqId: number, title: string) =>
+    call("add_dev_task", { req_id: reqId, title }),
+};
