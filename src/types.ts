@@ -51,21 +51,22 @@ export interface Subtask {
   completed: boolean;
 }
 
-export type AttachmentKind = "File" | "Folder" | "Link";
+export type AttachmentKind = "File" | "Dir";
 export interface Attachment {
   id: number;
   name: string;
   kind: AttachmentKind;
+  rel: string;
   size: number;
   added_at: number;
-  path?: string;
+  source: string;
 }
 
+export type HandKind = "Handed" | "Reported" | "Rejected";
 export interface HandEvent {
   at: number;
-  from: string;
-  to: string;
-  note?: string;
+  kind: HandKind;
+  note: string;
 }
 
 export interface Todo {

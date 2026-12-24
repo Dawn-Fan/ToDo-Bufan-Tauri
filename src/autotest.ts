@@ -103,6 +103,35 @@ export async function run(): Promise<void> {
   await tick();
   A("delete_requirement_soft", reqById(req.id)?.deleted_at != null);
 
+  // 12 附件 增/删
+  await actions.addAttachment(u.id, "C:\\docs\\方案A.docx");
+  await tick();
+  const atts = ((store.data!.todos as any[]).find((t) => t.id === u.id).attachments as any[]);
+  A("add_attachment", Array.isArray(atts) && atts.length >= 1 && atts[atts.length - 1].kind === "File");
+  await actions.addAttachment(u.id, "C:\\photos\\");
+  await tick();
+  const atts2 = ((store.data!.todos as any[]).find((t) => t.id === u.id).attachments as any[]);
+  A("add_attachment_dir", atts2.some((x) => x.kind === "Dir"));
+  await actions.removeAttachment(u.id, atts2[atts2.length - 1].id);
+  await tick();
+  const atts3 = ((store.data!.todos as any[]).find((t) => t.id === u.id).attachments as any[]);
+  A("remove_attachment", atts3.length === atts2.length - 1);
+
+  // 13 交接：指派 / 反馈 / 退回
+  await actions.transferTodo(u.id, "交接人X", "帮忙处理");
+  await tick();
+  const tr = (store.data!.todos as any[]).find((t) => t.id === u.id);
+  A("transfer_owner", tr.owner === "交接人X");
+  A("transfer_hand_log", (tr.hand_log as any[]).some((e) => e.kind === "Handed" && e.note === "帮忙处理"));
+  await actions.handReport(u.id, "已做完");
+  await tick();
+  const rp = (store.data!.todos as any[]).find((t) => t.id === u.id);
+  A("hand_report", (rp.hand_log as any[]).slice(-1)[0].kind === "Reported");
+  await actions.handReject(u.id, "少了一节");
+  await tick();
+  const rj = (store.data!.todos as any[]).find((t) => t.id === u.id);
+  A("hand_reject", (rj.hand_log as any[]).slice(-1)[0].kind === "Rejected");
+
   const pass = results.filter((r) => r.startsWith("PASS")).length;
   const el = document.getElementById("autotest-result") || (() => {
     const d = document.createElement("div");

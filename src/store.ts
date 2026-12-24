@@ -1,6 +1,6 @@
 import { reactive, computed } from "vue";
 import { api } from "./backend";
-import type { AppData, Requirement, StageDef, TaskList, Todo } from "./types";
+import type { AppData, HandEvent, Requirement, StageDef, TaskList, Todo } from "./types";
 
 export type ViewKey =
   | "tasks"
@@ -166,6 +166,18 @@ export const actions = {
   addList: (name: string, color: number) => apply(api.addList(name, color)),
   renameList: (id: number, name: string) => apply(api.renameList(id, name)),
   deleteList: (id: number) => apply(api.deleteList(id)),
+
+  // 附件
+  addAttachment: (id: number, source: string) => apply(api.addAttachment(id, source)),
+  removeAttachment: (id: number, attId: number) => apply(api.removeAttachment(id, attId)),
+  openAttachment: (id: number, attId: number) => api.openAttachment(id, attId),
+  revealAttachment: (id: number, attId: number) => api.revealAttachment(id, attId),
+
+  // 交接（台账）
+  transferTodo: (id: number, toOwner: string, note: string) =>
+    apply(api.transferTodo(id, toOwner, note)),
+  handReport: (id: number, note: string) => apply(api.handReport(id, note)),
+  handReject: (id: number, note: string) => apply(api.handReject(id, note)),
 };
 
 const VIEW_INDEX: ViewKey[] = [
@@ -412,4 +424,20 @@ export function relDue(ts?: number | null): { text: string; tone: "over" | "toda
   if (diff <= 6) return { text: `${diff} 天后`, tone: "soon" };
   const d = new Date(ts * 1000);
   return { text: `${d.getMonth() + 1}/${d.getDate()}`, tone: "normal" };
+}
+
+// ── 交接状态（移植 core::hand::hand_state，从事件日志推导）─────────
+export const handKindLabel: Record<string, string> = {
+  Handed: "已指派",
+  Reported: "对方已反馈",
+  Rejected: "已退回",
+};
+export type HandStateKey = "Mine" | "Waiting" | "AwaitingMe" | "Done";
+export function handState(t: Todo): { state: HandStateKey; label: string } {
+  if (t.completed) return { state: "Done", label: "已完成" };
+  if (!(t.owner || "").trim()) return { state: "Mine", label: "我的" };
+  const log = (t.hand_log as HandEvent[] | undefined) ?? [];
+  const last = log[log.length - 1];
+  if (last && last.kind === "Reported") return { state: "AwaitingMe", label: "等我验收" };
+  return { state: "Waiting", label: "等对方" };
 }

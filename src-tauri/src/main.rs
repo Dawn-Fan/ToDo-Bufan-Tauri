@@ -108,6 +108,13 @@ fn main() {
             commands::delete_requirement,
             commands::add_dev_task,
             commands::move_requirement_stage,
+            commands::add_attachment,
+            commands::remove_attachment,
+            commands::open_attachment,
+            commands::reveal_attachment,
+            commands::transfer_todo,
+            commands::hand_report,
+            commands::hand_reject,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Todo不烦 (Tauri)");

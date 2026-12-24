@@ -270,6 +270,72 @@ export function mockInvoke(cmd: string, a: Record<string, unknown>): AppData {
       return ret();
     }
 
+    case "add_attachment": {
+      const t = findTodo(Number(a.todo_id));
+      const src = String(a.source ?? "").trim();
+      if (t && src) {
+        const parts = src.replace(/\\/g, "/").split("/").filter(Boolean);
+        const name = parts[parts.length - 1] || src;
+        const isDir = src.endsWith("/") || !/\.[^.]+$/.test(name);
+        const id = s("next_attachment_id");
+        const list = ((t as Record<string, unknown>).attachments as unknown[]) ?? [];
+        list.push({ id, name, kind: isDir ? "Dir" : "File", rel: `${id}/${name}`, size: 0, added_at: now(), source: src });
+        (t as Record<string, unknown>).attachments = list;
+        bump("next_attachment_id");
+      }
+      return ret();
+    }
+
+    case "remove_attachment": {
+      const t = findTodo(Number(a.todo_id));
+      const aid = Number(a.att_id);
+      if (t) {
+        const list = ((t as Record<string, unknown>).attachments as { id: number }[]) ?? [];
+        (t as Record<string, unknown>).attachments = list.filter((x) => x.id !== aid);
+      }
+      return ret();
+    }
+
+    case "open_attachment":
+    case "reveal_attachment":
+      return ret();
+
+    case "transfer_todo": {
+      const t = findTodo(Number(a.id));
+      const to = String(a.to_owner ?? "").trim();
+      if (t) {
+        t.owner = to;
+        if (to && !state.owners.includes(to)) state.owners.push(to);
+        const log = ((t as Record<string, unknown>).hand_log as unknown[]) ?? [];
+        log.push({ at: now(), kind: "Handed", note: String(a.note ?? "").trim() || to });
+        while (log.length > 30) log.shift();
+        (t as Record<string, unknown>).hand_log = log;
+      }
+      return ret();
+    }
+
+    case "hand_report": {
+      const t = findTodo(Number(a.id));
+      if (t) {
+        const log = ((t as Record<string, unknown>).hand_log as unknown[]) ?? [];
+        log.push({ at: now(), kind: "Reported", note: String(a.note ?? "").trim() });
+        while (log.length > 30) log.shift();
+        (t as Record<string, unknown>).hand_log = log;
+      }
+      return ret();
+    }
+
+    case "hand_reject": {
+      const t = findTodo(Number(a.id));
+      if (t) {
+        const log = ((t as Record<string, unknown>).hand_log as unknown[]) ?? [];
+        log.push({ at: now(), kind: "Rejected", note: String(a.note ?? "").trim() });
+        while (log.length > 30) log.shift();
+        (t as Record<string, unknown>).hand_log = log;
+      }
+      return ret();
+    }
+
     default:
       throw new Error("mock 未实现命令: " + cmd);
   }

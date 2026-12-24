@@ -8,7 +8,7 @@ use std::sync::Mutex;
 use chrono::Local;
 use tauri::State;
 
-use todo_core::{AppData, Priority, Requirement, StageEvent, Subtask, Todo};
+use todo_core::{files, hand, AppData, Priority, Requirement, StageEvent, Subtask, Todo};
 
 /// 共享后端状态：内存里的 AppData。
 pub struct AppState {
@@ -460,6 +460,151 @@ pub fn delete_list(state: State<AppState>, id: u64) -> AppData {
         if r.list_id == id {
             r.list_id = todo_core::INBOX_LIST_ID;
         }
+    }
+    commit(&mut data);
+    data.clone()
+}
+
+// ── 附件 ─────────────────────────────────────────────────
+// 附件语义对齐 core::files：导入时把源文件/目录复制进 `<数据目录>/files/<id>/<名>`，
+// 元数据（rel/size/kind）记在任务上。open/reveal 直接调用系统能力，不改动数据。
+
+/// 把一个本地文件或目录导入为某任务的附件。`source` 是绝对路径。
+#[tauri::command(rename_all = "snake_case")]
+pub fn add_attachment(state: State<AppState>, todo_id: u64, source: String) -> AppData {
+    let mut data = state.data.lock().unwrap();
+    let path = std::path::Path::new(source.trim());
+    if !path.exists() {
+        // 路径无效时不落盘，直接返回原状，前端据 attachments 长度判断是否成功
+        return data.clone();
+    }
+    let id = data.next_attachment_id.max(1);
+    match files::import(path, id, now_ts()) {
+        Ok(att) => {
+            let mut pushed = false;
+            if let Some(t) = data.todos.iter_mut().find(|t| t.id == todo_id) {
+                t.attachments.push(att);
+                pushed = true;
+            }
+            if pushed {
+                data.next_attachment_id = id + 1;
+            }
+        }
+        Err(e) => eprintln!("[todo-core] import failed: {e}"),
+    }
+    commit(&mut data);
+    data.clone()
+}
+
+/// 删除一个附件（连带清掉磁盘上的副本）。
+#[tauri::command(rename_all = "snake_case")]
+pub fn remove_attachment(state: State<AppState>, todo_id: u64, att_id: u64) -> AppData {
+    let mut data = state.data.lock().unwrap();
+    if let Some(t) = data.todos.iter_mut().find(|t| t.id == todo_id) {
+        if let Some(att) = t.attachments.iter().find(|a| a.id == att_id) {
+            if let Err(e) = files::remove(att) {
+                eprintln!("[todo-core] attachment remove failed: {e}");
+            }
+        }
+        t.attachments.retain(|a| a.id != att_id);
+    }
+    commit(&mut data);
+    data.clone()
+}
+
+/// 用系统默认程序打开附件。
+#[tauri::command(rename_all = "snake_case")]
+pub fn open_attachment(state: State<AppState>, todo_id: u64, att_id: u64) -> Result<(), String> {
+    let data = state.data.lock().unwrap();
+    let att = data
+        .todos
+        .iter()
+        .find(|t| t.id == todo_id)
+        .and_then(|t| t.attachments.iter().find(|a| a.id == att_id))
+        .cloned();
+    match att {
+        Some(a) => files::open_with_system(&a.path()).map_err(|e| e.to_string()),
+        None => Err("附件不存在".to_string()),
+    }
+}
+
+/// 在资源管理器中显示附件。
+#[tauri::command(rename_all = "snake_case")]
+pub fn reveal_attachment(state: State<AppState>, todo_id: u64, att_id: u64) -> Result<(), String> {
+    let data = state.data.lock().unwrap();
+    let att = data
+        .todos
+        .iter()
+        .find(|t| t.id == todo_id)
+        .and_then(|t| t.attachments.iter().find(|a| a.id == att_id))
+        .cloned();
+    match att {
+        Some(a) => files::reveal_in_explorer(&a.path()).map_err(|e| e.to_string()),
+        None => Err("附件不存在".to_string()),
+    }
+}
+
+// ── 交接（台账，状态由事件日志推导，见 core::hand）─────────
+// 「球在谁手上」：Handed=派给别人 → Reported=对方说做完等我验收 → Rejected=我退回。
+
+/// 把任务指派/转交给某人（`to_owner` 为空表示收回自己），记一条 Handed 事件。
+#[tauri::command(rename_all = "snake_case")]
+pub fn transfer_todo(state: State<AppState>, id: u64, to_owner: String, note: String) -> AppData {
+    let mut data = state.data.lock().unwrap();
+    let to = to_owner.trim().to_string();
+    if !to.is_empty() {
+        data.note_owner(&to);
+    }
+    let note = {
+        let n = note.trim().to_string();
+        if n.is_empty() { to.clone() } else { n }
+    };
+    if let Some(t) = data.todos.iter_mut().find(|t| t.id == id) {
+        t.owner = to.clone();
+        hand::push_event(
+            &mut t.hand_log,
+            hand::HandEvent {
+                at: now_ts(),
+                kind: hand::HandKind::Handed,
+                note,
+            },
+        );
+    }
+    commit(&mut data);
+    data.clone()
+}
+
+/// 对方反馈「做完了」→ 记一条 Reported 事件（球回到我这边待验收）。
+#[tauri::command(rename_all = "snake_case")]
+pub fn hand_report(state: State<AppState>, id: u64, note: String) -> AppData {
+    let mut data = state.data.lock().unwrap();
+    if let Some(t) = data.todos.iter_mut().find(|t| t.id == id) {
+        hand::push_event(
+            &mut t.hand_log,
+            hand::HandEvent {
+                at: now_ts(),
+                kind: hand::HandKind::Reported,
+                note: note.trim().to_string(),
+            },
+        );
+    }
+    commit(&mut data);
+    data.clone()
+}
+
+/// 验收不通过，退回 → 记一条 Rejected 事件（球再回到对方手上）。
+#[tauri::command(rename_all = "snake_case")]
+pub fn hand_reject(state: State<AppState>, id: u64, note: String) -> AppData {
+    let mut data = state.data.lock().unwrap();
+    if let Some(t) = data.todos.iter_mut().find(|t| t.id == id) {
+        hand::push_event(
+            &mut t.hand_log,
+            hand::HandEvent {
+                at: now_ts(),
+                kind: hand::HandKind::Rejected,
+                note: note.trim().to_string(),
+            },
+        );
     }
     commit(&mut data);
     data.clone()

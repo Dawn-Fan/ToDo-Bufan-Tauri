@@ -16,6 +16,15 @@ async function call(
   return Promise.resolve(mockInvoke(cmd, args));
 }
 
+// 无返回数据、仅触发副作用的命令（打开/揭示附件）。
+async function callVoid(cmd: string, args: Record<string, unknown> = {}): Promise<void> {
+  if (isTauri) {
+    await tauriInvoke(cmd, args);
+    return;
+  }
+  mockInvoke(cmd, args);
+}
+
 export const api = {
   getData: () => call("get_data"),
   addTodo: (title: string, listId: number) =>
@@ -51,4 +60,22 @@ export const api = {
   addList: (name: string, color: number) => call("add_list", { name, color }),
   renameList: (id: number, name: string) => call("rename_list", { id, name }),
   deleteList: (id: number) => call("delete_list", { id }),
+
+  // 附件
+  addAttachment: (todoId: number, source: string) =>
+    call("add_attachment", { todo_id: todoId, source }),
+  removeAttachment: (todoId: number, attId: number) =>
+    call("remove_attachment", { todo_id: todoId, att_id: attId }),
+  openAttachment: (todoId: number, attId: number) =>
+    callVoid("open_attachment", { todo_id: todoId, att_id: attId }),
+  revealAttachment: (todoId: number, attId: number) =>
+    callVoid("reveal_attachment", { todo_id: todoId, att_id: attId }),
+
+  // 交接
+  transferTodo: (id: number, toOwner: string, note: string) =>
+    call("transfer_todo", { id, to_owner: toOwner, note }),
+  handReport: (id: number, note: string) =>
+    call("hand_report", { id, note }),
+  handReject: (id: number, note: string) =>
+    call("hand_reject", { id, note }),
 };
