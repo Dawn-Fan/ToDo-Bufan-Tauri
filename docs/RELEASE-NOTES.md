@@ -1,88 +1,125 @@
 # 发布记 · RELEASE-NOTES（Tauri 版）
 
-遵循 Semantic Versioning；每条含 `新增 / 变更 / 修复` 三栏，标注对应 `docs/IMPLEMENTATION-NOTES.md` 小节。
+本文件记录 [ToDo-Bufan-Tauri](https://github.com/Dawn-Fan/ToDo-Bufan-Tauri) 的正式发布历史，按版本倒序排列，采用「新增 / 变更 / 修复」分类，并标注对应的 [实现笔记](IMPLEMENTATION-NOTES.md) 小节与 [GitHub Releases](https://github.com/Dawn-Fan/ToDo-Bufan-Tauri/releases)。
+
+- **版本口径**：以 GitHub Release tag、`package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 为准，遵循 Semantic Versioning；当前版本 **v0.7.4**。
+- **发布产物**：Windows x64 NSIS 安装包 `Todo-BuFan_<版本>_x64-setup.exe`（不提供 `.msi`）。安装包未做代码签名。
+- **数据兼容**：与 GPUI 原版 [ToDo-BuFan](https://github.com/Dawn-Fan/ToDo-BuFan) 共用 v11 本地数据（`%APPDATA%\todo-bufan\todos.json`），无需迁移。
+
+## v0.7.4
+
+**修复**
+- 修复 `export_people_csv` 与 `todo_groups` 中对 `Option` 直接取反的编译错误，统一改为 `is_none()` 判断，恢复 Windows 构建与人员 CSV 导出、语义分组命令。
+
+## v0.7.3
+
+**新增**
+- **语义分组**：新增 `todo_groups` 后端命令，复用 `core` 分组口径，将未删除任务按「已逾期 / 今天 / 明天 / 未来 7 天 / 更后 / 无日期 / 已完成」归类；任务视图新增「按语义」分组选项。
+- **团队负载**：新增 `team_load` 命令，输出成员在办 / 逾期 / 待验收统计。
+- **附件占用统计**：新增 `attachment_dir_size` 命令，对目录型附件递归统计文件数与字节数（带上限保护）。
+
+## v0.7.2
+
+**新增**
+- **全局标签管理**：新增 `rename_tag` / `remove_tag` 命令，在设置页集中改名或删除标签，改名同步至所有任务，删除同步清理任务标签引用，并显示进行中计数。
+- **清单排序**：新增 `move_list` 命令，侧栏清单支持上移 / 下移并持久化 `order`。
+
+## v0.7.1
+
+**新增**
+- **流水线阶段管理**：新增 `add_stage` / `rename_stage` / `move_stage` / `remove_stage` 命令，看板支持新增、改名、左右调序与删除阶段。
+- **人员花名册**：新增 `add_person` / `rename_person` / `remove_person` / `set_person_field` / `add_person_field` / `remove_person_field` 命令；人员页支持自定义字段、敏感字段脱敏显示与 `export_people_csv` 导出（UTF-8 BOM，敏感列在生成函数层永久排除）。
+
+**变更**
+- 人员页卡片重构：展示完成率环、负载条、进行中 / 已完成 / 逾期 / 负责需求统计与前 4 条进行中任务，顶部汇总条显示人数与总量。
+
+## v0.7.0
+
+**新增**
+- **提醒视图**：新增 `reminders` 与 `digest` 命令，按「等我验收 / 该催了 / 已逾期 / 今天 / 未来 7 天」分档汇总待处理任务，并计算每日摘要（逾期 / 等我验收 / 被阻塞）。摘要在提醒页展示，当前不自动推送系统通知。
+- **自然语言建任务**：新增 `add_todo_nl` 命令，任务顶部输入框直接解析中文时间表达式并写入截止时间。
+- **依赖防环与阻塞态**：任务新增依赖后由核心层维持 DAG 并计算阻塞状态，提醒与分组口径可识别被前置任务阻塞的任务。
+
+**变更**
+- 导航栏新增「提醒」入口，`#autotest` 运行时自检扩至 49 项断言。
 
 ## v0.6.5
-**修复 / 变更（布局与交互）**
-- 满高容器：`.app` 改 `100dvh` 且 `overflow:hidden`，仅 `.main` 内部滚动并加 `scrollbar-gutter:stable`
-  —— 修「点菜单时最左侧抖动」与「大片底部空白」（根因：容器未撑满视口，body 级滚动条时隐时现致横向抖动，§1.5）。
-- 统一顶栏（参考 GitX 设计分割）：顶栏承载视图标题 + 命令面板/主题；导航栏去掉重复的主题/面板按钮；
-  各视图去掉与顶栏重复的大标题。
-- 抽屉「开始/截止」由 `date` 改 `datetime`，恢复时分选择。
+
+**修复**
+- 满高容器：`.app` 改为 `100dvh` 且 `overflow: hidden`，仅 `.main` 内部滚动并预留 `scrollbar-gutter: stable`，修复「点菜单时左侧抖动」与「大片底部空白」（§1.5）。
+
+**变更**
+- 统一顶栏分区：顶栏承载视图标题与命令面板 / 主题切换，导航栏与各视图去掉重复标题和按钮。
+- 任务详情抽屉的「开始 / 截止」由 `date` 改为 `datetime`，恢复时分选择。
 
 ## v0.6.4
+
 **新增**
-- 人员页「导出 CSV」：Tauri 用原生保存对话框写盘、浏览器用 Blob 下载；含 UTF-8 BOM 供 Excel 正确显示中文。
-- 后端通用 `save_text_file(path, content)` 命令（供导出落盘）。
+- 人员页「导出 CSV」：Tauri 端通过原生保存对话框写盘，浏览器预览走 Blob 下载；输出含 UTF-8 BOM，便于 Excel 正确识别中文。
+- 新增通用 `save_text_file(path, content)` 后端命令。
 
 **变更**
-- 人员页补全：卡片显示 进行中/已完成/逾期/负责需求 + 该人前 4 条进行中任务；顶部汇总条（人数/进行中/逾期/已完成）。
+- 人员页补全任务清单、负责需求与顶部汇总条（人数 / 进行中 / 逾期 / 已完成）。
 
 ## v0.6.3
+
 **修复**
-- NSIS 安装包上传失败（`Error saving asset`）：根因是早前用 PowerShell `Get-Content`（按 ANSI 读）改版本号，
-  把 `tauri.conf.json` 里的中文 `productName` 双重编码损坏，NSIS 产物文件名变非法字节，GitHub 拒收。
-  现将 `productName` 改为纯 ASCII `Todo-BuFan`（窗口标题仍保留正确 UTF-8 中文），版本 0.6.3（§5.6）。
+- 修复 NSIS 安装包上传失败（`Error saving asset`）：此前用 PowerShell `Get-Content` 按 ANSI 读取并写回 `tauri.conf.json`，使中文 `productName` 双重编码损坏、产物文件名含非法字节；现将 `productName` 固定为纯 ASCII `Todo-BuFan`，窗口标题仍保留「Todo不烦」（§5.6）。
 
 ## v0.6.2
+
 **修复**
-- 「全部」视图此前隐藏已完成任务（`smartMatch('all')` 误判 `!completed`），导致「全量展示丢失」；
-  改为显示全部非删除项，是否隐藏已完成交由工具栏「隐藏已完成」开关控制。
-- 日历 / 流水线列 / 统计图表 / 人员网格撑满主区高度，消除大片底部空白。
+- 修复「全部」视图隐藏已完成任务的问题（`smartMatch('all')` 误判 `!completed`），恢复全量展示，是否隐藏已完成统一交由工具栏开关控制。
+- 日历、流水线列、统计图表与人员网格撑满主区高度，消除底部空白。
 
 ## v0.6.1
+
 **修复**
-- 卡顿与错位：移除内容级 `backdrop-filter`（仅导航栏/侧栏保留 12px）与 `.main` 的 `zoom`；
-  内容面板改近实心、吸顶列改实心、去行悬停位移与 `list-move`（§1.4）。
+- 卡顿与错位：移除内容级 `backdrop-filter`（仅导航栏 / 侧栏保留 12px 模糊）与 `.main` 的 `zoom`，内容面板改近实心、吸顶列改实心、取消行悬停位移与 `list-move`（§1.4）。
 
 ## v0.6.0
+
 **新增**
-- 甘特真实排程数据命令 `gantt_data`：复用 `core::gantt` 引擎（缩放日/周/月、刻度对齐、表头分组、今天线、
-  进度、逾期、标签取色），前端 `GanttView` 改为按该数据渲染，并支持**拖动条形按天改期**（回写 `update_todo`，§2.3）。
-- 目录型附件「展开一层」`list_attachment_children`（对齐 `core::files::list_children` / `ChildEntry`）。
-- 数据与备份可见入口：`data_info`（存储位置与占用）、`open_data_dir`、`export_backup`、`import_backup`
-  （复用 `core::model` 的 `data_dir / dir_usage / export_to / import_from`；导出含恢复说明、恢复前自动保留现状）。
-- 设置页新增「数据与备份」分区；详情抽屉附件目录可展开子项。
+- 真实甘特排程数据命令 `gantt_data`：复用 `core::gantt` 引擎（缩放日 / 周 / 月、刻度对齐、表头分组、今日线、进度、逾期、标签取色），前端 `GanttView` 按该数据渲染，支持拖动条形按天改期并回写 `update_todo`（§2.3、§6.1）。
+- 目录型附件「展开一层」命令 `list_attachment_children`。
+- 数据与备份可见入口：`data_info`、`open_data_dir`、`export_backup`、`import_backup`，设置页新增「数据与备份」分区（§7.1、§7.2）。
 
 **变更**
-- 前端 API 层新增 `callRaw / callResult`（查询型 / 抛错型命令）；`types.ts` 增加 `GanttData / AttachmentChild / DataInfo`。
-- headless autotest 由 27 例扩至 **32 例**（甘特数据形状/几何、目录附件、附件展开、数据信息）。
+- 前端 API 层新增 `callRaw` / `callResult`（查询型 / 抛错型命令）；`types.ts` 增加 `GanttData / AttachmentChild / DataInfo`。
+- `#autotest` 无头自检由 27 项扩至 32 项。
 
 **修复**
-- 甘特条形指针拖起时 `setPointerCapture` 在无活动指针（程序化事件）下抛错，改为 try/catch 兜底，
-  保证真实与合成事件都能拖动（§2.3）。
+- 甘特条形 `pointerdown` 中 `setPointerCapture` 在程序化事件下抛 `NotFoundError` 导致拖动静默失效，改为 `try/catch` 兜底（§2.3）。
 
 ## v0.5.0
+
 **新增**
-- 附件完整命令链：`add_attachment / remove_attachment / open_attachment / reveal_attachment`，
-  复用 `core::files` 落盘与系统能力（详情抽屉 §3.1–§3.4）。
-- 交接台账命令：`transfer_todo / hand_report / hand_reject`，状态由事件日志推导（§4.1–§4.2）。
-- 任务详情抽屉：附件区（原生选择器 / 路径导入 / 打开 / 定位 / 移除）+ 交接区（指派、反馈、验收/退回、留痕时间线）。
-- 前端 API 层新增 `callVoid`（副作用型命令）；mock 同步实现，预览与真机同一命令名。
-- 移植文档：`docs/IMPLEMENTATION-NOTES.md`、`docs/RELEASE-NOTES.md`（对齐原 GPUI 仓库 `docs/` 规范）。
+- 附件完整命令链：`add_attachment` / `remove_attachment` / `open_attachment` / `reveal_attachment`，复用 `core::files` 落盘与系统能力（§3.1–§3.4）。
+- 交接台账命令：`transfer_todo` / `hand_report` / `hand_reject`，状态由事件日志推导（§4.1、§4.2）。
+- 任务详情抽屉的附件区与交接区。
+- 前端 API 层新增 `callVoid`；mock 同步实现，预览与真机共用同一命令名。
+- 移植文档：`docs/IMPLEMENTATION-NOTES.md`、`docs/RELEASE-NOTES.md`、`docs/CONTRIBUTING.md`。
 
 **变更**
-- `types.ts` 的 `Attachment / HandEvent` 对齐核心真实结构（`File|Dir`、`rel/source`、`kind` 事件），
-  去掉此前臆造的 `Folder/Link`、`from/to`（§3.3）。
-- headless autotest 由 20 例扩至 **27 例**，覆盖附件增删、目录附件、交接三态。
+- `types.ts` 的 `Attachment / HandEvent` 对齐核心真实结构，移除此前臆造的 `Folder/Link`、`from/to` 字段（§3.3）。
+- `#autotest` 无头自检由 20 项扩至 27 项。
 
 **修复**
-- 流水线看板卡片此前因误用 `#item` 插槽而**完全不渲染**，改用 vue-draggable-plus 默认插槽 v-for 修复（§2.1）。
+- 流水线看板卡片因误用 `#item` 作用域插槽而完全不渲染，改用默认插槽 `v-for` 修复（§2.1）。
 
 ## v0.4.0
+
 **新增**
-- AURA 视觉重构：`style.css` 全量重写为 token 体系（浅/深），真·毛玻璃 `backdrop-filter` + 彩色光晕层（§1.1）。
-- 流畅模式开关映射到关闭模糊/光晕（§1.2）；`NConfigProvider` 联动 Naive UI 主题。
-- 侧栏智能视图（全部/今天/计划/已逾期/已完成/收集箱/回收站 + 实时计数）、清单新建/改名/删除。
-- 任务视图：搜索、排序、分组、显示已完成切换、右键上下文菜单、相对逾期、错峰入场动画。
-- 详情抽屉：优先级分段、子任务进度环、依赖列表、快速完成。
-- 需求抽屉：阶段流转条 + 留痕时间线 + 开发进度环。
-- 自绘月历（月导航/今日高亮/事件条/+N）、甘特固定名列+今日线+周末底纹、主题联动 ECharts 统计、人员完成率环、AURA 设置页、分类命令面板。
+- AURA 视觉重构：`style.css` 全量重写为浅 / 深两套 token 体系，落地真 `backdrop-filter` 毛玻璃与彩色光晕层；「流畅模式」开关映射为关闭模糊与光晕（§1.1、§1.2）。
+- 侧栏智能视图与实时计数、清单新建 / 改名 / 删除。
+- 任务视图搜索、排序、分组、显示已完成切换、右键上下文菜单、相对逾期与入场动画。
+- 任务详情与需求抽屉补齐、自绘月历、甘特固定名列 + 今日线 + 周末底纹、ECharts 统计、人员完成率环、AURA 设置页与分类命令面板。
 
 **修复**
-- CI/Release 系列：`package.json` BOM、`files.rs` 跨平台 cfg 隔离、`add_subtask` 借用冲突、
-  WiX 中文产品名（改仅 NSIS）、Release 写权限（§5.1–§5.3）。
+- CI / 打包：`package.json` 去 BOM、`files.rs` 跨平台 cfg 隔离、`add_subtask` 借用冲突、中文产品名改仅 NSIS 使用、Release 作业补齐 `contents: write` 权限（§5.1–§5.3）。
 
 ## v0.3.0
-- Tauri 2 + Vue 3 首版：接入 `todo-core` 的 22 条命令，7 视图 + 详情/需求抽屉 + 命令面板；
-  系统托盘 / 自启 / 全局热键 / 单实例 / 通知 / 附件打开等原生能力接线；NSIS 安装包 + CI 全绿。
+
+**新增**
+- Tauri 2 + Vue 3 首版：接入 `todo-core` 的 22 条命令，覆盖任务、日历、甘特、流水线、统计、人员与设置视图，配套详情 / 需求抽屉与 `Ctrl+K` 命令面板。
+- 系统托盘、开机自启、全局快捷键、单实例、通知与附件打开等原生能力接线；NSIS 安装包与 CI 流水线。

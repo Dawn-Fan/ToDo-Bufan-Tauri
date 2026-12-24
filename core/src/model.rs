@@ -525,15 +525,15 @@ pub struct Settings {
     /// 所以折不折、折几个要可调。见 BUG-03 / BUG-04。
     #[serde(default = "default_tags_per_row")]
     pub tags_per_row: usize,
-    /// 开机自启动。真正的状态在注册表 Run 键里，这里只是「我希望是这样」，
-    /// 启动时会用实际注册表状态覆盖它——否则用户手动删了 Run 键，界面还在说已开启。
+    /// 开机自启动。此处保存用户选择；真实状态由系统自启项决定，
+    /// `src/system.ts::applyAutostart` 在启动时及设置变更时调用 Tauri 插件同步启用 / 禁用。
     #[serde(default)]
     pub autostart: bool,
     /// 点关闭按钮时退到**系统托盘**而不是退出。
     ///
     /// 字段名保留 `close_to_taskbar` 是历史包袱：它是 v8 当天才加的，直接改名会让
-    /// 已经写过的文件丢掉这一项。语义已经是托盘——`tray.rs` 自己调 Shell_NotifyIcon
-    /// （GPUI 0.3.9 无任何 tray API）。注册失败时上层降级成最小化，
+    /// 已经写过的文件丢掉这一项。语义已经是托盘——由 `src-tauri/src/main.rs` 通过
+    /// Tauri 托盘 API 实现；拦截窗口关闭请求改为隐藏，托盘菜单提供「显示主窗口 / 退出」，
     /// 绝不降级成「隐藏但没有任何入口」，那是找不回来的死局。
     #[serde(default = "default_true", alias = "close_to_taskbar")]
     pub close_to_taskbar: bool,
@@ -541,8 +541,8 @@ pub struct Settings {
     /// 默认开。关掉后不再自动弹，铃铛提醒中心照常可手动打开。
     #[serde(default = "default_true")]
     pub daily_digest: bool,
-    /// 流畅模式：开启后面板改回不透明、关掉卡片阴影，只保留便宜的渐变底色。
-    /// GPUI 每帧重合成整窗，半透明层 + 模糊阴影是最贵的部分；机器弱或嫌卡就开这个。
+    /// 流畅模式：开启后关闭 `.aura-bg` 光晕与 `backdrop-filter` 背景模糊，降低合成开销；
+    /// 机器弱或嫌卡时开启（前端唯一接线点为 `App.vue` 的 `html.smooth` 类切换）。
     #[serde(default)]
     pub smooth_mode: bool,
     /// 流水线看板开关：关掉后图标栏隐藏「流水线」、看板视图/拖拽 overlay 都不渲染，省性能。

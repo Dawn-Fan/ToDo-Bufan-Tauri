@@ -51,8 +51,11 @@ jobs:
           tagName: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
           releaseName: ${{ startsWith(github.ref, 'refs/tags/v') && format('Todo不烦 (Tauri) {0}', github.ref_name) || '' }}
           releaseBody: |
-            Tauri + Vue 重构版。Windows 安装包见附件（.exe 安装程序 / .msi）。
-            功能与 GPUI 版对齐：流水线看板、任务与详情编辑、子任务、依赖、标签、自然语言时间、重复、日历、甘特、统计、人员、设置、主题、托盘、全局快捷键、每日摘要通知。
+            Todo不烦 Tauri 版。Windows x64 NSIS 安装包见附件 `Todo-BuFan_<版本>_x64-setup.exe`（未提供 .msi；安装包未做代码签名）。
+
+            本地离线、无账号、沿用 v11 数据格式（与 GPUI 原版共用 `%APPDATA%\todo-bufan\todos.json`）。
+            主要功能：任务与智能视图、自然语言时间、子任务与前置依赖、附件、委派交接台账、日历、甘特图、流水线需求看板、统计、人员花名册与 CSV 导出、提醒与每日摘要、全局标签管理、设置与备份、深浅主题、系统托盘与全局快捷键。
+            详见 [README](https://github.com/Dawn-Fan/ToDo-Bufan-Tauri#readme) 与 [发布记](https://github.com/Dawn-Fan/ToDo-Bufan-Tauri/blob/main/docs/RELEASE-NOTES.md)。
           releaseDraft: false
           prerelease: false
           args: --target x86_64-pc-windows-msvc

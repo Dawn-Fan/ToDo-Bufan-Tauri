@@ -1,41 +1,41 @@
 # 移植实现记 · IMPLEMENTATION-NOTES（Tauri 版）
 
-> 本文件延续原 GPUI 版 `ToDo-BuFan/docs/IMPLEMENTATION-NOTES.md` 的规范：
+> 本文件延续原 GPUI 版 `ToDo-BuFan/docs/IMPLEMENTATION-NOTES.md` 的记录规范：
 > 每条以 `### N.x 标题（类型）` 起头，类型标注为「决策 / 经验 / 坑 / 漂移」之一；
-> 凡能被两处代码各自演化而写歪的东西，都记一条并指明**唯一落点**（对齐原 §4.20 的漂移教训）。
-> 编号自成一套（移植侧），交叉引用原仓库处写「原 §4.x」。
+> 凡能被两处代码各自演化而写歪的东西，都记一条并指明**唯一落点**。
+> 编号自成一套（移植侧）；引用原仓库处写「原第 N 条」，指原仓库 `docs/IMPLEMENTATION-NOTES.md` 的对应编号条目。
 
 ## 一、视觉：把 GPUI 做不到的补齐
 
 ### 1.1 真·毛玻璃（决策）
-原仓库 §4.40 明确 **GPUI 无 `backdrop-filter`**，AURA 只能「半透明面板叠在 `linear_gradient` 上」近似通透。
+原仓库第 40 条明确 **GPUI 无 `backdrop-filter`**，AURA 只能「半透明面板叠在 `linear_gradient` 上」近似通透。
 Web/WebView2 有原生 `backdrop-filter`，所以 Tauri 版把近似**升级成真的磨砂**：
 `style.css` 的 `.glass / .glass-strong` 统一 `backdrop-filter: blur() saturate()`，背后再加
 `.aura-bg` 三层 `blur(90px)` 彩色光晕提供可被糊住的画面。**唯一落点**是 `style.css` 的这两个类，
 各组件不要再自己写 `backdrop-filter`。
 
 ### 1.2 流畅模式映射（决策）
-原 §4.41：GPUI 整窗重合成，半透明 + 阴影是每帧最贵项，故 `smooth_mode` 关掉它们。
+原第 41 条：GPUI 整窗重合成，半透明 + 阴影是每帧最贵项，故 `smooth_mode` 关掉它们。
 Tauri 侧对应 `html.smooth` 类：关闭 `.aura-bg` 与所有 `backdrop-filter`。
 `SettingsView` 的「流畅模式」开关 + `App.vue` 的 `watch(settings.smooth_mode)` 是唯一接线点。
 
 ### 1.3 token 唯一来源（漂移）
 品牌色、圆角尺度、优先级旗色必须**只有一处定义**。Tauri 版收敛在 `style.css` 的 `:root / html.dark`
 变量 + `theme_consts`（Rust 侧 `core/src/lib.rs`）。前端 `priColor / hexOf` 在 `store.ts`。
-新增视图请引用变量，不要再写裸色值（原 §4.37「72 处裸圆角」的教训）。
+新增视图请引用变量，不要再写裸色值（原第 37 条「72 处裸圆角」的教训）。
 
 ### 1.4 性能与对齐：毛玻璃与 zoom 的代价（坑）
-`backdrop-filter` 每个元素都是**独立合成层 + 每帧高斯模糊**，给每个任务行/卡片都加会瞬间把 GPU 打满 → 卡顿。
+`backdrop-filter` 每个元素都是**独立合成层 + 每帧高斯模糊**，给每个任务行 / 卡片都加会瞬间把 GPU 打满 → 卡顿。
 CSS `zoom` 非整数缩放会让边框接缝错位、文字发虚、依赖像素测量的布局（甘特吸顶列宽）算不准。
 **规则**：模糊只用于结构层（导航栏 / 侧栏），内容级一律用近实心 `var(--panel)` 背景、不做 `backdrop-filter`；
-不用 `zoom` 缩放整体；吸顶/固定列用实心 `var(--solid)` 防渗漏；行悬停不做 `transform` 位移、筛选列表关掉 `list-move`。
+不用 `zoom` 缩放整体；吸顶 / 固定列用实心 `var(--solid)` 防渗漏；行悬停不做 `transform` 位移、筛选列表关掉 `list-move`。
 
 ### 1.5 满高容器与滚动条槽（坑）
 「点菜单最左侧会动」和「大片底部空白」是**同一个根因**：外壳 `.app` 用 `height:100%` 依赖父链，
 在 Tauri/WebView2 里没真正撑满视口 → 内容短时整窗不铺满（底部露出渐变），内容长时**滚动条落在 body 级**，
 切换视图滚动条时隐时现 → 布局宽度跳一下 → 看着像最左侧在动。
 **唯一姿势**：`.app { height:100dvh; overflow:hidden }`，让**只有 `.main` 内部滚动**，并给 `.main`
-加 `scrollbar-gutter: stable` 预留滚动条槽位。导航栏/侧栏作为 flex 行子项自然满高，不再有空底。
+加 `scrollbar-gutter: stable` 预留滚动条槽位。导航栏 / 侧栏作为 flex 行子项自然满高，不再有空底。
 
 ## 二、拖拽：vue-draggable-plus 的正确用法
 
@@ -50,7 +50,7 @@ CSS `zoom` 非整数缩放会让边框接缝错位、文字发虚、依赖像素
 但列计数（读 `col.reqs.length`）正常，所以看起来「有列没卡」。
 - **根因**：凭其它库（如 vuedraggable 旧版）的 API 记忆写了 `#item`，没查本版本 README。
 - **为何漏到集成阶段**：headless autotest 只驱动 store 命令断言数据，**不看看板 DOM**。
-  正应了原 §37「涉及交互的改动，交付前必须真实界面模拟点击验收，别只凭绿灯就报修好」。
+  正应了原第 37 条「涉及交互的改动，交付前必须真实界面模拟点击验收，别只凭绿灯就报修好」。
 - **验收**：本轮已用运行时探针确认 `.col-body` 子节点数 = 各阶段需求数。
 
 ### 2.2 泛型 props 类型摩擦（决策）
@@ -61,39 +61,16 @@ CSS `zoom` 非整数缩放会让边框接缝错位、文字发虚、依赖像素
 ### 2.3 甘特条形拖动 setPointerCapture 兜底（坑）
 `bar` 的 `pointerdown` 里调 `setPointerCapture(e.pointerId)`。真实指针没问题，但**程序化派发的事件
 没有活动指针**，会抛 `NotFoundError`；若不 `try/catch`，异常发生在「设置拖动状态」之前 → 整条拖动链静默失效
-（表现为「拖了没反应」，而单测/数据层全绿）。故 `onBarDown` 把该调用包进 `try {} catch {}`。
+（表现为「拖了没反应」，而单测 / 数据层全绿）。故 `onBarDown` 把该调用包进 `try {} catch {}`。
 拖动落点换算：`deltaDays = round(dx / px_per_day)`，`px_per_day` 由 `gantt_data` 回传；随后只调
 `update_todo(start_at/due_at)`，**不新增后端命令**——排程重算靠 `watch(store.data)` 自动 `fetchGantt`。
-
-## 七、甘特真实排程数据（新增）
-
-### 7.1 复用 core::gantt，返回 json! 而非改核心结构（决策）
-`Timeline / Tick / HeadCell / Bar` 未 `derive(Serialize)`。为不动核心（保持 341 单测），`gantt_data` 命令用
-`serde_json::json!` 把字段投影成前端 `GanttData`。**唯一渲染真源**是这个命令的字段名，前端 `types.ts::GanttData`
-须逐一对齐（漂移点）。缩放 `zoom_idx`、时间窗平移 `offset_days`、可用宽 `avail_w` 全由前端传入，核心负责刻度/对齐/取色。
-
-### 7.2 浏览器 mock 是近似、真机是引擎（经验）
-mock 的 `gantt_data` 只给「按天刻度 + 起止算条」的近似（预览够用）；**日档的 24 小时刻度、月档列宽自适应、
-精确今天时间线**只有真机 Rust 引擎才有。二者命令名一致，前端一份渲染代码通吃（对齐 §3.4）。
-
-## 八、数据与备份（新增）
-
-### 8.1 备份一律复用 core::model（决策）
-`export_to / import_from / data_dir / dir_usage / files_root` 都在 `core::model`（经 `pub use model::*` 暴露）。
-命令层只做「先 commit 落盘再导出」「import 后 `load_data()` 重载内存」的编排。`export_to` 生成
-`todo-bufan-backup-<时间戳>/` 并附 `README-restore.txt`；`import_from` **先改名保留现状再覆盖**（原仓库既定的安全网）。
-
-### 8.2 目录选择用 plugin-dialog，浏览器退回手输（决策）
-导出/恢复要先拿到用户选的文件夹：Tauri 用 `@tauri-apps/plugin-dialog` 的 `open({directory:true})`；
-浏览器 mock 无法弹原生框，退回 `window.prompt` 路径 + 提示「浏览器预览为模拟」。选择器调用**动态 import**，
-不进主包，避免非 Tauri 环境无谓加载。
 
 ## 三、附件命令链（新增）
 
 ### 3.1 复用 core::files，不重写落盘（决策）
 附件的「复制进库 / 删除 / 打开 / 资源管理器定位」全部复用 `todo_core::files`
 （`import / remove / open_with_system / reveal_in_explorer`），`src-tauri/src/commands.rs` 只做编排。
-这样原 §4.35/§4.36 里「`rel` 混合分隔符导致 explorer `/select` 退化打开桌面」「ShellExecuteW 而非 explorer 打开」
+这样原第 35 / 36 条里「`rel` 混合分隔符导致 explorer `/select` 退化打开桌面」「ShellExecuteW 而非 explorer 打开」
 的修复**自动继承**，前端零处理。
 
 ### 3.2 add_attachment 的借用分块（坑）
@@ -102,7 +79,7 @@ if let Some(t) = data.todos.iter_mut().find(..) { t.attachments.push(att); pushe
 if pushed { data.next_attachment_id = id + 1; }   // ← 必须在 t 借出结束后
 ```
 若把 `data.next_attachment_id = ..` 写进 `iter_mut` 的闭包体内，会和 `t`（`data.todos` 的可变借用）
-撞成 E0499。原 §4.22 同类（read 与写混在一个作用域）。**唯一模式**：先改集合、跳出借用，再改计数器。
+撞成 E0499。原第 22 条同类（read 与写混在一个作用域）。**唯一模式**：先改集合、跳出借用，再改计数器。
 
 ### 3.3 附件只有 File / Dir 两类（漂移）
 数据层 `AttachmentKind` 只有 `File | Dir`（`core/src/files.rs`），**没有 Link**。
@@ -111,14 +88,14 @@ if pushed { data.next_attachment_id = id + 1; }   // ← 必须在 t 借出结�
 
 ### 3.4 浏览器 mock 的附件语义（经验）
 mock 无文件系统，`add_attachment` 只记元数据：`kind` 由「结尾 `/` 或无扩展名 → Dir」猜，
-`size=0` 显示为「—」。**真机（Tauri）才真正 `files::import` 复制并核对字节**（原 §4.38 假成功防线）。
+`size=0` 显示为「—」。**真机（Tauri）才真正 `files::import` 复制并核对字节**（原第 38 条假成功防线）。
 预览环境要测附件，走「📎 添加 → 粘贴路径 → 导入」，与真机同一命令名。
 
 ## 四、交接台账（新增）
 
 ### 4.1 状态从事件日志推导，不存字段（决策）
 「球在谁手上」= `HandState`，由 `(owner, completed, hand_log 最后一条 kind)` 推导，**绝不新增 state 字段**。
-这正是原 §4.17「逾期」和 `core/src/hand.rs` 顶注的同一原则：状态存字段迟早和 `completed` 各自演化对不上。
+这正是原第 17 条「逾期」和 `core/src/hand.rs` 顶注的同一原则：状态存字段迟早和 `completed` 各自演化对不上。
 前端 `store.ts::handState()` 是核心 `hand::hand_state` 的镜像，两处若改必须同步（漂移点）。
 
 ### 4.2 transfer/report/reject = 追加事件 + 裁剪 30（决策）
@@ -130,7 +107,7 @@ mock 无文件系统，`add_attachment` 只记元数据：`kind` 由「结尾 `/
 
 ### 5.1 PowerShell 写文件禁止用 Set-Content -Encoding utf8（坑）
 PS 5.1 的 `Set-Content -Encoding utf8` 会加 **BOM**，`package.json` 带 BOM 会让
-Vite 的 PostCSS `jsonLoader` 与 tauri 配置解析报 `unexpected token '?'`。
+Vite 的 PostCSS `jsonLoader` 与 Tauri 配置解析报 `unexpected token '?'`。
 **唯一正确姿势**：`[System.IO.File]::WriteAllText($p, $s, (New-Object System.Text.UTF8Encoding($false)))`。
 
 ### 5.2 MSI(WiX) 无法编码中文产品名 → 只出 NSIS（决策）
@@ -143,10 +120,11 @@ Vite 的 PostCSS `jsonLoader` 与 tauri 配置解析报 `unexpected token '?'`�
 ### 5.4 类型检查为 advisory，硬门禁是 build + autotest + core tests（决策）
 Naive UI 插槽 / 第三方泛型的 `tsc` 噪音不阻塞合并；真门禁是 `vite build` 成功、
 headless autotest 全绿、`cargo test` 通过。见 `.github/workflows/ci.yml`。
+当前 `#autotest` 共 **49 项运行时断言**，`core` 共 **341 项单元测试**；具体通过数以实际运行结果为准。
 
 ### 5.5 本沙箱不能本地构建 Tauri 外壳（经验）
 离线无 `tauri` crate 缓存、且缺 WebView2/Windows SDK；`cargo check` 只能跑 `core`。
-Rust 侧改动靠逐条 review 借用/可见性 + CI 真机（windows-latest）兜底。
+Rust 侧改动靠逐条 review 借用 / 可见性 + CI 真机（windows-latest）兜底。
 
 ### 5.6 PowerShell `Get-Content` 会把 UTF-8 中文读坏（坑）
 PS 5.1 的 `Get-Content -Raw` 默认按系统 ANSI 码页解码，读 UTF-8 无 BOM 文件里的中文会**双重编码损坏**；
@@ -161,12 +139,57 @@ PS 5.1 的 `Get-Content -Raw` 默认按系统 ANSI 码页解码，读 UTF-8 无 
 `PATCH /git/refs/heads/main`（force）→ `POST /git/tags` + `POST /git/refs` 建 tag（触发 Release）。
 副作用：远程 SHA 与本地不同，恢复连通后需 `git fetch && git reset --hard origin/main` 对齐。
 
-## 六、验收自检清单（本轮，续原仓库风格）
+## 六、甘特真实排程数据（v0.6.0 新增）
 
-1. 报「渲染好了」前，探针查的是**真实 DOM 节点数**，不是数据计数？（§2.1）
-2. 新命令在 mock 与 commands.rs **语义一致**？（§3.4）
-3. 写进 JSON 的字段名是**核心结构的字段**，不是前端臆造的别名？（§3.3）
-4. 状态类字段是否**由事件推导**而非另存一份？（§4.1）
-5. 借用冲突是否靠**跳出借用后再改计数器**解决，而非 `clone` 掩盖？（§3.2）
-6. 落盘的文本文件是否 **UTF-8 无 BOM**？（§5.1）
-7. 涉及交互：`build` 绿之外，是否**真实加载页面跑过一遍命令流**（autotest + DOM 探针）？（§2.1 / 原 §37）
+### 6.1 复用 core::gantt，返回 json! 而非改核心结构（决策）
+`Timeline / Tick / HeadCell / Bar` 未 `derive(Serialize)`。为不动核心（保持 341 单测），`gantt_data` 命令用
+`serde_json::json!` 把字段投影成前端 `GanttData`。**唯一渲染真源**是这个命令的字段名，前端 `types.ts::GanttData`
+须逐一对齐（漂移点）。缩放 `zoom_idx`、时间窗平移 `offset_days`、可用宽 `avail_w` 全由前端传入，核心负责刻度 / 对齐 / 取色。
+
+### 6.2 浏览器 mock 是近似、真机是引擎（经验）
+mock 的 `gantt_data` 只给「按天刻度 + 起止算条」的近似（预览够用）；**日档的 24 小时刻度、月档列宽自适应、
+精确今天时间线**只有真机 Rust 引擎才有。二者命令名一致，前端一份渲染代码通吃（对齐 3.4）。
+
+## 七、数据与备份（v0.6.0 新增）
+
+### 7.1 备份一律复用 core::model（决策）
+`export_to / import_from / data_dir / dir_usage / files_root` 都在 `core::model`（经 `pub use model::*` 暴露）。
+命令层只做「先 commit 落盘再导出」「import 后 `load_data()` 重载内存」的编排。`export_to` 生成
+`todo-bufan-backup-<时间戳>/` 并附 `README-restore.txt`；`import_from` **先改名保留现状再覆盖**（原仓库既定的安全网）。
+
+### 7.2 目录选择用 plugin-dialog，浏览器退回手输（决策）
+导出 / 恢复要先拿到用户选的文件夹：Tauri 用 `@tauri-apps/plugin-dialog` 的 `open({directory:true})`；
+浏览器 mock 无法弹原生框，退回 `window.prompt` 路径 + 提示「浏览器预览为模拟」。选择器调用**动态 import**，
+不进主包，避免非 Tauri 环境无谓加载。
+
+## 八、v0.7.x 新增能力与漂移点
+
+### 8.1 通知能力已接线但未自动推送（漂移）
+`src/system.ts` 提供 `notify()` / `requestNotifyPermission()`，但当前没有任何调用点；
+`settings.daily_digest` 与 `digest` 命令只驱动「提醒」页的摘要卡片，**不产生系统通知**。
+文档与发布说明不得写成「每日摘要通知」或「自动推送」，待后续接上定时 / 启动推送后再更新。
+
+### 8.2 人员 CSV 的敏感列过滤在生成层（决策）
+`core/src/people.rs::exportable()` 过滤 `FieldKind::Secret`，`to_csv()` 只写导出列并自带 UTF-8 BOM；
+UI 不提供勾选敏感列的入口。新增自定义「敏感」字段自动继承该策略，无需改前端。
+
+### 8.3 语义分组与团队负载复用 core（决策）
+`todo_groups` 与 `team_load` 都是 `commands.rs` 对 `core` 纯函数的薄封装，前端 `TaskListView` 只做分组展示；
+分组口径（逾期 / 今天 / 明天 / 未来 7 天 / 更后 / 无日期 / 已完成）以核心为准，前端不另写一套判断。
+
+### 8.4 命令行与 mock 必须逐条同步（漂移）
+v0.7.0–v0.7.4 每新增命令都需四处一致：`commands.rs` → `main.rs::generate_handler!` →
+`backend/index.ts` + `mock.ts` → `store.ts` / `autotest.ts`。`todo_groups` 与 `export_people_csv` 在 v0.7.4
+曾因对 `Option` 直接取反导致编译错误，说明 mock 与真机必须共用同一套类型约定并用 CI 真机构建兜底。
+
+## 九、验收自检清单（续原仓库风格）
+
+1. 报「渲染好了」前，探针查的是**真实 DOM 节点数**，不是数据计数？（2.1）
+2. 新命令在 mock 与 `commands.rs` **语义一致**？（3.4、8.4）
+3. 写进 JSON 的字段名是**核心结构的字段**，不是前端臆造的别名？（3.3）
+4. 状态类字段是否**由事件推导**而非另存一份？（4.1）
+5. 借用冲突是否靠**跳出借用后再改计数器**解决，而非 `clone` 掩盖？（3.2）
+6. 落盘的文本文件是否 **UTF-8 无 BOM**（CSV 另按 BOM 要求）？（5.1、8.2）
+7. 涉及交互：`build` 绿之外，是否**真实加载页面跑过一遍命令流**（autotest + DOM 探针）？（2.1 / 原第 37 条）
+8. 新增视图 / 设置项后，是否检查 `.main` 内滚动、无底部空白与横向抖动？（1.5）
+9. 发布说明是否只写**实际存在的产物与能力**（如仅 NSIS、不宣称自动通知）？（8.1）

@@ -1,6 +1,6 @@
 //! 界面无关的应用逻辑：导航筛选、分组排序、时间格式化。
 //!
-//! 抽出来是为了能在不启动 GPUI 的情况下做单元测试（`testkit/`）。
+//! 保持 UI 无关，便于在 `core` crate 内直接做单元测试。
 
 use chrono::{DateTime, Datelike, Local};
 
