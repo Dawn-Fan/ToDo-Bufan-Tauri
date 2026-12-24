@@ -24,7 +24,10 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": ["nsis"],
+    "publisher": "Dawn Fan",
+    "copyright": "Copyright © 2026 Dawn Fan",
+    "category": "Productivity",
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/icon.ico"]
   }
 }
