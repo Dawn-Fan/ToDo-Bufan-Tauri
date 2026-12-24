@@ -736,3 +736,14 @@ pub fn import_backup(state: State<AppState>, src: String) -> Result<AppData, Str
     *data = todo_core::load_data();
     Ok(data.clone())
 }
+
+/// 把文本（CSV 等）写到指定绝对路径。供「导出」在前端拼好内容后落盘。
+#[tauri::command(rename_all = "snake_case")]
+pub fn save_text_file(path: String, content: String) -> Result<String, String> {
+    let p = std::path::Path::new(path.trim());
+    if let Some(parent) = p.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    std::fs::write(p, content.as_bytes()).map_err(|e| e.to_string())?;
+    Ok(p.to_string_lossy().to_string())
+}

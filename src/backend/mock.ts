@@ -438,6 +438,9 @@ export function mockInvoke(cmd: string, a: Record<string, unknown>): AppData {
     case "export_backup":
       return ret();
 
+    case "save_text_file":
+      return String(a.path ?? "") as never;
+
     case "import_backup":
       return ret();
 

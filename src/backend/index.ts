@@ -107,4 +107,6 @@ export const api = {
   openDataDir: () => callVoid("open_data_dir", {}),
   exportBackup: (root: string) => callResult<string>("export_backup", { root }),
   importBackup: (src: string) => call("import_backup", { src }),
+  saveTextFile: (path: string, content: string) =>
+    callResult<string>("save_text_file", { path, content }),
 };

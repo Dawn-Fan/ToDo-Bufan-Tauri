@@ -121,6 +121,7 @@ fn main() {
             commands::open_data_dir,
             commands::export_backup,
             commands::import_backup,
+            commands::save_text_file,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Todo不烦 (Tauri)");
