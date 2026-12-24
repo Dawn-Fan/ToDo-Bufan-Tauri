@@ -1,52 +1,63 @@
 # ToDo-BuFan（Tauri + Vue 重构）
 
-`Todo不烦` 桌面待办的 **Rust + Tauri + Vue** 重构工作区。原 GPUI 版见 [Dawn-Fan/ToDo-Bufan](https://github.com/Dawn-Fan/ToDo-Bufan)。
+`Todo不烦` 桌面待办的 **Rust + Tauri 2 + Vue 3 + TypeScript + Vite** 重构工作区。原 GPUI 版见 [Dawn-Fan/ToDo-Bufan](https://github.com/Dawn-Fan/ToDo-Bufan)。
 
-## 当前状态
+## 技术栈关系
 
-本仓库目前只包含 **`core/`** —— 从原仓库抽出的、与 UI 完全解耦的**核心库**（数据模型 + 业务逻辑 + 文件 IO）。
-
-已验证：
-
-- 作为独立 crate 编译通过（无 GPUI 依赖）。
-- **235 个单元测试全绿**——数据模型与业务逻辑（自然语言解析、重复、清单、需求/阶段、开发任务、依赖、人员、统计等）原样可复用。
-
-它同时被两个前端共享：
-
-- 现有 **GPUI 版**（作为参照 / 轻量版）
-- 进行中的 **Tauri + Vue 版**（本仓库后续阶段）
+- **Tauri 2**：应用框架，把下面的 Rust 后端 + 系统 WebView 前端打包成桌面 app。
+- **Rust 后端**：`src-tauri/`，用 `#[tauri::command]` 把能力暴露给前端；业务逻辑**复用 `core/`（todo-core）**。
+- **Vue 3 + TypeScript 前端**：`src/`，运行在 WebView 里，用 **Vite** 构建；通过 `invoke` 调后端命令。
+- **数据**：沿用原 `AppData` JSON（当前 **v11**），路径不变、零迁移。
 
 ## 目录
 
 ```
-core/           todo-core：UI 无关核心库（已验证 235 测试通过）
-src-tauri/      (后续) Tauri 后端，#[tauri::command] 调用 todo-core
-src/            (后续) Vue 3 + Vite 前端
+core/                     todo-core：UI 无关核心库（已验证 235 单测全绿）
+src-tauri/                Tauri 后端（Rust）
+  src/main.rs             入口：载入数据 + 注册命令
+  src/commands.rs         命令层（get_data/add_todo/toggle/delete/create_requirement/move_requirement_stage）
+  tauri.conf.json         Tauri v2 配置
+  capabilities/default.json  前端 IPC 权限
+src/                      Vue 3 + TS 前端
+  App.vue                 顶部 Tab（看板 / 任务）
+  components/PipelineBoard.vue  流水线看板（列=阶段，卡片=需求，HTML5 拖拽 + ◀▶）
+  components/TaskList.vue       任务列表
+  tauri-api.ts            invoke 封装
+  types.ts                与核心 JSON 对齐的 TS 类型
+package.json / vite.config.ts / tsconfig*.json / index.html
 ```
 
-## 数据
+## 已验证 / 待本机验证
 
-沿用原 `AppData` JSON 格式（当前 **v11**），文件路径不变，零迁移：
+- ✅ **todo-core**：独立 crate 编译 + **235 单测全绿**（无 GPUI 依赖）。
+- ⚠️ **src-tauri / src**：按 Tauri v2 规范手写，**尚未在本环境编译**（这台沙箱无 MSVC 工具链），需在你的机器上首次 `npm install && npm run tauri dev` 跑通验证。若有小报错，多为版本/图标问题，按下方步骤处理。
 
-- Windows：`%APPDATA%\todo-bufan\todos.json`
+## 本机首次运行（Windows）
 
-## 核心依赖
+前置：
+1. **VS Build Tools**（勾选“使用 C++ 的桌面开发”，含 MSVC 链接器 + Windows SDK）。
+2. **Rust**：`rustup default stable-msvc`（注意是 **msvc**，不是 gnu）。
+3. **Node 18+**。
 
-`serde` / `serde_json` / `chrono` / `dirs`。不含任何 GUI crate。
-
-## 与原仓库的解耦说明
-
-- `core/src/lib.rs` 内联了原 `theme` 里与 GPUI 无关的色值常量（`BRAND` / `LIST_COLORS` 等）与 `VIEW_COUNT`，避免把主题/视图层拖进核心。
-- `gantt` / `stats` 含渲染耦合，按“纯计算 / 渲染”拆分后再并入核心（MVP 阶段任务列表与看板不依赖）。
-
-## 本机开发（Tauri 版）前置要求
-
-Windows 需要：VS Build Tools（MSVC 链接器 + Windows SDK）、Rust（msvc 工具链）、Node 18+。之后：
-
+步骤：
 ```bash
 npm install
-npm run tauri dev      # 开发
-npm run tauri build    # 打包
+
+# 生成应用图标（把一张正方形 png 放仓库根，改名 app-icon.png；只需一次）
+# 若跳过，tauri dev 一般可跑；tauri build 需要图标
+npx @tauri-apps/cli icon ./app-icon.png
+
+npm run tauri dev      # 开发（热更新）
+npm run tauri build    # 打包安装包
 ```
 
-> 许可证：GPL-3.0（与原仓库一致）。
+## MVP 范围（当前）
+
+后端命令：取数、加/勾/删任务、建需求、改需求阶段（带 stage_log 流转记录 + 自动落盘）。
+前端：看板（拖拽 / ◀▶ 改阶段）、任务列表、新建需求/任务。数据每次操作即写回 JSON。
+
+后续阶段（按原 GPUI 版对齐）：开发任务就地编辑、需求详情、清单/人员过滤、gantt/stats（拆纯计算并入 core）、设置与主题、系统托盘/通知/单实例等插件。
+
+## 许可证
+
+GPL-3.0（与原仓库一致）。

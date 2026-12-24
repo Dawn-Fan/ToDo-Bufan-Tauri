@@ -1,0 +1,86 @@
+:root {
+  --brand: #1e7bff;
+  --text: #1f2430;
+  --text-secondary: #5a6172;
+  --text-tertiary: #8a91a2;
+  --panel-bg: #ffffff;
+  --chip-bg: #f3f5f9;
+  --border: #e4e7ee;
+  --success: #1fa97a;
+  --bg-grad-a: #eef1fb;
+  --bg-grad-b: #e7f0fb;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+  color: var(--text);
+  background: linear-gradient(135deg, var(--bg-grad-a), var(--bg-grad-b));
+}
+
+.tabs {
+  display: flex;
+  gap: 8px;
+  padding: 12px 16px;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.tabs .brand {
+  font-weight: 700;
+  color: var(--brand);
+  margin-right: 12px;
+}
+
+.tab {
+  padding: 6px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+.tab.active {
+  background: var(--brand);
+  color: #fff;
+}
+
+main {
+  padding: 16px;
+  overflow: auto;
+  height: calc(100% - 58px);
+}
+
+.btn {
+  border: 1px solid var(--border);
+  background: var(--panel-bg);
+  border-radius: 8px;
+  padding: 6px 12px;
+  cursor: pointer;
+  font-size: 13px;
+}
+.btn.primary {
+  background: var(--brand);
+  color: #fff;
+  border-color: var(--brand);
+}
+input {
+  font-size: 13px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  outline: none;
+}
+input:focus {
+  border-color: var(--brand);
+}
