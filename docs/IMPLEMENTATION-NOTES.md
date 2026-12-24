@@ -24,6 +24,12 @@ Tauri 侧对应 `html.smooth` 类：关闭 `.aura-bg` 与所有 `backdrop-filter
 变量 + `theme_consts`（Rust 侧 `core/src/lib.rs`）。前端 `priColor / hexOf` 在 `store.ts`。
 新增视图请引用变量，不要再写裸色值（原 §4.37「72 处裸圆角」的教训）。
 
+### 1.4 性能与对齐：毛玻璃与 zoom 的代价（坑）
+`backdrop-filter` 每个元素都是**独立合成层 + 每帧高斯模糊**，给每个任务行/卡片都加会瞬间把 GPU 打满 → 卡顿。
+CSS `zoom` 非整数缩放会让边框接缝错位、文字发虚、依赖像素测量的布局（甘特吸顶列宽）算不准。
+**规则**：模糊只用于结构层（导航栏 / 侧栏），内容级一律用近实心 `var(--panel)` 背景、不做 `backdrop-filter`；
+不用 `zoom` 缩放整体；吸顶/固定列用实心 `var(--solid)` 防渗漏；行悬停不做 `transform` 位移、筛选列表关掉 `list-move`。
+
 ## 二、拖拽：vue-draggable-plus 的正确用法
 
 ### 2.1 用默认插槽 v-for，不是 #item 插槽（坑）
@@ -134,6 +140,19 @@ headless autotest 全绿、`cargo test` 通过。见 `.github/workflows/ci.yml`�
 ### 5.5 本沙箱不能本地构建 Tauri 外壳（经验）
 离线无 `tauri` crate 缓存、且缺 WebView2/Windows SDK；`cargo check` 只能跑 `core`。
 Rust 侧改动靠逐条 review 借用/可见性 + CI 真机（windows-latest）兜底。
+
+### 5.6 PowerShell `Get-Content` 会把 UTF-8 中文读坏（坑）
+PS 5.1 的 `Get-Content -Raw` 默认按系统 ANSI 码页解码，读 UTF-8 无 BOM 文件里的中文会**双重编码损坏**；
+再 `WriteAllText(UTF8)` 写回即成乱码。v0.6.2 的 `tauri.conf.json` 中文 `productName` 就是这样被改版本号时写坏的，
+导致 NSIS 产物文件名非法、GitHub `Error saving asset`。
+**唯一姿势**：读写含 CJK 的文本一律 `[System.IO.File]::ReadAllText/WriteAllText(..., New-Object Text.UTF8Encoding($false))`，
+不要用 `Get-Content`/`Set-Content`。更稳妥：`productName` 用 ASCII（窗口标题可留 CJK，它不进文件名）。
+
+### 5.7 连不上 github.com 时用 Data API 绕过（经验）
+沙箱偶发 `github.com:443` 不通但 `api.github.com` 可达。此时 `git push` 失败，可改用 GitHub Data API：
+`POST /git/trees`（`base_tree` + 内联 `content`）→ `POST /git/commits`（parents 必须是 **40 位完整 SHA**）→
+`PATCH /git/refs/heads/main`（force）→ `POST /git/tags` + `POST /git/refs` 建 tag（触发 Release）。
+副作用：远程 SHA 与本地不同，恢复连通后需 `git fetch && git reset --hard origin/main` 对齐。
 
 ## 六、验收自检清单（本轮，续原仓库风格）
 

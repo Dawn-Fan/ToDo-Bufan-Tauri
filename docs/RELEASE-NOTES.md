@@ -2,6 +2,23 @@
 
 遵循 Semantic Versioning；每条含 `新增 / 变更 / 修复` 三栏，标注对应 `docs/IMPLEMENTATION-NOTES.md` 小节。
 
+## v0.6.3
+**修复**
+- NSIS 安装包上传失败（`Error saving asset`）：根因是早前用 PowerShell `Get-Content`（按 ANSI 读）改版本号，
+  把 `tauri.conf.json` 里的中文 `productName` 双重编码损坏，NSIS 产物文件名变非法字节，GitHub 拒收。
+  现将 `productName` 改为纯 ASCII `Todo-BuFan`（窗口标题仍保留正确 UTF-8 中文），版本 0.6.3（§5.6）。
+
+## v0.6.2
+**修复**
+- 「全部」视图此前隐藏已完成任务（`smartMatch('all')` 误判 `!completed`），导致「全量展示丢失」；
+  改为显示全部非删除项，是否隐藏已完成交由工具栏「隐藏已完成」开关控制。
+- 日历 / 流水线列 / 统计图表 / 人员网格撑满主区高度，消除大片底部空白。
+
+## v0.6.1
+**修复**
+- 卡顿与错位：移除内容级 `backdrop-filter`（仅导航栏/侧栏保留 12px）与 `.main` 的 `zoom`；
+  内容面板改近实心、吸顶列改实心、去行悬停位移与 `list-move`（§1.4）。
+
 ## v0.6.0
 **新增**
 - 甘特真实排程数据命令 `gantt_data`：复用 `core::gantt` 引擎（缩放日/周/月、刻度对齐、表头分组、今天线、
