@@ -7,7 +7,7 @@
 - **是什么**：Todo不烦（工程名 `todo-bufan-tauri`），纯本地、离线、无账号、无遥测的 Windows 桌面待办与需求交付管理应用，当前版本 **v0.7.4**，GPL-3.0。
 - **技术栈**：Rust `todo-core`（UI 无关核心库）+ Tauri 2（Rust 后端与原生能力）+ Vue 3 / TypeScript / Vite（界面）+ Naive UI / ECharts / vue-draggable-plus。
 - **为什么重写**：GPUI 原版 [ToDo-BuFan](https://github.com/Dawn-Fan/ToDo-BuFan) 因滚动整树重建导致甘特卡顿、整窗重合成需「流畅模式」缓解、缺少 `backdrop-filter` / 原生阴影 / 托盘 API 导致界面表现受限；新界面层改用 WebView2 + CSS，核心逻辑抽成 `core/` 复用，保留 v11 数据格式与路径。
-- **当前规模**：8 个视图、56 条 `#[tauri::command]`、341 项核心单测、49 项运行时断言、仅 NSIS 安装包。
+- **当前规模**：8 个视图、56 条 `#[tauri::command]`、341 项核心单测、53 项运行时断言、仅 NSIS 安装包。
 - **数据**：`%APPDATA%\todo-bufan\todos.json`（`DATA_VERSION = 11`）与同级 `files/`；与原版共用，无需迁移。
 
 ## 2. 先跑起来
@@ -20,7 +20,7 @@ cargo test --manifest-path core/Cargo.toml
 npm run build
 ```
 
-预览页加 `#autotest` 运行 49 项命令流断言，结果写入 `#autotest-result` 与 `window.__AT`；右下角徽标区分「Tauri 原生」与「预览 · mock」。浏览器 mock 只模拟命令与元数据，不操作文件系统，甘特为近似数据——**真机行为必须在 Tauri 环境复核**，不能只凭 mock 绿灯交付。
+预览页加 `#autotest` 运行 53 项命令流断言，结果写入 `#autotest-result` 与 `window.__AT`；右下角徽标区分「Tauri 原生」与「预览 · mock」。浏览器 mock 只模拟命令与元数据，不操作文件系统，甘特为近似数据——**真机行为必须在 Tauri 环境复核**，不能只凭 mock 绿灯交付。
 
 ## 3. 五条硬约束
 
@@ -45,7 +45,7 @@ npm run build
 ## 5. 三次误诊，都栽在同一件事上
 
 1. **「看板修好了」但卡片不显示**：`autotest` 与 `cargo test` 全绿，因为断言只驱动 store 数据、不检查看板 DOM；真实探针查 `.col-body` 子节点数才发现卡片为零。
-2. **「每日摘要通知已上线」**：通知插件已注册、`settings.daily_digest` 与 `digest` 命令都在，但 `src/system.ts::notify()` **没有任何调用点**；摘要只在「提醒」页展示。
+2. **「每日摘要通知已上线」**：通知插件曾注册、`settings.daily_digest` 与 `digest` 命令都在，但 `src/system.ts::notify()` **没有任何调用点**，摘要只在「提醒」页展示。现已接线为「启动时每天首次汇总（有待处理事项才推送）+ 提醒页手动推送」；仍不是后台定时推送，应用未运行不会提醒。
 3. **「发布带 `.msi`」**：模板沿用旧版文案，实际 `tauri.conf.json` 的 `bundle.targets` 只有 `nsis`，产物仅 `Todo-BuFan_<版本>_x64-setup.exe`。
 
 共同教训：**以真实 DOM / 产物 / 调用点为准，不以「有按钮、有插件、有文案」为准。**
@@ -73,7 +73,9 @@ npm run build
 
 ## 8. 已知未完成 / 待办
 
-- **每日摘要的系统通知未接线**：`notify()` / `requestNotifyPermission()` 已实现但无调用点；设置页「每日摘要」开关当前只驱动提醒页展示，不自动推送系统通知（§8.1）。
+- **每日摘要通知的边界**：已接线（`App.vue::maybeDailyDigest` 每天首次启动、`RemindersView.vue` 手动推送，均经 `src/system.ts::notifyDigest`）；仅在桌面端授予系统通知权限后发送，无后台常驻定时器，应用未运行不会提醒；跨启动去重用 `localStorage` 按日 key，核心 `AppData.last_digest` 尚无命令写入。浏览器预览的通知受浏览器授权限制，真机行为需在 Tauri 环境复核。
+- **人员改名不联动需求负责人**：核心 `rename_person` 仅同步 `todos[].owner` 并写交接记录，`requirements[].owner` 保持旧名（与核心行为一致，如需联动应改核心并补单测）。
+- **人员列重命名未开放**：核心 `PersonField` 内置列只可改显示名，当前界面只支持新增 / 删除自定义列，尚无列改名入口。
 - **无重复任务 / 周期任务功能**：文档与发布说明不得宣称支持。
 - **仅 NSIS 未签名**：无 `.msi`，无代码签名，SmartScreen 提示需用户手动放行（§5.2）。
 - **无云同步与账号体系**：按产品定位属于有意不做。

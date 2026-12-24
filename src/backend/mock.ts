@@ -697,6 +697,8 @@ export function mockInvoke(cmd: string, a: Record<string, unknown>): AppData {
         arr.splice(j, 0, m);
         arr.forEach((x, k) => (x.order = k));
       }
+      // 真机 commit() 会走 normalize() 按 order 重排 lists；mock 同步维持有序，避免来回漂移。
+      state.lists = arr as never;
       return ret();
     }
 

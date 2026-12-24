@@ -67,11 +67,11 @@
 
 ### 原生能力
 
-Tauri 插件提供单实例、系统托盘（显示 / 隐藏 / 退出，关闭按钮可最小化到托盘）、开机自启、全局快捷键（`CmdOrCtrl+Alt+T` 唤起窗口）、通知与文件对话框能力。通知插件已集成，**当前未设置自动推送每日摘要**，摘要数据在「提醒」视图中查看。
+Tauri 插件提供单实例、系统托盘（显示 / 隐藏 / 退出，关闭按钮可最小化到托盘）、开机自启、全局快捷键（`CmdOrCtrl+Alt+T` 唤起窗口）、通知与文件对话框能力。开启「每日摘要」后，每天首次启动会汇总逾期 / 待验收 / 被阻塞并推送一次系统通知（需授权，应用未运行时不会提醒）；也可在「提醒」视图手动点击「推送今日摘要」。
 
 ### 视觉与性能
 
-采用 **B · 专业工具感**视觉体系：低饱和中性底 + 单一品牌蓝（`#125FD6`）+ 高信息密度，浅 / 深两套 CSS token 统一定义在 `src/style.css`，文本与语义色按 WCAG AA 校准（`python scripts/check_design_tokens.py` 校验 28 项全过）；无光斑、无背景模糊与装饰渐变。「流畅模式」关闭阴影与过渡动效降低 GPU 开销。布局采用满高容器（`.app { height: 100dvh; overflow: hidden }`），仅主内容区滚动，避免滚动条显隐导致的横向抖动与底部空白。详见 [docs/DESIGN-TOKENS.md](docs/DESIGN-TOKENS.md)。
+采用 **B · 专业工具感**视觉体系：低饱和中性底 + 单一品牌蓝（`#125FD6`）+ 高信息密度，浅 / 深两套 CSS token 统一定义在 `src/style.css`，文本与语义色按 WCAG AA 校准（`python scripts/check_design_tokens.py` 校验 30 项全过）；无光斑、无背景模糊与装饰渐变。「流畅模式」关闭阴影与过渡动效降低 GPU 开销。布局采用满高容器（`.app { height: 100dvh; overflow: hidden }`），仅主内容区滚动，避免滚动条显隐导致的横向抖动与底部空白。详见 [docs/DESIGN-TOKENS.md](docs/DESIGN-TOKENS.md)。
 
 ## 目录结构
 
@@ -97,9 +97,9 @@ src/                      Vue 3 + TypeScript 前端
   backend/index.ts        invoke 封装（Tauri 真机 / 浏览器 mock 双通道）
   backend/mock.ts         浏览器预览用模拟实现
   store.ts / types.ts     前端状态与数据类型
-  autotest.ts             运行时无头自检（49 项断言，#autotest）
+  autotest.ts             运行时无头自检（53 项断言，#autotest）
   style.css               B 方向设计 token 与组件样式
-scripts/check_design_tokens.py  WCAG 对比度静态校验（28 项）
+scripts/check_design_tokens.py  WCAG 对比度静态校验（30 项）
 docs/                     需求规格、设计 token、实现/界面/测试/发布/迁移/交接文档与发布记
 ```
 
@@ -114,10 +114,10 @@ npm run tauri dev                   # Tauri 桌面开发
 npm run tauri build                 # 构建 Windows 安装包
 cargo test --manifest-path core/Cargo.toml   # 核心 crate 单元测试（341 项）
 npm run build                       # 前端构建（CI 硬门禁）
-python scripts/check_design_tokens.py # 设计 token 对比度静态校验（28 项）
+python scripts/check_design_tokens.py # 设计 token 对比度静态校验（30 项）
 ```
 
-预览页加 `#autotest` 可运行 49 项运行时命令流自检；`npm run type-check` 为提示性检查，不作为 CI 硬门禁。CI 在 `main` 推送与 PR 上运行核心单测与前端构建；推送 `v*` tag 由 [release.yml](.github/workflows/release.yml) 在 `windows-latest` 构建并发布 NSIS 安装包。
+预览页加 `#autotest` 可运行 53 项运行时命令流自检；`npm run type-check` 为提示性检查，不作为 CI 硬门禁。CI 在 `main` 推送与 PR 上运行核心单测与前端构建；推送 `v*` tag 由 [release.yml](.github/workflows/release.yml) 在 `windows-latest` 构建并发布 NSIS 安装包。
 
 ## 文档
 

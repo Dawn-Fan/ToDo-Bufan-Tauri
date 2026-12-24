@@ -19,7 +19,7 @@
 ## 2. 发布正文规范
 
 - 正文以实际构建产物与功能为准，引用 [README](../README.md) 与 [发布记](RELEASE-NOTES.md)，采用「新增 / 变更 / 修复」分类并写明版本号。
-- **禁止沿用失真表述**：不写 `.msi`（WiX 无法编码中文产品名，只出 NSIS，§5.2）、不写「重复任务」（未实现）、不写「每日摘要通知自动推送」（通知插件无调用点，§8.1）。
+- **禁止沿用失真表述**：不写 `.msi`（WiX 无法编码中文产品名，只出 NSIS，§5.2）、不写「重复任务」（未实现）、不写「每日摘要通知后台定时推送」（通知只在启动每日首次与提醒页手动触发，§8.1）。
 - 写明安装包**未做代码签名**，首次运行可能出现 Windows SmartScreen 提示，需「更多信息 → 仍要运行」。
 - 写明数据兼容：与 GPUI 原版共用 `DATA_VERSION = 11` 与 `%APPDATA%\todo-bufan\todos.json`，无需迁移。
 - `.github/workflows/release.yml` 的 `releaseBody` 模板须与当前实现同步；发版后若修订正文，**只改正文，不改已有 tag、附件与 draft/prerelease 状态**，也不改其他历史 Release 的事实内容。
@@ -27,7 +27,7 @@
 ## 3. 标准发布路径（首选，不绕开）
 
 1. 完成版本号三处同步、[RELEASE-NOTES.md](RELEASE-NOTES.md) 补写本节、README 最新版本与下载文件名更新。
-2. 按 [TEST-CASES.md](TEST-CASES.md) 跑完门禁：`cargo test --manifest-path core/Cargo.toml`、`npm run build`、`#autotest` 49 项与手动用例。
+2. 按 [TEST-CASES.md](TEST-CASES.md) 跑完门禁：`cargo test --manifest-path core/Cargo.toml`、`npm run build`、`#autotest` 53 项与手动用例。
 3. 提交并推送到 `main`，确认 CI 通过（`core-tests` + `frontend`）。
 4. 打 tag 并推送：
    ```bash

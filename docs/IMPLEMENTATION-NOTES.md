@@ -50,7 +50,8 @@ CSS `zoom` 非整数缩放会让边框接缝错位、文字发虚、依赖像素
 - 圆角 3 档（10/8/6px）、阴影 2 档、字号 5 档、紧凑行高 `--row-h: 36px`；`body` 启用 `tabular-nums`；统一 `:focus-visible` 与空状态骨架；补 `@media (prefers-reduced-motion: reduce)`。
 - `html.smooth` 现关闭阴影与全部过渡 / 动画（已无毛玻璃与光晕可关），`SettingsView` 文案同步。
 - 性能收敛底线不变：主内容区禁用 `backdrop-filter`、行悬停不做位移、筛选列表关掉 `list-move`。
-- 静态门禁：`python scripts/check_design_tokens.py` 按 WCAG 2.1 校验 28 项亮/暗对比度，失败返回非零退出码。
+- 静态门禁：`python scripts/check_design_tokens.py` 按 WCAG 2.1 校验 30 项亮/暗对比度，失败返回非零退出码。
+- 用户可配色表面（任务标签、阶段色块、优先级徽章、列计数）不写死白字：`src/store.ts::readableOn(hex)` 按相对亮度在白色与深色文字间择优；状态类徽章用 `--*-soft` 底 + 语义文字色。新增语义色 `--violet` / `--violet-soft`（跟催与「被阻塞」计数）。
 
 ## 二、拖拽：vue-draggable-plus 的正确用法
 
@@ -135,7 +136,7 @@ Vite 的 PostCSS `jsonLoader` 与 Tauri 配置解析报 `unexpected token '?'`�
 ### 5.4 类型检查为 advisory，硬门禁是 build + autotest + core tests（决策）
 Naive UI 插槽 / 第三方泛型的 `tsc` 噪音不阻塞合并；真门禁是 `vite build` 成功、
 headless autotest 全绿、`cargo test` 通过。见 `.github/workflows/ci.yml`。
-当前 `#autotest` 共 **49 项运行时断言**，`core` 共 **341 项单元测试**；具体通过数以实际运行结果为准。
+当前 `#autotest` 共 **53 项运行时断言**，`core` 共 **341 项单元测试**；具体通过数以实际运行结果为准。
 
 ### 5.5 本沙箱不能本地构建 Tauri 外壳（经验）
 离线无 `tauri` crate 缓存、且缺 WebView2/Windows SDK；`cargo check` 只能跑 `core`。
@@ -179,10 +180,14 @@ mock 的 `gantt_data` 只给「按天刻度 + 起止算条」的近似（预览�
 
 ## 八、v0.7.x 新增能力与漂移点
 
-### 8.1 通知能力已接线但未自动推送（漂移）
-`src/system.ts` 提供 `notify()` / `requestNotifyPermission()`，但当前没有任何调用点；
-`settings.daily_digest` 与 `digest` 命令只驱动「提醒」页的摘要卡片，**不产生系统通知**。
-文档与发布说明不得写成「每日摘要通知」或「自动推送」，设置页文案亦已同步改为「每日摘要」；待后续接上定时 / 启动推送后再更新。
+### 8.1 通知能力已接线：启动每日一次 + 手动推送（不是后台定时）
+`src/system.ts` 的 `notify()` / `requestNotifyPermission()` 现在有明确调用点：`notifyDigest(digest)` 统一封装
+「桌面端走 Tauri 通知插件并先请求权限 / 浏览器预览走原生 Notification」，返回 `sent` 或 `denied`。
+触发点两处：① `App.vue::maybeDailyDigest()` 在启动加载数据后执行，仅当 `settings.daily_digest` 开启、当天未尝试过
+（`localStorage` 键 `todo-bufan.digest.YYYY-MM-DD`）、且摘要（逾期 / 待验收 / 被阻塞）大于 0 时推送一次；
+② `RemindersView.vue` 的「推送今日摘要」按钮随时手动触发并反馈结果。
+边界：没有后台常驻定时器，应用未运行不会提醒；核心 `AppData.last_digest` 尚无命令写入，去重在前端本地存储完成。
+文档与发布说明只能写「启动每日一次 / 手动推送，需系统通知授权」，不得写成「后台定时推送 / 必定弹出」。
 
 ### 8.2 人员 CSV 的敏感列过滤在生成层（决策）
 `core/src/people.rs::exportable()` 过滤 `FieldKind::Secret`，`to_csv()` 只写导出列并自带 UTF-8 BOM；
@@ -196,6 +201,28 @@ UI 不提供勾选敏感列的入口。新增自定义「敏感」字段自动�
 v0.7.0–v0.7.4 每新增命令都需四处一致：`commands.rs` → `main.rs::generate_handler!` →
 `backend/index.ts` + `mock.ts` → `store.ts` / `autotest.ts`。`todo_groups` 与 `export_people_csv` 在 v0.7.4
 曾因对 `Option` 直接取反导致编译错误，说明 mock 与真机必须共用同一套类型约定并用 CI 真机构建兜底。
+本轮进一步把 mock 的 `set_settings` 补上 `Settings::clamp()` 镜像、`export_people_csv` 补上 `to_csv` 的
+Secret 过滤 / 公式注入防护 / CRLF / 在办任务数，避免「预览通过、真机不同」。
+
+### 8.5 人员字段契约漂移（已修复的典型）
+v0.7.x 的 `PeopleView.vue` 仍按早期设想把字段写进 `person.fields` / `person.note`，而核心 v11 的 `Person` 是
+**内置具名字段（phone、id_card、entry_date、desktop_user、desktop_pass、desktop_ip、host_type、asset_no、notes）
++ `extra: BTreeMap<String,String>`**，字段定义在 `AppData.person_fields`（默认 10 列，含 2 个 `Secret`）。
+后果是真机上编辑内置字段或自定义字段时，读写落到不存在的 `fields` 上、保存后丢失。
+修复方式：前端 `types.ts::Person` 对齐核心结构；`PeopleView` 按 `x_` 前缀决定读写 `extra` 还是顶层字段，
+`Secret` 列默认只读脱敏、聚焦输入失焦提交，补上自定义字段增删与 `Enum` 下拉；mock 的人员种子、
+默认列、`set_person_field` / `add_person_field` / `remove_person_field` / `rename_person` 全部镜像核心语义。
+教训：**前端投影文件（types.ts）改字段名不算改契约，契约以 `core/src` 的 serde 结构为准**（§3.3），
+并且只要 mock 与真机各写一套逻辑，就一定会漂移（§8.4）。
+
+### 8.6 设置范围与未接线设置项（已修复）
+`SettingsView` 的 stepper 上下限曾与 `Settings::clamp()` 不一致（如每组提醒数 1–30 对 2–10、跟催宽限 0–30 对 1–14、
+标签每行数 1–12 对 1–8），用户调到越界值后真机会被静默钳回，看起来像「设置没保存」。
+现已逐项对齐钳制区间，mock `set_settings` 同样钳位；同时补齐此前声明但未接线的设置行为：
+- `tags_per_row`：`TaskListView` 行内标签超过 N 个折成「+N」，悬浮显示剩余标签；
+- `default_zoom`：`GanttView` 初始档位读取该设置（三档 日/周/月），设置变更时已打开的甘特同步切换；
+- 默认视图 `default_view` 只映射核心的 6 个视图（`VIEW_COUNT = 6`），设置页不参与持久化。
+教训：**设置项必须从 core 默认值一路核对到 UI 控件、读取点与 mock**，否则「有控件无行为」比没有控件更误导。
 
 ## 九、验收自检清单（续原仓库风格）
 
@@ -207,4 +234,5 @@ v0.7.0–v0.7.4 每新增命令都需四处一致：`commands.rs` → `main.rs::
 6. 落盘的文本文件是否 **UTF-8 无 BOM**（CSV 另按 BOM 要求）？（5.1、8.2）
 7. 涉及交互：`build` 绿之外，是否**真实加载页面跑过一遍命令流**（autotest + DOM 探针）？（2.1 / 原第 37 条）
 8. 新增视图 / 设置项后，是否检查 `.main` 内滚动、无底部空白与横向抖动？（1.5）
-9. 发布说明是否只写**实际存在的产物与能力**（如仅 NSIS、不宣称自动通知）？（8.1）
+9. 发布说明是否只写**实际存在的产物与能力**（如仅 NSIS、通知仅「启动每日一次 + 手动推送」）？（8.1）
+10. 新增 / 修改设置项时，UI 范围、core `clamp()`、mock 钳位与读取点是否四处一致，且不存在「有控件无行为」？（8.6）

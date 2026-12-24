@@ -32,10 +32,10 @@
 
 1. `npm run build` 必须成功（硬门禁；`type-check` 为 advisory，见 §5.4）。
 2. `npm run type-check`：尽量归零，第三方泛型噪音可留。
-3. 无头自测：预览页 `#autotest` 跑满（当前 49 项断言，结果写入 `#autotest-result` / `window.__AT`）。
+3. 无头自测：预览页 `#autotest` 跑满（当前 53 项断言，结果写入 `#autotest-result` / `window.__AT`）。
 4. **真实界面模拟点击验收**（原第 37 条）：关键交互（拖拽换列、附件导入、交接流转、深浅切换、各视图挂载）用运行时 DOM + 计算样式探针确认可观察行为，而非只看数据断言。
 5. Rust 侧：本地至少 `cargo check --manifest-path core/Cargo.toml` 通过；`cargo test --manifest-path core/Cargo.toml` 全绿；`src-tauri` 由 CI 真机构建兜底。
-6. 视觉 token 改动：`python scripts/check_design_tokens.py` 必须 28 项全过，并同步 [DESIGN-TOKENS.md](DESIGN-TOKENS.md) 与 `core/src/lib.rs::theme_consts`（§1.6）。
+6. 视觉 token 改动：`python scripts/check_design_tokens.py` 必须 30 项全过，并同步 [DESIGN-TOKENS.md](DESIGN-TOKENS.md) 与 `core/src/lib.rs::theme_consts`（§1.6）。
 
 ## CI / Release
 

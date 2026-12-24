@@ -10,8 +10,21 @@
 
 **变更**
 - 视觉体系切换为「B · 专业工具感」：低饱和中性底 + 单一品牌蓝 `#125FD6` + 高信息密度，移除 AURA 三层光斑、背景模糊与装饰渐变；圆角收敛 3 档、阴影 2 档、字号 5 档、紧凑行高 36px，启用 `tabular-nums`、统一 `:focus-visible` 与空状态骨架（§1.6）。
-- 按 WCAG 2.1 校准亮 / 暗文本与语义色，区分 `--brand`（文字 / 强调）与 `--brand-solid`（白字实心按钮）；同步 Naive UI 主题、`src/store.ts::priColor` 与 `core/src/lib.rs::theme_consts`；新增 `scripts/check_design_tokens.py`（28 项对比度静态门禁）与 [DESIGN-TOKENS.md](DESIGN-TOKENS.md)。
+- 按 WCAG 2.1 校准亮 / 暗文本与语义色，区分 `--brand`（文字 / 强调）与 `--brand-solid`（白字实心按钮）；新增 `--violet` / `--violet-soft` 跟催语义色与 `store.ts::readableOn()` 自动前景色选择；同步 Naive UI 主题、`src/store.ts::priColor` 与 `core/src/lib.rs::theme_consts`；`scripts/check_design_tokens.py` 扩至 30 项对比度静态门禁，新增 [DESIGN-TOKENS.md](DESIGN-TOKENS.md)。
 - 「流畅模式」语义调整为关闭阴影与过渡 / 动画，设置页文案与文档同步；保留主内容区禁用 `backdrop-filter`、行悬停去位移等性能收敛策略与滚动条三档（默认常驻）。
+
+**修复**
+- **人员字段保存丢失**：`PeopleView` 按核心 `Person` 契约读写（内置 10 列写顶层字段、自定义列写 `extra`），修复此前写入不存在的 `fields` / `note` 导致真机保存丢失；补自定义字段增删（删除前提示受影响条数）、`Secret` 列默认脱敏只读与失焦覆盖提交、`Enum` 列下拉。
+- **设置范围被静默钳回**：`SettingsView` 全部 stepper 上下限对齐 `Settings::clamp()`；mock 的 `set_settings`、人员种子、默认列与 `export_people_csv` 同步核心语义（敏感列排除、公式注入防护、BOM+CRLF、在办任务数）。
+- 清理残留 `backdrop-filter` / 悬停位移 / 旧品牌色与无引用的 `TaskList.vue`、`tauri-api.ts`；暗色下白字对比度不足的状态徽章改为软底语义色。
+- mock `move_list` 调整后同步按 `order` 重排清单数组（对齐真机 `commit() → normalize()`），修复 `#autotest` 的 `move_list` 断言此前必然失败的问题。
+
+**新增 / 补齐**
+- 设置项接通：「标签每行数」在任务行折叠为「+N」；新增「甘特默认缩放」三档并让甘特初始档位与设置联动；任务排序新增「名称」；默认视图映射与核心 `VIEW_COUNT = 6` 对齐。
+- 日历：点日期在下方展开当天完整议程（勾选完成 / 打开详情），「今天」响应式刷新，跨月点击自动跳月；任务条点击直接打开详情。
+- 提醒与通知：数据变化自动刷新；新增「推送今日摘要」按钮；开启每日摘要时每天首次启动汇总一次并推送系统通知（需授权，无后台常驻定时器）；「该催了」改用 `--violet`。
+- 命令面板：补全 8 个视图 / 7 个筛选 / 6 个默认视图命令，支持按分数直搜已有任务并一键打开，无匹配时仍可直接新建任务 / 需求 / 清单。
+- `#autotest` 扩至 53 项断言（新增自定义字段写入与清理、导出排除敏感列等）。
 
 ## v0.7.4
 
