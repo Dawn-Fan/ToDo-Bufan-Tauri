@@ -1,213 +1,276 @@
-// 浏览器内 mock 后端：镜像 src-tauri/src/commands.rs 的命令语义。
-// 用途：脱离 Tauri 也能在纯浏览器里跑前端（自动化验证 / 预览）。真机走 Tauri invoke。
-// 数据种子遵循 todo-core 的 AppData(v11) 结构。
+// 浏览器内 mock 后端：与 src-tauri/src/commands.rs 语义一致，供无 Tauri 环境（自动化测试/预览）使用。
+import type { AppData } from "../types";
 
-import type { AppData, Priority, Requirement, Todo } from "../types";
-
-let SEQ = { todo: 100, req: 100, stage: 100, person: 100 };
+const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 const now = () => Math.floor(Date.now() / 1000);
+const DAY = 86400;
 
 function seed(): AppData {
-  SEQ = { todo: 100, req: 100, stage: 100, person: 100 };
-  const stages = [
-    mkStage(1, "讨论中", 0x1e7bff, 0),
-    mkStage(2, "已接收", 0x1fa97a, 1),
-    mkStage(3, "开发中", 0xe0942f, 2),
-    mkStage(4, "测试中", 0x8b5cf6, 3),
-    mkStage(5, "待投产", 0x0ea5e9, 4),
-    mkStage(6, "已投产", 0x948b82, 5),
-  ];
-  const requirements: Requirement[] = [
-    mkReq(1, "核心系统对账优化", 2, "张伟", "开发中", 3),
-    mkReq(2, "移动端登录改版", 3, "李娜", "测试中", 4),
-    mkReq(3, "支付回调幂等改造", 2, "陈静", null, null),
-    mkReq(4, "评估监管新规影响", 1, "张伟", 1, 1),
-  ];
-  const todos: Todo[] = [
-    mkTask(1, "对账规则梳理", 2, true, 1),
-    mkTask(2, "批量对账接口", 2, false, 1),
-    mkTask(3, "差异报表导出", 2, false, 1),
-    mkTask(4, "登录页视觉稿", 3, true, 2),
-    mkTask(5, "一键登录联调", 3, false, 2),
-    mkTask(6, "整理周会纪要", 1, false, null), // 独立任务
-    mkTask(7, "约设计评审", 1, false, null),
-  ];
+  const t = now();
   return {
-    version: 11,
     lists: [
-      mkList(1, "收集箱", 0x948b82, "inbox", 0),
-      mkList(2, "核心系统", 0x1e7bff, "briefcase", 1),
-      mkList(3, "移动端", 0x1fa97a, "phone", 2),
+      { id: 1, name: "收集箱", color: 0x1e7bff, icon: "inbox", order: 0, attachments: [] },
+      { id: 2, name: "核心系统", color: 0x1fa97a, icon: "folder", order: 1, attachments: [] },
+      { id: 3, name: "移动端", color: 0xe4573d, icon: "folder", order: 2, attachments: [] },
+      { id: 4, name: "运营", color: 0xf2a10d, icon: "folder", order: 3, attachments: [] },
     ],
-    tags: [],
-    todos,
-    next_id: 100,
-    next_list_id: 10,
-    next_subtask_id: 100,
-    next_attachment_id: 1,
-    stages,
-    next_stage_id: 10,
-    requirements,
-    next_requirement_id: 100,
-    settings: {},
-    owners: ["张伟", "李娜", "陈静"],
-    persons: [],
-    person_fields: [],
-    next_person_id: 10,
-    last_digest: null,
-  };
+    tags: [
+      { id: 1, name: "紧急", color: 0xe4573d },
+      { id: 2, name: "前端", color: 0x1e7bff },
+      { id: 3, name: "后端", color: 0x1fa97a },
+      { id: 4, name: "设计", color: 0x9b59b6 },
+    ],
+    stages: [
+      { id: 1, name: "讨论中", color: 0x8a91a2, order: 0 },
+      { id: 2, name: "已接收", color: 0x1e7bff, order: 1 },
+      { id: 3, name: "开发中", color: 0xf2a10d, order: 2 },
+      { id: 4, name: "测试中", color: 0x9b59b6, order: 3 },
+      { id: 5, name: "待投产", color: 0x1fa97a, order: 4 },
+      { id: 6, name: "已投产", color: 0x2ecc71, order: 5 },
+    ],
+    requirements: [
+      { id: 1, title: "对账模块重构", list_id: 2, priority: "High", owner: "张伟", source: "客户A", stage_id: 3, stage_log: [{ at: t - 5 * DAY, from: "已接收", to: "开发中" }], created_at: t - 10 * DAY },
+      { id: 2, title: "移动端登录改版", list_id: 3, priority: "Medium", owner: "李娜", source: "内部", stage_id: 2, stage_log: [{ at: t - 2 * DAY, from: "讨论中", to: "已接收" }], created_at: t - 6 * DAY },
+      { id: 3, title: "数据看板需求", list_id: 4, priority: "Low", owner: "陈静", source: "运营", stage_id: 1, stage_log: [], created_at: t - 1 * DAY },
+    ],
+    todos: [
+      { id: 1, title: "梳理对账旧逻辑", completed: true, list_id: 2, priority: "High", owner: "张伟", due_at: t - 3 * DAY, created_at: t - 9 * DAY, requirement_id: 1, subtasks: [], deps: [], tags: ["后端"] },
+      { id: 2, title: "设计对账新表结构", completed: false, list_id: 2, priority: "High", owner: "张伟", due_at: t + 1 * DAY, created_at: t - 8 * DAY, requirement_id: 1, subtasks: [{ id: 1, title: "字段评审", completed: false }, { id: 2, title: "索引设计", completed: true }], deps: [1], tags: ["后端"] },
+      { id: 3, title: "写迁移脚本", completed: false, list_id: 2, priority: "Medium", owner: "王强", due_at: t + 3 * DAY, created_at: t - 4 * DAY, requirement_id: 1, subtasks: [], deps: [2], tags: ["后端"] },
+      { id: 4, title: "登录页视觉稿", completed: true, list_id: 3, priority: "Medium", owner: "李娜", due_at: t - 1 * DAY, created_at: t - 6 * DAY, requirement_id: 2, subtasks: [], deps: [], tags: ["设计", "前端"] },
+      { id: 5, title: "改版交互实现", completed: false, list_id: 3, priority: "Medium", owner: "李娜", due_at: t + 2 * DAY, created_at: t - 3 * DAY, requirement_id: 2, subtasks: [], deps: [], tags: ["前端"] },
+      { id: 6, title: "看板埋点方案", completed: false, list_id: 4, priority: "Low", owner: "陈静", due_at: t + 5 * DAY, created_at: t - 1 * DAY, requirement_id: 3, subtasks: [], deps: [], tags: [] },
+      { id: 7, title: "回复客户邮件", completed: false, list_id: 1, priority: "None", owner: "", due_at: t, created_at: t - 2 * DAY, subtasks: [], deps: [], tags: [] },
+      { id: 8, title: "整理季度 OKR", completed: false, list_id: 1, priority: "Low", owner: "", start_at: t + 1 * DAY, due_at: t + 7 * DAY, created_at: t - 1 * DAY, subtasks: [], deps: [], tags: [] },
+      { id: 9, title: "周会准备", completed: true, list_id: 1, priority: "None", owner: "张伟", due_at: t - 2 * DAY, created_at: t - 5 * DAY, subtasks: [], deps: [], tags: [] },
+      { id: 10, title: "归档历史需求", completed: false, list_id: 1, priority: "None", owner: "", deleted_at: t - 1 * DAY, created_at: t - 20 * DAY, subtasks: [], deps: [], tags: [] },
+    ],
+    owners: ["张伟", "李娜", "陈静", "王强"],
+    settings: {
+      dark: false, default_view: 0, scrollbar_mode: 0, default_zoom: 3,
+      reminder_per_group: 8, chase_grace_days: 1, bar_title_chars: 12,
+      calendar_cell_max: 3, trash_keep_days: 30, trash_keep_count: 100,
+      backup_keep: 30, tags_per_row: 8, autostart: true, close_to_taskbar: true,
+      daily_digest: true, smooth_mode: false, pipeline_enabled: true,
+    },
+    next_id: 100, next_list_id: 10, next_subtask_id: 100, next_attachment_id: 100,
+    next_stage_id: 20, next_requirement_id: 20, next_tag_id: 20, next_person_id: 20,
+  } as unknown as AppData;
 }
 
-function mkList(id: number, name: string, color: number, icon: string, order: number) {
-  return { id, name, color, icon, order };
+let state: AppData = seed();
+export function resetMock(): void {
+  state = seed();
 }
-function mkStage(id: number, name: string, color: number, order: number) {
-  return { id, name, color, order };
-}
-function mkReq(
-  id: number,
-  title: string,
-  list_id: number,
-  owner: string,
-  priority: Priority | null,
-  stage_id: number | null,
-): Requirement {
-  return {
-    id,
-    title,
-    list_id,
-    owner,
-    priority: priority === null ? "None" : (priority as Priority),
-    stage_id,
-    source: "",
-    notes: "",
-    due_at: null,
-    stage_log: [],
-    created_at: now(),
-    deleted_at: null,
-  };
-}
-function mkTask(
-  id: number,
-  title: string,
-  list_id: number,
-  completed: boolean,
-  requirement_id: number | null,
-): Todo {
-  return {
-    id,
-    title,
-    completed,
-    list_id,
-    priority: "None",
-    owner: "",
-    due_at: null,
-    tags: [],
-    notes: "",
-    subtasks: [],
-    deps: [],
-    created_at: now(),
-    requirement_id,
-    deleted_at: null,
-  };
-}
+const s = (k: string) => Number(state[k] ?? 1);
+const bump = (k: string) => { state[k] = s(k) + 1; };
+const findTodo = (id: number) => state.todos.find((x) => x.id === id);
+const findReq = (id: number) => state.requirements.find((x) => x.id === id);
+const ret = () => clone(state);
 
-let db: AppData = seed();
-
-// 简易 normalize：去掉软删需求不显示（这里只做最小处理，够用）。
-function clone(): AppData {
-  return JSON.parse(JSON.stringify(db));
-}
-const stageName = (id: number | null) =>
-  id == null ? null : db.stages.find((s) => s.id === id)?.name ?? null;
-
-export const mockInvoke = (cmd: string, args: Record<string, unknown> = {}): AppData => {
+export function mockInvoke(cmd: string, a: Record<string, unknown>): AppData {
   switch (cmd) {
     case "get_data":
-      return clone();
+      return ret();
+
     case "add_todo": {
-      const title = String(args.title ?? "").trim();
-      const listId = Number(args.list_id ?? 1);
+      const title = String(a.title ?? "").trim();
       if (title) {
-        const id = Math.max(db.next_id, 1);
-        db.todos.push(mkTask(id, title, listId, false, null));
-        db.next_id = id + 1;
+        const id = s("next_id");
+        state.todos.push({
+          id, title, completed: false, list_id: Number(a.list_id ?? 1),
+          priority: "None", owner: "", created_at: now(),
+          subtasks: [], deps: [], tags: [],
+        } as never);
+        bump("next_id");
       }
-      return clone();
+      return ret();
     }
+
     case "toggle_todo": {
-      const t = db.todos.find((x) => x.id === Number(args.id));
+      const t = findTodo(Number(a.id));
       if (t) {
         t.completed = !t.completed;
         (t as Record<string, unknown>).completed_at = t.completed ? now() : null;
       }
-      return clone();
+      return ret();
     }
-    case "delete_todo": {
-      const t = db.todos.find((x) => x.id === Number(args.id));
-      if (t) t.deleted_at = now();
-      return clone();
-    }
-    case "create_requirement": {
-      const title = String(args.title ?? "").trim();
-      const listId = Number(args.list_id ?? 1);
-      if (title) {
-        const id = Math.max(db.next_requirement_id, 1);
-        db.requirements.push(mkReq(id, title, listId, "", null, null));
-        db.next_requirement_id = id + 1;
-      }
-      return clone();
-    }
-    case "update_requirement": {
-      const r = db.requirements.find((x) => x.id === Number(args.req_id));
-      if (r) {
-        if (args.title !== undefined && args.title !== null) r.title = String(args.title);
-        if (args.owner !== undefined) r.owner = String(args.owner);
-        if (args.priority !== undefined) r.priority = args.priority as Priority;
-        if (args.source !== undefined) r.source = String(args.source);
-        if (args.notes !== undefined) r.notes = String(args.notes);
-        if (args.due_at !== undefined)
-          r.due_at = args.due_at === null ? null : Number(args.due_at);
-      }
-      return clone();
-    }
-    case "delete_requirement": {
-      const r = db.requirements.find((x) => x.id === Number(args.req_id));
-      if (r) r.deleted_at = now();
-      return clone();
-    }
-    case "move_requirement_stage": {
-      const stageId =
-        args.stage_id === null || args.stage_id === undefined ? null : Number(args.stage_id);
-      const r = db.requirements.find((x) => x.id === Number(args.req_id));
-      if (r && (r.stage_id ?? null) !== stageId) {
-        const from = stageName(r.stage_id ?? null);
-        const to = stageName(stageId);
-        r.stage_id = stageId;
-        r.stage_log = r.stage_log ?? [];
-        r.stage_log.push({ at: now(), from, to });
-        if (r.stage_log.length > 30) r.stage_log = r.stage_log.slice(-30);
-      }
-      return clone();
-    }
-    case "add_dev_task": {
-      const reqId = Number(args.req_id);
-      const title = String(args.title ?? "").trim();
-      const req = db.requirements.find((x) => x.id === reqId);
-      if (req && title) {
-        const id = Math.max(db.next_id, 1);
-        const t = mkTask(id, title, req.list_id, false, reqId);
-        db.todos.push(t);
-        db.next_id = id + 1;
-      }
-      return clone();
-    }
-    default:
-      throw new Error(`mock: 未知命令 ${cmd}`);
-  }
-};
 
-// 仅测试用：重置
-export const mockReset = () => {
-  db = seed();
-};
+    case "delete_todo": {
+      const t = findTodo(Number(a.id));
+      if (t) t.deleted_at = now();
+      return ret();
+    }
+
+    case "restore_todo": {
+      const t = findTodo(Number(a.id));
+      if (t) t.deleted_at = null;
+      return ret();
+    }
+
+    case "clear_trash":
+      state.todos = state.todos.filter((t) => !t.deleted_at);
+      state.requirements = state.requirements.filter((r) => !r.deleted_at);
+      return ret();
+
+    case "update_todo": {
+      const t = findTodo(Number(a.id));
+      if (t) {
+        if (a.title !== undefined) { const v = String(a.title).trim(); if (v) t.title = v; }
+        if (a.owner !== undefined) t.owner = String(a.owner);
+        if (a.priority !== undefined) t.priority = a.priority as never;
+        if (a.start_at !== undefined) t.start_at = (a.start_at as number | null) ?? null;
+        if (a.due_at !== undefined) t.due_at = (a.due_at as number | null) ?? null;
+        if (a.notes !== undefined) t.notes = String(a.notes);
+        if (a.tags !== undefined) t.tags = a.tags as string[];
+      }
+      return ret();
+    }
+
+    case "add_subtask": {
+      const t = findTodo(Number(a.todo_id));
+      const title = String(a.title ?? "").trim();
+      if (t && title) {
+        (t.subtasks as { id: number; title: string; completed: boolean }[]).push({
+          id: s("next_subtask_id"), title, completed: false,
+        });
+        bump("next_subtask_id");
+      }
+      return ret();
+    }
+
+    case "toggle_subtask": {
+      const t = findTodo(Number(a.todo_id));
+      const st = t && (t.subtasks as { id: number; completed: boolean }[]).find((x) => x.id === Number(a.subtask_id));
+      if (st) st.completed = !st.completed;
+      return ret();
+    }
+
+    case "remove_subtask": {
+      const t = findTodo(Number(a.todo_id));
+      if (t) t.subtasks = ((t.subtasks as { id: number }[]).filter((x) => x.id !== Number(a.subtask_id))) as never;
+      return ret();
+    }
+
+    case "add_dep": {
+      const id = Number(a.id);
+      const dep = Number(a.dep_id);
+      const t = findTodo(id);
+      if (t && id !== dep) {
+        const deps = (t.deps as number[]) ?? [];
+        if (!deps.includes(dep)) deps.push(dep);
+        t.deps = deps;
+      }
+      return ret();
+    }
+
+    case "remove_dep": {
+      const t = findTodo(Number(a.id));
+      if (t) t.deps = ((t.deps as number[]) ?? []).filter((d) => d !== Number(a.dep_id));
+      return ret();
+    }
+
+    case "set_tags": {
+      const t = findTodo(Number(a.id));
+      if (t) t.tags = (a.tags as string[]) ?? [];
+      return ret();
+    }
+
+    case "set_settings": {
+      Object.assign(state.settings as Record<string, unknown>, a);
+      return ret();
+    }
+
+    case "add_list": {
+      const name = String(a.name ?? "").trim();
+      if (name) {
+        state.lists.push({ id: s("next_list_id"), name, color: Number(a.color ?? 0x1e7bff), icon: "folder", order: state.lists.length, attachments: [] });
+        bump("next_list_id");
+      }
+      return ret();
+    }
+
+    case "rename_list": {
+      const l = state.lists.find((x) => x.id === Number(a.id));
+      const name = String(a.name ?? "").trim();
+      if (l && name) l.name = name;
+      return ret();
+    }
+
+    case "delete_list": {
+      const id = Number(a.id);
+      if (id !== 1) {
+        state.lists = state.lists.filter((l) => l.id !== id);
+        state.todos.forEach((t) => { if (t.list_id === id) t.list_id = 1; });
+        state.requirements.forEach((r) => { if (r.list_id === id) r.list_id = 1; });
+      }
+      return ret();
+    }
+
+    case "create_requirement": {
+      const title = String(a.title ?? "").trim();
+      if (title) {
+        state.requirements.push({
+          id: s("next_requirement_id"), title, list_id: Number(a.list_id ?? 1),
+          priority: "None", owner: "", source: "", stage_id: null,
+          stage_log: [], created_at: now(),
+        } as never);
+        bump("next_requirement_id");
+      }
+      return ret();
+    }
+
+    case "update_requirement": {
+      const r = findReq(Number(a.req_id));
+      if (r) {
+        if (a.title !== undefined) { const v = String(a.title).trim(); if (v) r.title = v; }
+        if (a.owner !== undefined) r.owner = String(a.owner);
+        if (a.priority !== undefined) r.priority = a.priority as never;
+        if (a.source !== undefined) r.source = String(a.source);
+        if (a.notes !== undefined) r.notes = String(a.notes);
+        if (a.due_at !== undefined) r.due_at = (a.due_at as number | null) ?? null;
+      }
+      return ret();
+    }
+
+    case "delete_requirement": {
+      const r = findReq(Number(a.req_id));
+      if (r) r.deleted_at = now();
+      return ret();
+    }
+
+    case "move_requirement_stage": {
+      const r = findReq(Number(a.req_id));
+      const to = a.stage_id == null ? null : Number(a.stage_id);
+      if (r) {
+        const fromId = r.stage_id ?? null;
+        if (fromId !== to) {
+          const name = (id: number | null) => state.stages.find((x) => x.id === id)?.name ?? "未归类";
+          const log = (r.stage_log as { at: number; from: string; to: string }[]) ?? [];
+          log.push({ at: now(), from: name(fromId), to: name(to) });
+          while (log.length > 30) log.shift();
+          r.stage_log = log;
+          r.stage_id = to;
+        }
+      }
+      return ret();
+    }
+
+    case "add_dev_task": {
+      const r = findReq(Number(a.req_id));
+      const title = String(a.title ?? "").trim();
+      if (r && title) {
+        state.todos.push({
+          id: s("next_id"), title, completed: false, list_id: r.list_id,
+          priority: "None", owner: "", created_at: now(), requirement_id: r.id,
+          subtasks: [], deps: [], tags: [],
+        } as never);
+        bump("next_id");
+      }
+      return ret();
+    }
+
+    default:
+      throw new Error("mock 未实现命令: " + cmd);
+  }
+}

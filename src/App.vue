@@ -1,121 +1,110 @@
 <script setup lang="ts">
-import { onMounted } from "vue";
-import { NConfigProvider, NMessageProvider } from "naive-ui";
+import { onBeforeUnmount, onMounted, watch } from "vue";
 import { store, actions } from "./store";
 import { isTauri } from "./backend";
+import NavRail from "./components/NavRail.vue";
 import AppSidebar from "./components/AppSidebar.vue";
 import PipelineBoard from "./components/PipelineBoard.vue";
 import TaskListView from "./components/TaskListView.vue";
+import CalendarView from "./components/CalendarView.vue";
+import GanttView from "./components/GanttView.vue";
+import StatsView from "./components/StatsView.vue";
+import PeopleView from "./components/PeopleView.vue";
+import SettingsView from "./components/SettingsView.vue";
+import TodoDetailDrawer from "./components/TodoDetailDrawer.vue";
 import RequirementDrawer from "./components/RequirementDrawer.vue";
+import CommandPalette from "./components/CommandPalette.vue";
+import { applyAutostart, registerGlobalHotkey } from "./system";
 
-onMounted(() => actions.load());
+function onKey(e: KeyboardEvent) {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+    e.preventDefault();
+    store.paletteOpen = !store.paletteOpen;
+  }
+}
+
+onMounted(async () => {
+  await actions.load();
+  // 依据默认视图设置初始化
+  const map: Record<number, typeof store.activeView> = {
+    0: "tasks",
+    1: "calendar",
+    2: "gantt",
+    3: "pipeline",
+    4: "stats",
+    5: "people",
+  };
+  if (store.data?.settings?.default_view != null) {
+    const v = map[store.data.settings.default_view];
+    if (v) store.activeView = v;
+  }
+  document.addEventListener("keydown", onKey);
+  // 系统集成（仅 Tauri 生效，浏览器下静默）
+  applyAutostart(!!store.data?.settings?.autostart);
+  registerGlobalHotkey();
+});
+onBeforeUnmount(() => document.removeEventListener("keydown", onKey));
+
+// 自动启动开关变化时同步
+watch(
+  () => store.data?.settings?.autostart,
+  (v) => applyAutostart(!!v),
+);
+
+watch(
+  () => store.data?.settings?.dark,
+  (d) => document.documentElement.classList.toggle("dark", !!d),
+);
 </script>
 
 <template>
-  <NConfigProvider>
-    <NMessageProvider>
-      <div class="app">
-        <header class="top">
-          <span class="brand">Todo不烦 · Tauri</span>
-          <div class="tabs">
-            <div
-              class="tab"
-              :class="{ active: store.tab === 'pipeline' }"
-              @click="actions.setTab('pipeline')"
-            >
-              流水线看板
-            </div>
-            <div
-              class="tab"
-              :class="{ active: store.tab === 'tasks' }"
-              @click="actions.setTab('tasks')"
-            >
-              任务
-            </div>
-          </div>
-          <span class="badge" :class="{ real: isTauri }">
-            {{ isTauri ? "Tauri 后端" : "浏览器预览 (mock)" }}
-          </span>
-        </header>
+  <div class="app">
+    <NavRail />
+    <div class="mid">
+      <AppSidebar />
+      <main class="main">
+        <p v-if="store.error" class="err">出错：{{ store.error }}</p>
+        <p v-else-if="store.loading">加载中…（首次运行会创建默认数据文件）</p>
+        <template v-else-if="store.data">
+          <TaskListView v-if="store.activeView === 'tasks'" />
+          <CalendarView v-else-if="store.activeView === 'calendar'" />
+          <GanttView v-else-if="store.activeView === 'gantt'" />
+          <PipelineBoard v-else-if="store.activeView === 'pipeline'" />
+          <StatsView v-else-if="store.activeView === 'stats'" />
+          <PeopleView v-else-if="store.activeView === 'people'" />
+          <SettingsView v-else-if="store.activeView === 'settings'" />
+        </template>
+      </main>
+    </div>
 
-        <div class="body">
-          <AppSidebar />
-          <main class="main">
-            <p v-if="store.error" class="err">出错：{{ store.error }}</p>
-            <p v-else-if="store.loading" class="muted">加载中…（首次运行创建默认数据）</p>
-            <template v-else-if="store.data">
-              <PipelineBoard v-if="store.tab === 'pipeline'" />
-              <TaskListView v-else :data="store.data" />
-            </template>
-          </main>
-        </div>
-
-        <RequirementDrawer />
-      </div>
-    </NMessageProvider>
-  </NConfigProvider>
+    <TodoDetailDrawer />
+    <RequirementDrawer />
+    <CommandPalette />
+    <div class="envbadge" :class="{ tauri: isTauri }">{{ isTauri ? "Tauri" : "预览 · mock" }}</div>
+  </div>
 </template>
 
-<style scoped>
-.app {
-  display: flex;
-  flex-direction: column;
-  height: 100vh;
-}
-.top {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.65);
-}
-.brand {
-  font-weight: 700;
-  color: var(--brand);
-}
-.tabs {
-  display: flex;
-  gap: 6px;
-}
-.tab {
-  padding: 6px 14px;
-  border-radius: 8px;
-  cursor: pointer;
-  font-size: 14px;
-  color: var(--text-secondary);
-}
-.tab.active {
-  background: var(--brand);
-  color: #fff;
-}
-.badge {
-  margin-left: auto;
-  font-size: 12px;
-  color: var(--text-tertiary);
-  border: 1px solid var(--border);
-  border-radius: 20px;
-  padding: 2px 10px;
-}
-.badge.real {
-  color: #1fa97a;
-  border-color: #b6e6d3;
-}
-.body {
-  display: flex;
-  flex: 1;
-  min-height: 0;
-}
-.main {
-  flex: 1;
-  min-width: 0;
-  padding: 16px;
-  overflow: auto;
-}
+<style>
 .err {
   color: #e4573d;
 }
-.muted {
-  color: var(--text-tertiary);
+.mid {
+  flex: 1;
+  display: flex;
+  min-width: 0;
+}
+.envbadge {
+  position: fixed;
+  right: 12px;
+  bottom: 10px;
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: #6b7688;
+  color: #fff;
+  opacity: 0.8;
+}
+.envbadge.tauri {
+  background: #1fa97a;
 }
 </style>

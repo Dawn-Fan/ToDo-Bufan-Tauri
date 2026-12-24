@@ -29,9 +29,11 @@ pub mod theme_consts {
 
 pub mod model;
 pub mod logic;
+pub mod nl_time;
 pub mod hand;
 pub mod files;
 pub mod deps;
 pub mod people;
+pub mod gantt;
 
 pub use model::*;

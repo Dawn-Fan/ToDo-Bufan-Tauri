@@ -8,7 +8,7 @@ use std::sync::Mutex;
 use chrono::Local;
 use tauri::State;
 
-use todo_core::{AppData, Priority, Requirement, StageEvent, Todo};
+use todo_core::{AppData, Priority, Requirement, StageEvent, Subtask, Todo};
 
 /// 共享后端状态：内存里的 AppData。
 pub struct AppState {
@@ -174,7 +174,6 @@ pub fn move_requirement_stage(
     stage_id: Option<u64>,
 ) -> AppData {
     let mut data = state.data.lock().unwrap();
-    // 阶段名在可变借用之前算好，避免借用冲突。
     let cur = data
         .requirements
         .iter()
@@ -194,6 +193,272 @@ pub fn move_requirement_stage(
                 let excess = r.stage_log.len() - todo_core::STAGE_LOG_CAP;
                 r.stage_log.drain(0..excess);
             }
+        }
+    }
+    commit(&mut data);
+    data.clone()
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub fn update_todo(
+    state: State<AppState>,
+    id: u64,
+    title: Option<String>,
+    owner: Option<String>,
+    priority: Option<Priority>,
+    start_at: Option<Option<i64>>,
+    due_at: Option<Option<i64>>,
+    notes: Option<String>,
+    tags: Option<Vec<String>>,
+) -> AppData {
+    let mut data = state.data.lock().unwrap();
+    if let Some(t) = data.todos.iter_mut().find(|t| t.id == id) {
+        if let Some(v) = title {
+            let v = v.trim().to_string();
+            if !v.is_empty() {
+                t.title = v;
+            }
+        }
+        if let Some(v) = owner {
+            t.owner = v;
+        }
+        if let Some(v) = priority {
+            t.priority = v;
+        }
+        if let Some(v) = start_at {
+            t.start_at = v;
+        }
+        if let Some(v) = due_at {
+            t.due_at = v;
+        }
+        if let Some(v) = notes {
+            t.notes = v;
+        }
+        if let Some(v) = tags {
+            t.tags = v;
+        }
+    }
+    commit(&mut data);
+    data.clone()
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub fn restore_todo(state: State<AppState>, id: u64) -> AppData {
+    let mut data = state.data.lock().unwrap();
+    if let Some(t) = data.todos.iter_mut().find(|t| t.id == id) {
+        t.deleted_at = None;
+    }
+    commit(&mut data);
+    data.clone()
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub fn clear_trash(state: State<AppState>) -> AppData {
+    let mut data = state.data.lock().unwrap();
+    data.todos.retain(|t| t.deleted_at.is_none());
+    data.requirements.retain(|r| r.deleted_at.is_none());
+    commit(&mut data);
+    data.clone()
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub fn add_subtask(state: State<AppState>, todo_id: u64, title: String) -> AppData {
+    let mut data = state.data.lock().unwrap();
+    let title = title.trim().to_string();
+    if !title.is_empty() {
+        if let Some(t) = data.todos.iter_mut().find(|t| t.id == todo_id) {
+            let id = data.next_subtask_id.max(1);
+            t.subtasks.push(Subtask::new(id, title));
+            data.next_subtask_id = id + 1;
+        }
+    }
+    commit(&mut data);
+    data.clone()
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub fn toggle_subtask(state: State<AppState>, todo_id: u64, subtask_id: u64) -> AppData {
+    let mut data = state.data.lock().unwrap();
+    if let Some(t) = data.todos.iter_mut().find(|t| t.id == todo_id) {
+        if let Some(s) = t.subtasks.iter_mut().find(|s| s.id == subtask_id) {
+            s.completed = !s.completed;
+        }
+    }
+    commit(&mut data);
+    data.clone()
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub fn remove_subtask(state: State<AppState>, todo_id: u64, subtask_id: u64) -> AppData {
+    let mut data = state.data.lock().unwrap();
+    if let Some(t) = data.todos.iter_mut().find(|t| t.id == todo_id) {
+        t.subtasks.retain(|s| s.id != subtask_id);
+    }
+    commit(&mut data);
+    data.clone()
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub fn add_dep(state: State<AppState>, id: u64, dep_id: u64) -> AppData {
+    let mut data = state.data.lock().unwrap();
+    if id != dep_id {
+        if let Some(t) = data.todos.iter_mut().find(|t| t.id == id) {
+            if !t.deps.contains(&dep_id) {
+                t.deps.push(dep_id);
+            }
+        }
+    }
+    commit(&mut data);
+    data.clone()
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub fn remove_dep(state: State<AppState>, id: u64, dep_id: u64) -> AppData {
+    let mut data = state.data.lock().unwrap();
+    if let Some(t) = data.todos.iter_mut().find(|t| t.id == id) {
+        t.deps.retain(|d| *d != dep_id);
+    }
+    commit(&mut data);
+    data.clone()
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub fn set_tags(state: State<AppState>, id: u64, tags: Vec<String>) -> AppData {
+    let mut data = state.data.lock().unwrap();
+    if let Some(t) = data.todos.iter_mut().find(|t| t.id == id) {
+        t.tags = tags;
+    }
+    commit(&mut data);
+    data.clone()
+}
+
+#[allow(clippy::too_many_arguments)]
+#[tauri::command(rename_all = "snake_case")]
+pub fn set_settings(
+    state: State<AppState>,
+    dark: Option<bool>,
+    default_view: Option<u8>,
+    scrollbar_mode: Option<u8>,
+    default_zoom: Option<u8>,
+    smooth_mode: Option<bool>,
+    pipeline_enabled: Option<bool>,
+    autostart: Option<bool>,
+    close_to_taskbar: Option<bool>,
+    daily_digest: Option<bool>,
+    reminder_per_group: Option<usize>,
+    chase_grace_days: Option<i64>,
+    bar_title_chars: Option<usize>,
+    calendar_cell_max: Option<usize>,
+    trash_keep_days: Option<i64>,
+    trash_keep_count: Option<usize>,
+    backup_keep: Option<usize>,
+    tags_per_row: Option<usize>,
+) -> AppData {
+    let mut data = state.data.lock().unwrap();
+    let s = &mut data.settings;
+    if let Some(v) = dark {
+        s.dark = v;
+    }
+    if let Some(v) = default_view {
+        s.default_view = v;
+    }
+    if let Some(v) = scrollbar_mode {
+        s.scrollbar_mode = v;
+    }
+    if let Some(v) = default_zoom {
+        s.default_zoom = v;
+    }
+    if let Some(v) = smooth_mode {
+        s.smooth_mode = v;
+    }
+    if let Some(v) = pipeline_enabled {
+        s.pipeline_enabled = v;
+    }
+    if let Some(v) = autostart {
+        s.autostart = v;
+    }
+    if let Some(v) = close_to_taskbar {
+        s.close_to_taskbar = v;
+    }
+    if let Some(v) = daily_digest {
+        s.daily_digest = v;
+    }
+    if let Some(v) = reminder_per_group {
+        s.reminder_per_group = v;
+    }
+    if let Some(v) = chase_grace_days {
+        s.chase_grace_days = v;
+    }
+    if let Some(v) = bar_title_chars {
+        s.bar_title_chars = v;
+    }
+    if let Some(v) = calendar_cell_max {
+        s.calendar_cell_max = v;
+    }
+    if let Some(v) = trash_keep_days {
+        s.trash_keep_days = v;
+    }
+    if let Some(v) = trash_keep_count {
+        s.trash_keep_count = v;
+    }
+    if let Some(v) = backup_keep {
+        s.backup_keep = v;
+    }
+    if let Some(v) = tags_per_row {
+        s.tags_per_row = v;
+    }
+    commit(&mut data);
+    data.clone()
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub fn add_list(state: State<AppState>, name: String, color: u32) -> AppData {
+    let mut data = state.data.lock().unwrap();
+    let name = name.trim().to_string();
+    if !name.is_empty() {
+        let id = data.next_list_id.max(1);
+        let order = data.lists.len() as i64;
+        data.lists.push(todo_core::TaskList::new(
+            id,
+            name,
+            color,
+            "folder".to_string(),
+            order,
+        ));
+        data.next_list_id = id + 1;
+    }
+    commit(&mut data);
+    data.clone()
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub fn rename_list(state: State<AppState>, id: u64, name: String) -> AppData {
+    let mut data = state.data.lock().unwrap();
+    let name = name.trim().to_string();
+    if !name.is_empty() {
+        if let Some(l) = data.lists.iter_mut().find(|l| l.id == id) {
+            l.name = name;
+        }
+    }
+    commit(&mut data);
+    data.clone()
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub fn delete_list(state: State<AppState>, id: u64) -> AppData {
+    let mut data = state.data.lock().unwrap();
+    if id == todo_core::INBOX_LIST_ID {
+        return data.clone();
+    }
+    data.lists.retain(|l| l.id != id);
+    for t in data.todos.iter_mut() {
+        if t.list_id == id {
+            t.list_id = todo_core::INBOX_LIST_ID;
+        }
+    }
+    for r in data.requirements.iter_mut() {
+        if r.list_id == id {
+            r.list_id = todo_core::INBOX_LIST_ID;
         }
     }
     commit(&mut data);

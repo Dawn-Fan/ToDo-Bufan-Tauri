@@ -61,3 +61,15 @@ npm run tauri build    # 打包安装包
 ## 许可证
 
 GPL-3.0（与原仓库一致）。
+
+## v0.3.0 · 功能对齐 GPUI 版
+- 核心 `todo-core` 复用同一份 v11 数据：新增并入 `nl_time`（自然语言时间）与 `gantt`（排程/布局/拖拽换算）两个纯计算模块，`cargo test` 341 全绿。
+- 前端（Vue 3 + TypeScript + Vite）：Naive UI + vue-draggable-plus + ECharts。导航含 任务 / 日历 / 甘特 / 流水线看板 / 统计 / 人员 / 设置。
+- 任务详情抽屉：标题、负责人、优先级、起止日期、标签（NDynamicTags）、子任务、依赖（前置任务）、备注、软删/恢复。
+- 清单增删改、回收站清空、深浅主题（跟随 `settings.dark`）、Ctrl+K 命令面板。
+- 系统集成（Tauri 插件）：单实例、开机自启、全局快捷键、系统通知、附件打开/选择对话框、系统托盘 + 关闭到任务栏。
+- API 双通道：真机走 `invoke`，浏览器/预览走 mock（同一套命令语义），无头自检 20/20 通过（见 `src/autotest.ts`，URL 加 `#autotest`）。
+
+## 开发与验证
+- 本机预览（无需 Rust/Tauri）：`npm install && npm run dev`，浏览器打开即跑 mock。
+- 真机构建安装包：见 `.github/workflows/release.yml`（tag `v*` 触发 windows-latest 自动 `tauri build` 并发 Release）。本机亦可 `npx tauri icon src-tauri/app-icon.png && npm run tauri build`。

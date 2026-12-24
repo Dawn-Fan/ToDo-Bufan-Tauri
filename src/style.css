@@ -7,8 +7,22 @@
   --chip-bg: #f3f5f9;
   --border: #e4e7ee;
   --success: #1fa97a;
-  --bg-grad-a: #eef1fb;
-  --bg-grad-b: #e7f0fb;
+  --error: #e4573d;
+  --bg-a: #eef1fb;
+  --bg-b: #e7f0fb;
+  --side: rgba(255, 255, 255, 0.55);
+}
+
+html.dark {
+  --text: #e6ebf5;
+  --text-secondary: #aab3c6;
+  --text-tertiary: #818ca2;
+  --panel-bg: #262b38;
+  --chip-bg: #2f3546;
+  --border: #3a4152;
+  --bg-a: #14171f;
+  --bg-b: #1b1f2b;
+  --side: rgba(28, 32, 43, 0.66);
 }
 
 * {
@@ -25,62 +39,36 @@ body,
 body {
   font-family: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
   color: var(--text);
-  background: linear-gradient(135deg, var(--bg-grad-a), var(--bg-grad-b));
+  background: linear-gradient(135deg, var(--bg-a), var(--bg-b));
+  -webkit-font-smoothing: antialiased;
 }
 
-.tabs {
+button {
+  font-family: inherit;
+}
+
+input {
+  font-family: inherit;
+}
+
+/* 应用外壳：左导航 + 中(侧栏+主区) */
+.app {
   display: flex;
-  gap: 8px;
-  padding: 12px 16px;
-  align-items: center;
-  border-bottom: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.6);
+  height: 100%;
+  overflow: hidden;
 }
-
-.tabs .brand {
-  font-weight: 700;
-  color: var(--brand);
-  margin-right: 12px;
+.mid {
+  flex: 1;
+  display: flex;
+  min-width: 0;
 }
-
-.tab {
-  padding: 6px 14px;
-  border-radius: 8px;
-  cursor: pointer;
-  font-size: 14px;
-  color: var(--text-secondary);
-}
-.tab.active {
-  background: var(--brand);
-  color: #fff;
-}
-
-main {
+.main {
+  flex: 1;
   padding: 16px;
   overflow: auto;
-  height: calc(100% - 58px);
+  min-width: 0;
 }
 
-.btn {
-  border: 1px solid var(--border);
-  background: var(--panel-bg);
-  border-radius: 8px;
-  padding: 6px 12px;
-  cursor: pointer;
-  font-size: 13px;
-}
-.btn.primary {
-  background: var(--brand);
-  color: #fff;
-  border-color: var(--brand);
-}
-input {
-  font-size: 13px;
-  padding: 6px 10px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  outline: none;
-}
-input:focus {
-  border-color: var(--brand);
+.err {
+  color: var(--error);
 }

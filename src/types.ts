@@ -1,12 +1,35 @@
 // 与 todo-core 序列化后的 JSON 结构对齐（只声明前端用到的字段）。
 export type Priority = "High" | "Medium" | "Low" | "None";
 
+export interface Settings {
+  dark: boolean;
+  default_view: number;
+  scrollbar_mode: number;
+  default_zoom: number;
+  reminder_per_group: number;
+  chase_grace_days: number;
+  bar_title_chars: number;
+  calendar_cell_max: number;
+  trash_keep_days: number;
+  trash_keep_count: number;
+  backup_keep: number;
+  tags_per_row: number;
+  autostart: boolean;
+  close_to_taskbar: boolean;
+  daily_digest: boolean;
+  smooth_mode: boolean;
+  pipeline_enabled: boolean;
+  [k: string]: unknown;
+}
+
 export interface TaskList {
   id: number;
   name: string;
   color: number;
   icon: string;
   order: number;
+  attachments?: unknown[];
+  [k: string]: unknown;
 }
 
 export interface StageDef {
@@ -22,6 +45,29 @@ export interface StageEvent {
   to: string | null;
 }
 
+export interface Subtask {
+  id: number;
+  title: string;
+  completed: boolean;
+}
+
+export type AttachmentKind = "File" | "Folder" | "Link";
+export interface Attachment {
+  id: number;
+  name: string;
+  kind: AttachmentKind;
+  size: number;
+  added_at: number;
+  path?: string;
+}
+
+export interface HandEvent {
+  at: number;
+  from: string;
+  to: string;
+  note?: string;
+}
+
 export interface Todo {
   id: number;
   title: string;
@@ -33,9 +79,13 @@ export interface Todo {
   start_at?: number | null;
   tags?: string[];
   notes?: string;
+  subtasks?: Subtask[];
+  attachments?: Attachment[];
+  deps?: number[];
   requirement_id?: number | null;
   deleted_at?: number | null;
   created_at: number;
+  completed_at?: number | null;
   [k: string]: unknown;
 }
 
@@ -63,6 +113,6 @@ export interface AppData {
   stages: StageDef[];
   requirements: Requirement[];
   owners: string[];
-  settings?: Record<string, unknown>;
+  settings?: Settings;
   [k: string]: unknown;
 }

@@ -32,4 +32,23 @@ export const api = {
     call("move_requirement_stage", { req_id: reqId, stage_id: stageId }),
   addDevTask: (reqId: number, title: string) =>
     call("add_dev_task", { req_id: reqId, title }),
+  updateTodo: (id: number, patch: Record<string, unknown>) =>
+    call("update_todo", { id, ...patch }),
+  restoreTodo: (id: number) => call("restore_todo", { id }),
+  clearTrash: () => call("clear_trash"),
+  toggleSubtask: (todoId: number, subtaskId: number) =>
+    call("toggle_subtask", { todo_id: todoId, subtask_id: subtaskId }),
+  addSubtask: (todoId: number, title: string) =>
+    call("add_subtask", { todo_id: todoId, title }),
+  removeSubtask: (todoId: number, subtaskId: number) =>
+    call("remove_subtask", { todo_id: todoId, subtask_id: subtaskId }),
+  addDep: (id: number, depId: number) =>
+    call("add_dep", { id, dep_id: depId }),
+  removeDep: (id: number, depId: number) =>
+    call("remove_dep", { id, dep_id: depId }),
+  setTags: (id: number, tags: string[]) => call("set_tags", { id, tags }),
+  setSettings: (patch: Record<string, unknown>) => call("set_settings", patch),
+  addList: (name: string, color: number) => call("add_list", { name, color }),
+  renameList: (id: number, name: string) => call("rename_list", { id, name }),
+  deleteList: (id: number) => call("delete_list", { id }),
 };

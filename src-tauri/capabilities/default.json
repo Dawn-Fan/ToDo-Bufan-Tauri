@@ -1,9 +1,14 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "主窗口默认权限（核心 IPC，用于调用应用自定义命令）",
+  "description": "主窗口能力：核心 IPC + 各插件默认权限",
   "windows": ["main"],
   "permissions": [
-    "core:default"
+    "core:default",
+    "opener:default",
+    "dialog:default",
+    "notification:default",
+    "autostart:default",
+    "global-shortcut:default"
   ]
 }

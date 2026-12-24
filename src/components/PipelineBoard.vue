@@ -76,7 +76,7 @@ function open(id: number) {
           <span class="cnt">{{ col.reqs.length }}</span>
         </div>
         <Draggable
-          :list="col.reqs"
+          :list="(col.reqs as any)"
           :group="{ name: 'kanban' }"
           item-key="id"
           :animation="150"
