@@ -2,11 +2,52 @@
 import { computed, ref, onMounted } from "vue";
 import { store, actions, allOwners } from "../store";
 import { api, isTauri } from "../backend";
-import type { Person, PersonField } from "../types";
+import type { FieldKind, Person, PersonField } from "../types";
 
 const now = () => Math.floor(Date.now() / 1000);
 const fields = computed<PersonField[]>(() => (store.data?.person_fields as PersonField[]) ?? []);
 const persons = computed<Person[]>(() => (store.data?.persons as Person[]) ?? []);
+// 姓名走「改名」流程（同步任务负责人），不在字段编辑器里直接改。
+const editFields = computed(() => fields.value.filter((f) => f.key !== "name"));
+
+// 与 core::people::Person::get / set 相同的读写规则：x_ 前缀进 extra，其余是内置列。
+function valueOf(p: Person, key: string): string {
+  if (key.startsWith("x_")) return String(p.extra?.[key] ?? "");
+  return String((p as Record<string, unknown>)[key] ?? "");
+}
+// 与 core::people::mask 相同的脱敏规则：身份证保留前 4 后 4；密码一律定长掩码（不泄露长度）。
+function maskValue(f: PersonField, value: string): string {
+  if (f.kind !== "Secret" || !value) return value;
+  const chars = [...value];
+  const isIdLike = chars.length >= 15 && chars.every((c) => /[0-9Xx]/.test(c));
+  if (isIdLike) {
+    return chars.slice(0, 4).join("") + "*".repeat(chars.length - 8) + chars.slice(-4).join("");
+  }
+  return "•".repeat(6);
+}
+
+// 敏感字段：默认只读显示脱敏值，聚焦后才进入输入态；失焦时仅当输入了新值才提交。
+const editingSecret = ref<string | null>(null);
+const secretDraft = ref("");
+const secKey = (p: Person, f: PersonField) => `${p.id}:${f.key}`;
+function beginSecret(p: Person, f: PersonField) {
+  editingSecret.value = secKey(p, f);
+  secretDraft.value = "";
+}
+function commitSecret(p: Person, f: PersonField) {
+  const v = secretDraft.value.trim();
+  if (v) actions.setPersonField(p.id, f.key, v);
+  editingSecret.value = null;
+  secretDraft.value = "";
+}
+function cancelSecret() {
+  secretDraft.value = "";
+  editingSecret.value = null;
+}
+function commitField(p: Person, f: PersonField, v: string) {
+  const cur = valueOf(p, f.key);
+  if (v.trim() !== cur) actions.setPersonField(p.id, f.key, v);
+}
 
 // 每个成员的负载统计
 const rows = computed(() =>
@@ -33,30 +74,70 @@ function focus(name: string) { store.query = name; store.filter = "all"; store.s
 
 const adding = ref(false);
 const newName = ref("");
-function createPerson() { const v = newName.value.trim(); if (v) actions.addPerson(v); newName.value = ""; adding.value = false; }
+async function createPerson() {
+  const v = newName.value.trim();
+  newName.value = "";
+  adding.value = false;
+  if (v) await actions.addPerson(v);
+}
 const editingId = ref<number | null>(null);
 const editName = ref("");
 function startRename(id: number, name: string) { editingId.value = id; editName.value = name; }
 function commitRename(id: number) { const v = editName.value.trim(); if (v) actions.renamePerson(id, v); editingId.value = null; }
 const confirmDel = ref<number | null>(null);
 
+// ── 自定义字段管理 ──
+const addingField = ref(false);
+const newFieldLabel = ref("");
+const newFieldKind = ref<FieldKind>("Text");
+const KIND_OPTIONS: { v: FieldKind; t: string }[] = [
+  { v: "Text", t: "文本" }, { v: "Number", t: "数字" }, { v: "Date", t: "日期" },
+  { v: "Enum", t: "下拉" }, { v: "Secret", t: "敏感（永不导出）" },
+];
+const fieldMsg = ref("");
+async function createField() {
+  const label = newFieldLabel.value.trim();
+  if (!label) return;
+  if (fields.value.some((f) => f.label === label)) { fieldMsg.value = `已有同名列「${label}」`; return; }
+  await actions.addPersonField(label, newFieldKind.value);
+  newFieldLabel.value = "";
+  addingField.value = false;
+  fieldMsg.value = "";
+}
+function removeField(f: PersonField) {
+  if (f.builtin) return;
+  const filled = persons.value.filter((p) => valueOf(p, f.key) !== "").length;
+  const tip = filled
+    ? `删除字段「${f.label}」会同时清空 ${filled} 条已填数据，且不可撤销。确定删除？`
+    : `删除字段「${f.label}」？确定删除？`;
+  if (window.confirm(tip)) actions.removePersonField(f.key);
+}
+
 const msg = ref("");
 async function exportCsv() {
-  const csv = await api.exportPeopleCsv();
-  const fname = `花名册_${new Date().toISOString().slice(0, 10)}.csv`;
-  if (isTauri) {
-    try {
+  try {
+    const csv = await api.exportPeopleCsv();
+    const fname = `花名册_${new Date().toISOString().slice(0, 10)}.csv`;
+    if (isTauri) {
       const { save } = await import("@tauri-apps/plugin-dialog");
       const path = await save({ defaultPath: fname, filters: [{ name: "CSV", extensions: ["csv"] }] });
-      if (path) { await api.saveTextFile(path, csv); msg.value = "已导出：" + path; }
-    } catch (e) { msg.value = "导出失败：" + e; }
-  } else {
-    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-    const a = document.createElement("a"); a.href = url; a.download = fname; a.click(); URL.revokeObjectURL(url);
-    msg.value = "已下载 " + fname;
+      if (path) { await api.saveTextFile(path, csv); msg.value = "已导出（已按策略排除敏感列）：" + path; }
+    } else {
+      const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+      const a = document.createElement("a"); a.href = url; a.download = fname; a.click(); URL.revokeObjectURL(url);
+      msg.value = "已下载 " + fname + "（已按策略排除敏感列）";
+    }
+  } catch (e) {
+    msg.value = "导出失败：" + e;
   }
 }
-onMounted(() => { if (!persons.value.length && allOwners().length) allOwners().forEach((o) => actions.addPerson(o)); });
+
+// 首次进入：把花名册里还没有档案的人依次补建（串行，避免并发读旧快照互相覆盖）。
+onMounted(async () => {
+  for (const o of allOwners()) {
+    if (!persons.value.some((p) => p.name === o)) await actions.addPerson(o);
+  }
+});
 </script>
 
 <template>
@@ -69,6 +150,7 @@ onMounted(() => { if (!persons.value.length && allOwners().length) allOwners().f
         <span><b>{{ totals.done }}</b> 已完成</span>
       </div>
       <div class="hact">
+        <button class="btn sm" @click="addingField = !addingField">＋ 字段</button>
         <button class="btn sm" @click="adding = !adding">＋ 成员</button>
         <button class="btn primary sm" @click="exportCsv">⬇ 导出 CSV</button>
       </div>
@@ -77,18 +159,27 @@ onMounted(() => { if (!persons.value.length && allOwners().length) allOwners().f
       <input v-model="newName" class="field smf" placeholder="成员姓名，回车添加" @keyup.enter="createPerson" @keyup.esc="adding = false" />
       <button class="btn sm primary" @click="createPerson">添加</button>
     </div>
+    <div v-if="addingField" class="addbox wide">
+      <input v-model="newFieldLabel" class="field smf" placeholder="新字段名，如：工位 / 银行卡号" @keyup.enter="createField" @keyup.esc="addingField = false" />
+      <select v-model="newFieldKind" class="field smf sel">
+        <option v-for="k in KIND_OPTIONS" :key="k.v" :value="k.v">{{ k.t }}</option>
+      </select>
+      <button class="btn sm primary" @click="createField">添加字段</button>
+      <span class="fhint">敏感字段在界面默认打码，且永远不会进入 CSV 导出</span>
+    </div>
+    <p v-if="fieldMsg" class="tip err">{{ fieldMsg }}</p>
     <p v-if="msg" class="tip">{{ msg }}</p>
 
     <div class="grid">
       <div v-for="(r, i) in rows" :key="r.p.id" class="pcard glass" :style="{ animationDelay: i * 40 + 'ms' }">
         <div class="top">
-          <div class="avatar big" @click="focus(r.p.name)">{{ r.p.name.slice(0, 1) }}</div>
+          <div class="avatar big" @click="focus(r.p.name)">{{ (r.p.name || '?').slice(0, 1) }}</div>
           <div class="ring" :style="{ '--p': r.pct }"><span class="pv">{{ r.pct }}%</span></div>
         </div>
         <template v-if="editingId === r.p.id">
           <input class="name-edit" v-model="editName" @keyup.enter="commitRename(r.p.id)" @blur="commitRename(r.p.id)" />
         </template>
-        <div v-else class="name" @click="focus(r.p.name)">{{ r.p.name }}</div>
+        <div v-else class="name" @click="focus(r.p.name)">{{ r.p.name || "未命名" }}</div>
         <div class="load"><div class="fill" :style="{ width: Math.min(100, r.active * 18) + '%' }" /></div>
         <div class="stats">
           <span><b>{{ r.active }}</b>进行中</span>
@@ -97,16 +188,40 @@ onMounted(() => { if (!persons.value.length && allOwners().length) allOwners().f
           <span><b>{{ r.reqs }}</b>需求</span>
         </div>
         <div class="pfields">
-          <div v-for="f in fields" :key="f.key" class="pf">
-            <span class="pfl">{{ f.label }}</span>
-            <input
-              class="pfi"
-              :type="f.kind === 'Secret' ? 'text' : 'text'"
-              :value="f.key === 'phone' || f.key === 'note' ? (r.p as any)[f.key] : (r.p.fields || {})[f.key] || ''"
-              :placeholder="f.kind === 'Secret' ? '••••（已脱敏）' : f.label"
-              @change="(e: any) => actions.setPersonField(r.p.id, f.key, e.target.value)"
-            />
+          <div v-for="f in editFields" :key="f.key" class="pf">
+            <span class="pfl" :title="f.label">{{ f.label }}</span>
+            <template v-if="f.kind === 'Secret'">
+              <input
+                class="pfi secret"
+                :type="editingSecret === secKey(r.p, f) ? 'password' : 'text'"
+                :readonly="editingSecret !== secKey(r.p, f)"
+                :value="editingSecret === secKey(r.p, f) ? secretDraft : maskValue(f, valueOf(r.p, f.key))"
+                :placeholder="editingSecret === secKey(r.p, f) ? '输入新值，失焦保存' : '未填写（点击输入）'"
+                autocomplete="off"
+                @focus="beginSecret(r.p, f)"
+                @input="(e: any) => (secretDraft = e.target.value)"
+                @keyup.enter="(e: any) => e.target.blur()"
+                @keyup.esc="cancelSecret"
+                @blur="commitSecret(r.p, f)"
+              />
+            </template>
+            <template v-else-if="f.kind === 'Enum'">
+              <select class="pfi sel" :value="valueOf(r.p, f.key)" @change="(e: any) => commitField(r.p, f, e.target.value)">
+                <option value="">未填写</option>
+                <option v-for="o in f.options ?? []" :key="o" :value="o">{{ o }}</option>
+              </select>
+            </template>
+            <template v-else>
+              <input
+                class="pfi"
+                :value="valueOf(r.p, f.key)"
+                :placeholder="f.label"
+                @change="(e: any) => commitField(r.p, f, e.target.value)"
+              />
+            </template>
+            <button v-if="!f.builtin" class="fx" title="删除该自定义字段" @click="removeField(f)">✕</button>
           </div>
+          <div v-if="!editFields.length" class="free">还没有字段，点右上角「＋ 字段」添加</div>
         </div>
         <div class="tasks">
           <div v-for="t in r.activeList" :key="t.id" class="tk"><span class="tdot" :class="{ od: t.due_at && t.due_at < now() }" />{{ t.title }}</div>
@@ -129,11 +244,15 @@ onMounted(() => { if (!persons.value.length && allOwners().length) allOwners().f
 .sum { display: flex; gap: 16px; font-size: 13px; color: var(--text-3); }
 .sum b { font-size: 16px; color: var(--text); font-weight: 800; margin-right: 2px; }
 .sum .od, .sum .od b { color: var(--danger); }
-.hact { display: flex; gap: 8px; }
-.addbox { display: flex; gap: 8px; margin-bottom: 12px; max-width: 320px; }
-.smf { height: 32px; }
+.hact { display: flex; gap: 8px; flex-wrap: wrap; }
+.addbox { display: flex; gap: 8px; margin-bottom: 12px; max-width: 360px; flex-wrap: wrap; }
+.addbox.wide { max-width: 720px; align-items: center; }
+.smf { height: 32px; flex: 1; min-width: 160px; }
+.sel { padding: 0 6px; }
+.fhint { font-size: 11.5px; color: var(--text-3); }
 .tip { font-size: 12px; color: var(--brand); margin: -4px 0 10px; }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; align-content: start; }
+.tip.err { color: var(--danger); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; align-content: start; }
 .pcard { border-radius: var(--r-card); padding: 18px; animation: fadeUp 0.3s both; transition: box-shadow 0.16s; }
 .pcard:hover { box-shadow: var(--sh-panel); }
 .top { display: flex; align-items: center; justify-content: space-between; }
@@ -149,15 +268,19 @@ onMounted(() => { if (!persons.value.length && allOwners().length) allOwners().f
 .stats b { font-size: 15px; color: var(--text); font-weight: 800; display: block; }
 .stats .od, .stats .od b { color: var(--danger); }
 .pfields { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
-.pf { display: flex; align-items: center; gap: 8px; }
-.pfl { font-size: 11px; color: var(--text-3); width: 40px; flex: none; }
-.pfi { flex: 1; border: 1px solid var(--border); background: var(--input); color: var(--text); border-radius: 8px; padding: 4px 8px; font-size: 12px; outline: none; min-width: 0; }
+.pf { display: flex; align-items: center; gap: 6px; }
+.pfl { font-size: 11px; color: var(--text-3); width: 52px; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pfi { flex: 1; border: 1px solid var(--border); background: var(--input); color: var(--text); border-radius: 8px; padding: 4px 8px; font-size: 12px; outline: none; min-width: 0; height: 28px; }
 .pfi:focus { border-color: var(--brand); }
+.pfi.secret { color: var(--text-2); letter-spacing: 0.4px; }
+.pfi.secret:read-only { cursor: pointer; }
+.fx { border: none; background: transparent; color: var(--text-4); font-size: 11px; width: 20px; height: 22px; border-radius: 6px; flex: none; padding: 0; }
+.fx:hover { color: var(--danger); background: var(--danger-soft); }
 .tasks { margin-top: 12px; border-top: 1px solid var(--sep); padding-top: 10px; display: flex; flex-direction: column; gap: 6px; }
 .tk { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tdot { width: 6px; height: 6px; border-radius: 50%; background: var(--brand); flex: none; }
 .tdot.od { background: var(--danger); }
-.more, .free { font-size: 11px; color: var(--text-4); padding-left: 13px; }
+.more, .free { font-size: 11px; color: var(--text-4); padding-left: 2px; }
 .pacts { display: flex; justify-content: space-between; margin-top: 10px; }
 .mini { border: none; background: transparent; color: var(--text-4); cursor: pointer; font-size: 12px; padding: 3px 8px; border-radius: 7px; }
 .mini:hover { color: var(--text); background: var(--hover); }

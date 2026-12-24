@@ -126,13 +126,23 @@ export interface PersonField {
   label: string;
   kind: FieldKind;
   options?: string[];
+  /** 内置列不可删除、不可改 key，只能改显示名（对齐 core::people::PersonField）。 */
+  builtin?: boolean;
 }
+/** 人员档案：内置列是具名字段，自定义列（x_ 前缀）存在 extra（对齐 core::people::Person）。 */
 export interface Person {
   id: number;
   name: string;
   phone?: string;
-  note?: string;
-  fields?: Record<string, string>;
+  id_card?: string;
+  entry_date?: string;
+  desktop_user?: string;
+  desktop_pass?: string;
+  desktop_ip?: string;
+  host_type?: string;
+  asset_no?: string;
+  notes?: string;
+  extra?: Record<string, string>;
   [k: string]: unknown;
 }
 

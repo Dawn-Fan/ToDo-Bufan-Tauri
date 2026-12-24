@@ -185,14 +185,28 @@ export async function run(): Promise<void> {
   await tick();
   A("remove_stage", !store.data!.stages.find((x) => x.id === gs!.id) && store.data!.stages.length === before);
 
-  // 20 人员花名册
+  // 20 人员花名册（内置列写顶层字段、自定义列写 extra、导出排除 Secret）
   await actions.addPerson("测试员T");
   await tick();
   const pt = (store.data!.persons as any[])?.find((x) => x.name === "测试员T");
-  A("add_person", !!pt);
-  await actions.setPersonField(pt.id, "note", "自动化账号");
+  A("add_person", !!pt && Array.isArray(store.data!.person_fields) && (store.data!.person_fields as any[]).length >= 10);
+  await actions.setPersonField(pt.id, "notes", "自动化账号");
   await tick();
-  A("set_person_field", (store.data!.persons as any[]).find((x) => x.id === pt.id).note === "自动化账号");
+  A("set_person_field", (store.data!.persons as any[]).find((x) => x.id === pt.id).notes === "自动化账号");
+  await actions.addPersonField("工位", "Text");
+  await tick();
+  const nf = (store.data!.person_fields as any[]).find((x) => x.label === "工位");
+  A("add_person_field", !!nf && String(nf.key).startsWith("x_") && nf.builtin === false);
+  await actions.setPersonField(pt.id, nf.key, "3F-A12");
+  await tick();
+  A("set_person_custom_field", ((store.data!.persons as any[]).find((x) => x.id === pt.id).extra ?? {})[nf.key] === "3F-A12");
+  const csvMid = await actions.exportPeopleCsv();
+  A("export_people_csv_excludes_secret", csvMid.includes("备注") && csvMid.includes("在办任务数")
+    && !csvMid.includes("身份证") && !csvMid.includes("桌面密码") && !csvMid.includes("330102199001011234"));
+  await actions.removePersonField(nf.key);
+  await tick();
+  const ptAfter = (store.data!.persons as any[]).find((x) => x.id === pt.id);
+  A("remove_person_field", !(store.data!.person_fields as any[]).some((x) => x.key === nf.key) && !(nf.key in (ptAfter.extra ?? {})));
   await actions.renamePerson(pt.id, "测试员T2");
   await tick();
   A("rename_person", !!((store.data!.persons as any[])?.find((x) => x.id === pt.id && x.name === "测试员T2")));
@@ -200,7 +214,7 @@ export async function run(): Promise<void> {
   await tick();
   A("remove_person", !((store.data!.persons as any[])?.find((x) => x.id === pt.id)));
   const csv = await actions.exportPeopleCsv();
-  A("export_people_csv", typeof csv === "string" && csv.indexOf("姓名") > -1 && csv.charCodeAt(0) === 0xfeff);
+  A("export_people_csv", typeof csv === "string" && csv.indexOf("姓名") > -1 && csv.charCodeAt(0) === 0xfeff && csv.includes("\r\n"));
 
   // 21 标签管理
   await actions.renameTag("前端", "前端FE");

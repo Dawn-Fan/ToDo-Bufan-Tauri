@@ -9,20 +9,20 @@ function seed(): AppData {
   const t = now();
   return {
     lists: [
-      { id: 1, name: "收集箱", color: 0x1e7bff, icon: "inbox", order: 0, attachments: [] },
+      { id: 1, name: "收集箱", color: 0x125fd6, icon: "inbox", order: 0, attachments: [] },
       { id: 2, name: "核心系统", color: 0x1fa97a, icon: "folder", order: 1, attachments: [] },
       { id: 3, name: "移动端", color: 0xe4573d, icon: "folder", order: 2, attachments: [] },
       { id: 4, name: "运营", color: 0xf2a10d, icon: "folder", order: 3, attachments: [] },
     ],
     tags: [
       { id: 1, name: "紧急", color: 0xe4573d },
-      { id: 2, name: "前端", color: 0x1e7bff },
+      { id: 2, name: "前端", color: 0x125fd6 },
       { id: 3, name: "后端", color: 0x1fa97a },
       { id: 4, name: "设计", color: 0x9b59b6 },
     ],
     stages: [
       { id: 1, name: "讨论中", color: 0x8a91a2, order: 0 },
-      { id: 2, name: "已接收", color: 0x1e7bff, order: 1 },
+      { id: 2, name: "已接收", color: 0x125fd6, order: 1 },
       { id: 3, name: "开发中", color: 0xf2a10d, order: 2 },
       { id: 4, name: "测试中", color: 0x9b59b6, order: 3 },
       { id: 5, name: "待投产", color: 0x1fa97a, order: 4 },
@@ -47,22 +47,33 @@ function seed(): AppData {
     ],
     owners: ["张伟", "李娜", "陈静", "王强"],
     persons: [
-      { id: 1, name: "张伟", phone: "138****1001", note: "后端负责人", fields: {} },
-      { id: 2, name: "李娜", phone: "139****2002", note: "前端/设计", fields: {} },
-      { id: 3, name: "陈静", phone: "", note: "运营", fields: {} },
-      { id: 4, name: "王强", phone: "", note: "测试", fields: {} },
+      { id: 1, name: "张伟", phone: "13800131001", id_card: "330102199001011234", entry_date: "2024-03-01", desktop_user: "zhangwei", desktop_pass: "Zw@2025", desktop_ip: "10.20.31.44", host_type: "台式机", asset_no: "ZC-2025-0331", notes: "后端负责人", extra: {} },
+      { id: 2, name: "李娜", phone: "13900132002", id_card: "330102199203031234", entry_date: "2024-06-15", desktop_user: "lina", desktop_pass: "Ln#8805", desktop_ip: "10.20.31.52", host_type: "笔记本", asset_no: "ZC-2024-0518", notes: "前端/设计", extra: {} },
+      { id: 3, name: "陈静", phone: "13700133003", id_card: "", entry_date: "2025-01-06", desktop_user: "chenjing", desktop_pass: "", desktop_ip: "", host_type: "", asset_no: "", notes: "运营", extra: {} },
+      { id: 4, name: "王强", phone: "", id_card: "", entry_date: "2025-04-20", desktop_user: "", desktop_pass: "", desktop_ip: "", host_type: "待分配", asset_no: "", notes: "测试", extra: {} },
     ],
+    // 与 core::people::default_fields() 保持同一份默认列（10 列，2 个 Secret）。
     person_fields: [
-      { key: "phone", label: "电话", kind: "Secret" },
-      { key: "note", label: "备注", kind: "Text" },
+      { key: "name", label: "姓名", kind: "Text", options: [], builtin: true },
+      { key: "phone", label: "手机", kind: "Text", options: [], builtin: true },
+      { key: "id_card", label: "身份证", kind: "Secret", options: [], builtin: true },
+      { key: "entry_date", label: "入场时间", kind: "Date", options: [], builtin: true },
+      { key: "desktop_user", label: "桌面账号", kind: "Text", options: [], builtin: true },
+      { key: "desktop_pass", label: "桌面密码", kind: "Secret", options: [], builtin: true },
+      { key: "desktop_ip", label: "桌面IP", kind: "Text", options: [], builtin: true },
+      { key: "host_type", label: "主机类型", kind: "Enum", options: ["台式机", "笔记本", "云桌面", "待分配"], builtin: true },
+      { key: "asset_no", label: "资产编号", kind: "Text", options: [], builtin: true },
+      { key: "notes", label: "备注", kind: "Text", options: [], builtin: true },
     ],
+    // 与 core::model::Settings::default() 一致（全部落在 clamp 区间内）。
     settings: {
-      dark: false, default_view: 0, scrollbar_mode: 2, default_zoom: 3,
-      reminder_per_group: 8, chase_grace_days: 1, bar_title_chars: 12,
-      calendar_cell_max: 3, trash_keep_days: 30, trash_keep_count: 100,
-      backup_keep: 30, tags_per_row: 8, autostart: true, close_to_taskbar: true,
+      dark: false, default_view: 0, scrollbar_mode: 2, default_zoom: 1,
+      reminder_per_group: 4, chase_grace_days: 3, bar_title_chars: 18,
+      calendar_cell_max: 3, trash_keep_days: 30, trash_keep_count: 500,
+      backup_keep: 14, tags_per_row: 3, autostart: false, close_to_taskbar: true,
       daily_digest: true, smooth_mode: false, pipeline_enabled: true,
     },
+    last_digest: null,
     next_id: 100, next_list_id: 10, next_subtask_id: 100, next_attachment_id: 100,
     next_stage_id: 20, next_requirement_id: 20, next_tag_id: 20, next_person_id: 20,
   } as unknown as AppData;
@@ -76,7 +87,32 @@ const s = (k: string) => Number(state[k] ?? 1);
 const bump = (k: string) => { state[k] = s(k) + 1; };
 const findTodo = (id: number) => state.todos.find((x) => x.id === id);
 const findReq = (id: number) => state.requirements.find((x) => x.id === id);
+const findPerson = (id: number) => (state.persons as any[]).find((x) => x.id === id);
 const ret = () => clone(state);
+
+// ── 人员字段读写：镜像 core::people::Person::get / set ────────────
+const PERSON_BUILTIN = new Set([
+  "name", "phone", "id_card", "entry_date", "desktop_user",
+  "desktop_pass", "desktop_ip", "host_type", "asset_no", "notes",
+]);
+function personGet(p: any, key: string): string {
+  if (PERSON_BUILTIN.has(key)) return String(p[key] ?? "");
+  return String((p.extra ?? {})[key] ?? "");
+}
+function personSet(p: any, key: string, value: string): void {
+  const v = String(value ?? "").trim();
+  if (key === "name") return; // 改名必须走 rename_person（同步任务负责人）
+  if (PERSON_BUILTIN.has(key)) { p[key] = v; return; }
+  if (key.startsWith("x_")) {
+    p.extra = p.extra ?? {};
+    p.extra[key] = v;
+  }
+}
+/** 镜像 core::people::csv_cell：公式注入前缀单引号 + 必要时整体加引号。 */
+function csvCell(v: string): string {
+  const guard = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
+  return /["\n\r,]/.test(guard) ? `"${guard.replace(/"/g, '""')}"` : guard;
+}
 
 export function mockInvoke(cmd: string, a: Record<string, unknown>): AppData {
   switch (cmd) {
@@ -187,14 +223,30 @@ export function mockInvoke(cmd: string, a: Record<string, unknown>): AppData {
     }
 
     case "set_settings": {
-      Object.assign(state.settings as Record<string, unknown>, a);
+      const st = state.settings as any;
+      Object.assign(st, a);
+      // 镜像 core::model::Settings::clamp：越界值在这里就被钳回，预览与真机行为一致。
+      const clamp = (k: string, lo: number, hi: number) => {
+        st[k] = Math.min(hi, Math.max(lo, Number(st[k] ?? lo)));
+      };
+      st.scrollbar_mode = Math.min(2, Math.max(0, Number(st.scrollbar_mode ?? 0)));
+      st.default_view = Math.min(5, Math.max(0, Number(st.default_view ?? 0)));
+      st.default_zoom = Math.min(2, Math.max(0, Number(st.default_zoom ?? 0)));
+      clamp("reminder_per_group", 2, 10);
+      clamp("chase_grace_days", 1, 14);
+      clamp("bar_title_chars", 8, 30);
+      clamp("calendar_cell_max", 1, 6);
+      clamp("trash_keep_days", 7, 90);
+      clamp("trash_keep_count", 50, 2000);
+      clamp("backup_keep", 3, 60);
+      clamp("tags_per_row", 1, 8);
       return ret();
     }
 
     case "add_list": {
       const name = String(a.name ?? "").trim();
       if (name) {
-        state.lists.push({ id: s("next_list_id"), name, color: Number(a.color ?? 0x1e7bff), icon: "folder", order: state.lists.length, attachments: [] });
+        state.lists.push({ id: s("next_list_id"), name, color: Number(a.color ?? 0x125fd6), icon: "folder", order: state.lists.length, attachments: [] });
         bump("next_list_id");
       }
       return ret();
@@ -542,24 +594,34 @@ export function mockInvoke(cmd: string, a: Record<string, unknown>): AppData {
     }
 
     case "add_person": {
+      // 对齐 core::model::AppData::add_person：空名也允许先建行再补字段。
       const name = String(a.name ?? "").trim();
-      if (name) {
-        (state.persons as any[]).push({ id: s("next_person_id"), name, phone: "", note: "", fields: {} });
-        if (!(state.owners as string[]).includes(name)) (state.owners as string[]).push(name);
-        bump("next_person_id");
-      }
+      (state.persons as any[]).push({
+        id: s("next_person_id"), name,
+        phone: "", id_card: "", entry_date: "", desktop_user: "", desktop_pass: "",
+        desktop_ip: "", host_type: "", asset_no: "", notes: "", extra: {},
+      });
+      bump("next_person_id");
       return ret();
     }
     case "rename_person": {
-      const p = (state.persons as any[]).find((x) => x.id === Number(a.id));
+      // 对齐 core::model::AppData::rename_person：同步任务负责人并留交接记录，需求负责人不动。
+      const p = findPerson(Number(a.id));
       const nn = String(a.new_name ?? "").trim();
-      if (p && nn) {
+      if (p && nn && nn !== p.name) {
         const old = p.name;
         p.name = nn;
-        for (const t of state.todos as any[]) if (t.owner === old) t.owner = nn;
-        for (const r of state.requirements as any[]) if (r.owner === old) r.owner = nn;
         const ow = state.owners as string[];
-        const k = ow.indexOf(old); if (k >= 0) ow[k] = nn;
+        if (!ow.includes(nn)) ow.push(nn);
+        for (const t of state.todos as any[]) {
+          if (String(t.owner ?? "").trim() === old) {
+            t.owner = nn;
+            const log = (t.hand_log as any[]) ?? [];
+            log.push({ at: now(), kind: "Handed", note: nn });
+            while (log.length > 30) log.shift();
+            t.hand_log = log;
+          }
+        }
       }
       return ret();
     }
@@ -568,39 +630,43 @@ export function mockInvoke(cmd: string, a: Record<string, unknown>): AppData {
       return ret();
     }
     case "set_person_field": {
-      const p = (state.persons as any[]).find((x) => x.id === Number(a.id));
-      if (p) {
-        const key = String(a.key), val = String(a.value ?? "");
-        if (key === "name") { /* 名称走 rename_person */ }
-        else if (key === "phone" || key === "note") p[key] = val;
-        else { (p.fields ||= {})[key] = val; }
-      }
+      const p = findPerson(Number(a.id));
+      if (p) personSet(p, String(a.key), String(a.value ?? ""));
       return ret();
     }
     case "add_person_field": {
       const label = String(a.label ?? "").trim();
-      if (label && !(state.person_fields as any[]).some((f) => f.label === label)) {
-        const key = `extra_${s("next_person_id")}`;
+      const defs = state.person_fields as any[];
+      if (label && !defs.some((f) => f.label === label)) {
+        const key = `x_${s("next_person_id")}`;
         bump("next_person_id");
-        (state.person_fields as any[]).push({ key, label, kind: String(a.kind ?? "Text") });
+        const kind = ["Text", "Number", "Date", "Enum", "Secret"].includes(String(a.kind))
+          ? String(a.kind) : "Text";
+        defs.push({ key, label, kind, options: [], builtin: false });
       }
       return ret();
     }
     case "remove_person_field": {
-      state.person_fields = (state.person_fields as any[]).filter((f) => f.key !== String(a.key)) as never;
+      const key = String(a.key);
+      const defs = state.person_fields as any[];
+      const f = defs.find((x) => x.key === key);
+      if (f && !f.builtin) {
+        state.person_fields = defs.filter((x) => x.key !== key) as never;
+        for (const p of state.persons as any[]) if (p.extra) delete p.extra[key];
+      }
       return ret();
     }
     case "export_people_csv": {
-      const cols = (state.person_fields as any[]) ?? [];
-      const head = ["姓名", ...cols.map((f) => f.label), "进行中"];
-      const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-      const lines = [head.map(esc).join(",")];
+      // 镜像 core::people::to_csv：按 FieldKind 排除 Secret 列、公式注入防护、BOM + CRLF。
+      const cols = ((state.person_fields as any[]) ?? []).filter((f) => f.kind !== "Secret");
+      const head = [...cols.map((f) => csvCell(String(f.label))), "在办任务数"];
+      const lines = [head.join(",")];
       for (const p of state.persons as any[]) {
         const open = (state.todos as any[]).filter((t) => !t.deleted_at && !t.completed && t.owner === p.name).length;
-        const row = [p.name, ...cols.map((f) => (f.key === "phone" || f.key === "note" ? p[f.key] : (p.fields || {})[f.key])), open];
-        lines.push(row.map(esc).join(","));
+        const row = [...cols.map((f) => csvCell(personGet(p, f.key))), String(open)];
+        lines.push(row.join(","));
       }
-      return ("\uFEFF" + lines.join("\r\n")) as never;
+      return ("\uFEFF" + lines.join("\r\n") + "\r\n") as never;
     }
 
     case "rename_tag": {
