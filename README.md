@@ -95,3 +95,7 @@ GPL-3.0（与原仓库一致）。
   - 人员：完成率环 + 负载条 + 逾期数，点击按负责人筛选。
   - 设置：AURA 分组卡片，覆盖全部设置项（外观/视图提醒/显示密度/数据与系统）。
   - 命令面板：分类 + 方向键导航。
+## 开发文档
+- `docs/IMPLEMENTATION-NOTES.md` 移植实现记（决策 / 坑 / 漂移，对齐原 GPUI 仓库规范）
+- `docs/RELEASE-NOTES.md` 发布记
+- `docs/CONTRIBUTING.md` 提交规范与验证链

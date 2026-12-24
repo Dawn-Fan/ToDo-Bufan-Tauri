@@ -1,0 +1,116 @@
+# 移植实现记 · IMPLEMENTATION-NOTES（Tauri 版）
+
+> 本文件延续原 GPUI 版 `ToDo-BuFan/docs/IMPLEMENTATION-NOTES.md` 的规范：
+> 每条以 `### N.x 标题（类型）` 起头，类型标注为「决策 / 经验 / 坑 / 漂移」之一；
+> 凡能被两处代码各自演化而写歪的东西，都记一条并指明**唯一落点**（对齐原 §4.20 的漂移教训）。
+> 编号自成一套（移植侧），交叉引用原仓库处写「原 §4.x」。
+
+## 一、视觉：把 GPUI 做不到的补齐
+
+### 1.1 真·毛玻璃（决策）
+原仓库 §4.40 明确 **GPUI 无 `backdrop-filter`**，AURA 只能「半透明面板叠在 `linear_gradient` 上」近似通透。
+Web/WebView2 有原生 `backdrop-filter`，所以 Tauri 版把近似**升级成真的磨砂**：
+`style.css` 的 `.glass / .glass-strong` 统一 `backdrop-filter: blur() saturate()`，背后再加
+`.aura-bg` 三层 `blur(90px)` 彩色光晕提供可被糊住的画面。**唯一落点**是 `style.css` 的这两个类，
+各组件不要再自己写 `backdrop-filter`。
+
+### 1.2 流畅模式映射（决策）
+原 §4.41：GPUI 整窗重合成，半透明 + 阴影是每帧最贵项，故 `smooth_mode` 关掉它们。
+Tauri 侧对应 `html.smooth` 类：关闭 `.aura-bg` 与所有 `backdrop-filter`。
+`SettingsView` 的「流畅模式」开关 + `App.vue` 的 `watch(settings.smooth_mode)` 是唯一接线点。
+
+### 1.3 token 唯一来源（漂移）
+品牌色、圆角尺度、优先级旗色必须**只有一处定义**。Tauri 版收敛在 `style.css` 的 `:root / html.dark`
+变量 + `theme_consts`（Rust 侧 `core/src/lib.rs`）。前端 `priColor / hexOf` 在 `store.ts`。
+新增视图请引用变量，不要再写裸色值（原 §4.37「72 处裸圆角」的教训）。
+
+## 二、拖拽：vue-draggable-plus 的正确用法
+
+### 2.1 用默认插槽 v-for，不是 #item 插槽（坑）
+`vue-draggable-plus@0.5.6` 渲染列表的方式是**在默认插槽里自己写 `v-for`**：
+```vue
+<Draggable :list="col.reqs">
+  <RequirementCard v-for="req in col.reqs" :key="req.id" ... />
+</Draggable>
+```
+**没有** `#item="{ element }"` 这个作用域插槽。早期看板写成 `#item`，卡片**一个都不渲染**，
+但列计数（读 `col.reqs.length`）正常，所以看起来「有列没卡」。
+- **根因**：凭其它库（如 vuedraggable 旧版）的 API 记忆写了 `#item`，没查本版本 README。
+- **为何漏到集成阶段**：headless autotest 只驱动 store 命令断言数据，**不看看板 DOM**。
+  正应了原 §37「涉及交互的改动，交付前必须真实界面模拟点击验收，别只凭绿灯就报修好」。
+- **验收**：本轮已用运行时探针确认 `.col-body` 子节点数 = 各阶段需求数。
+
+### 2.2 泛型 props 类型摩擦（决策）
+`vue-draggable-plus` 对 `class / onAdd` 等透传 prop 的 TS 泛型过严（`TS2345`）。
+`PipelineBoard` 用 `const Draggable = VueDraggable as any` 规避，运行时不变；
+这是**明知类型的取舍**，不是绕过——若将来类型补全可去掉该别名。
+
+## 三、附件命令链（新增）
+
+### 3.1 复用 core::files，不重写落盘（决策）
+附件的「复制进库 / 删除 / 打开 / 资源管理器定位」全部复用 `todo_core::files`
+（`import / remove / open_with_system / reveal_in_explorer`），`src-tauri/src/commands.rs` 只做编排。
+这样原 §4.35/§4.36 里「`rel` 混合分隔符导致 explorer `/select` 退化打开桌面」「ShellExecuteW 而非 explorer 打开」
+的修复**自动继承**，前端零处理。
+
+### 3.2 add_attachment 的借用分块（坑）
+```rust
+if let Some(t) = data.todos.iter_mut().find(..) { t.attachments.push(att); pushed = true; }
+if pushed { data.next_attachment_id = id + 1; }   // ← 必须在 t 借出结束后
+```
+若把 `data.next_attachment_id = ..` 写进 `iter_mut` 的闭包体内，会和 `t`（`data.todos` 的可变借用）
+撞成 E0499。原 §4.22 同类（read 与写混在一个作用域）。**唯一模式**：先改集合、跳出借用，再改计数器。
+
+### 3.3 附件只有 File / Dir 两类（漂移）
+数据层 `AttachmentKind` 只有 `File | Dir`（`core/src/files.rs`），**没有 Link**。
+前端 `types.ts` 曾臆造 `Folder/Link` 与 `path/from/to` 字段——一切以核心结构为准，
+`rel`（库内相对路径）+ `source`（原始绝对路径，仅展示）+ `size/added_at` 才是真字段。
+
+### 3.4 浏览器 mock 的附件语义（经验）
+mock 无文件系统，`add_attachment` 只记元数据：`kind` 由「结尾 `/` 或无扩展名 → Dir」猜，
+`size=0` 显示为「—」。**真机（Tauri）才真正 `files::import` 复制并核对字节**（原 §4.38 假成功防线）。
+预览环境要测附件，走「📎 添加 → 粘贴路径 → 导入」，与真机同一命令名。
+
+## 四、交接台账（新增）
+
+### 4.1 状态从事件日志推导，不存字段（决策）
+「球在谁手上」= `HandState`，由 `(owner, completed, hand_log 最后一条 kind)` 推导，**绝不新增 state 字段**。
+这正是原 §4.17「逾期」和 `core/src/hand.rs` 顶注的同一原则：状态存字段迟早和 `completed` 各自演化对不上。
+前端 `store.ts::handState()` 是核心 `hand::hand_state` 的镜像，两处若改必须同步（漂移点）。
+
+### 4.2 transfer/report/reject = 追加事件 + 裁剪 30（决策）
+`commands.rs` 三个命令统一走 `hand::push_event`（内部按 `LOG_CAP=30` 裁剪，对齐 `hand.rs`）。
+`transfer_todo` 先 `note_owner(to)` 再改 `t.owner` + 追加 `Handed`；`note_owner` 要在 `iter_mut`
+借用之外调用（同 3.2）。
+
+## 五、CI / 打包 / 工具链（移植期踩坑）
+
+### 5.1 PowerShell 写文件禁止用 Set-Content -Encoding utf8（坑）
+PS 5.1 的 `Set-Content -Encoding utf8` 会加 **BOM**，`package.json` 带 BOM 会让
+Vite 的 PostCSS `jsonLoader` 与 tauri 配置解析报 `unexpected token '?'`。
+**唯一正确姿势**：`[System.IO.File]::WriteAllText($p, $s, (New-Object System.Text.UTF8Encoding($false)))`。
+
+### 5.2 MSI(WiX) 无法编码中文产品名 → 只出 NSIS（决策）
+`Todo不烦` 在 WiX 的代码页 1252 下报错。`tauri.conf.json` 的 bundle targets 只留 `nsis`。
+
+### 5.3 Release 需要 contents: write（坑）
+`release.yml` 漏 `permissions: contents: write` 时上传报 `Resource not accessible by integration`；
+应用其实已构建，只差发布权限。
+
+### 5.4 类型检查为 advisory，硬门禁是 build + autotest + core tests（决策）
+Naive UI 插槽 / 第三方泛型的 `tsc` 噪音不阻塞合并；真门禁是 `vite build` 成功、
+headless autotest 全绿、`cargo test` 通过。见 `.github/workflows/ci.yml`。
+
+### 5.5 本沙箱不能本地构建 Tauri 外壳（经验）
+离线无 `tauri` crate 缓存、且缺 WebView2/Windows SDK；`cargo check` 只能跑 `core`。
+Rust 侧改动靠逐条 review 借用/可见性 + CI 真机（windows-latest）兜底。
+
+## 六、验收自检清单（本轮，续原仓库风格）
+
+1. 报「渲染好了」前，探针查的是**真实 DOM 节点数**，不是数据计数？（§2.1）
+2. 新命令在 mock 与 commands.rs **语义一致**？（§3.4）
+3. 写进 JSON 的字段名是**核心结构的字段**，不是前端臆造的别名？（§3.3）
+4. 状态类字段是否**由事件推导**而非另存一份？（§4.1）
+5. 借用冲突是否靠**跳出借用后再改计数器**解决，而非 `clone` 掩盖？（§3.2）
+6. 落盘的文本文件是否 **UTF-8 无 BOM**？（§5.1）
+7. 涉及交互：`build` 绿之外，是否**真实加载页面跑过一遍命令流**（autotest + DOM 探针）？（§2.1 / 原 §37）
