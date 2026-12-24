@@ -1,138 +1,161 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { NCard, NForm, NFormItem, NSwitch, NInputNumber, NSelect, NSlider } from "naive-ui";
-import { store, actions } from "../store";
+import { store, actions, type ViewKey } from "../store";
 
-const s = computed(() => store.data?.settings);
-const viewOptions = [
-  { label: "任务", value: 0 },
-  { label: "日历", value: 1 },
-  { label: "甘特", value: 2 },
-  { label: "流水线", value: 3 },
-  { label: "统计", value: 4 },
-  { label: "人员", value: 5 },
+const s = computed(() => store.data?.settings ?? ({} as any));
+const set = (k: string, v: unknown) => actions.setSettings({ [k]: v });
+
+const zooms = [90, 100, 110, 125, 150];
+function setZoom(idx: number) {
+  set("default_zoom", idx);
+  store.zoom = zooms[idx] ?? 100;
+}
+const views: { t: string; v: number }[] = [
+  { t: "任务", v: 0 }, { t: "日历", v: 1 }, { t: "甘特", v: 2 },
+  { t: "流水线", v: 3 }, { t: "统计", v: 4 }, { t: "人员", v: 5 },
 ];
+function step(k: string, delta: number, min: number, max: number) {
+  const cur = Number(s.value[k] ?? min);
+  set(k, Math.max(min, Math.min(max, cur + delta)));
+}
 </script>
 
 <template>
-  <div class="wrap">
-    <NCard title="常规" size="small" :bordered="false">
-      <NForm label-placement="left" label-width="120">
-        <NFormItem label="默认视图">
-          <NSelect
-            :value="s?.default_view"
-            :options="viewOptions"
-            @update:value="(v) => actions.setSettings({ default_view: v })"
-          />
-        </NFormItem>
-        <NFormItem label="深色主题">
-          <NSwitch
-            :value="s?.dark"
-            @update:value="(v) => actions.setDark(v)"
-          />
-        </NFormItem>
-        <NFormItem label="流畅模式（关阴影动画）">
-          <NSwitch
-            :value="s?.smooth_mode"
-            @update:value="(v) => actions.setSettings({ smooth_mode: v })"
-          />
-        </NFormItem>
-        <NFormItem label="启用流水线看板">
-          <NSwitch
-            :value="s?.pipeline_enabled"
-            @update:value="(v) => actions.setSettings({ pipeline_enabled: v })"
-          />
-        </NFormItem>
-      </NForm>
-    </NCard>
+  <div class="sv">
+    <h2 class="pg">设置</h2>
 
-    <NCard title="显示" size="small" :bordered="false">
-      <NForm label-placement="left" label-width="140">
-        <NFormItem label="甘特条标题截断字数">
-          <NInputNumber
-            :value="s?.bar_title_chars"
-            :min="2"
-            :max="40"
-            @update:value="(v) => actions.setSettings({ bar_title_chars: v })"
-          />
-        </NFormItem>
-        <NFormItem label="日历每格最大条数">
-          <NInputNumber
-            :value="s?.calendar_cell_max"
-            :min="1"
-            :max="10"
-            @update:value="(v) => actions.setSettings({ calendar_cell_max: v })"
-          />
-        </NFormItem>
-        <NFormItem label="标签每行显示数">
-          <NInputNumber
-            :value="s?.tags_per_row"
-            :min="1"
-            :max="12"
-            @update:value="(v) => actions.setSettings({ tags_per_row: v })"
-          />
-        </NFormItem>
-      </NForm>
-    </NCard>
+    <section class="card">
+      <div class="card-h">外观</div>
+      <div class="row">
+        <div class="info"><div class="t">深色主题</div><div class="d">界面切换为靛紫夜色配色</div></div>
+        <button class="toggle" :class="{ on: s.dark }" @click="set('dark', !s.dark)"><span /></button>
+      </div>
+      <div class="row">
+        <div class="info"><div class="t">流畅模式</div><div class="d">关闭毛玻璃与阴影，降低 GPU 开销，提升滚动流畅度</div></div>
+        <button class="toggle" :class="{ on: s.smooth_mode }" @click="set('smooth_mode', !s.smooth_mode)"><span /></button>
+      </div>
+      <div class="row">
+        <div class="info"><div class="t">界面缩放</div><div class="d">调整内容区字号与间距</div></div>
+        <div class="seg">
+          <button v-for="(z, i) in zooms" :key="z" :class="{ on: s.default_zoom === i }" @click="setZoom(i)">{{ z }}%</button>
+        </div>
+      </div>
+      <div class="row">
+        <div class="info"><div class="t">滚动条样式</div><div class="d">纤细滚动条更省空间</div></div>
+        <div class="seg">
+          <button :class="{ on: s.scrollbar_mode === 0 }" @click="set('scrollbar_mode', 0)">标准</button>
+          <button :class="{ on: s.scrollbar_mode === 1 }" @click="set('scrollbar_mode', 1)">纤细</button>
+        </div>
+      </div>
+    </section>
 
-    <NCard title="回收站" size="small" :bordered="false">
-      <NForm label-placement="left" label-width="140">
-        <NFormItem label="保留天数">
-          <NInputNumber
-            :value="s?.trash_keep_days"
-            :min="1"
-            :max="365"
-            @update:value="(v) => actions.setSettings({ trash_keep_days: v })"
-          />
-        </NFormItem>
-        <NFormItem label="条数上限">
-          <NInputNumber
-            :value="s?.trash_keep_count"
-            :min="10"
-            :max="1000"
-            @update:value="(v) => actions.setSettings({ trash_keep_count: v })"
-          />
-        </NFormItem>
-      </NForm>
-    </NCard>
+    <section class="card">
+      <div class="card-h">视图与提醒</div>
+      <div class="row">
+        <div class="info"><div class="t">默认视图</div><div class="d">启动时打开的视图</div></div>
+        <div class="seg wrap">
+          <button v-for="v in views" :key="v.v" :class="{ on: s.default_view === v.v }" @click="set('default_view', v.v)">{{ v.t }}</button>
+        </div>
+      </div>
+      <div class="row">
+        <div class="info"><div class="t">每日摘要通知</div><div class="d">每天推送今日待办与逾期提醒</div></div>
+        <button class="toggle" :class="{ on: s.daily_digest }" @click="set('daily_digest', !s.daily_digest)"><span /></button>
+      </div>
+      <div class="row">
+        <div class="info"><div class="t">每组提醒数</div><div class="d">通知里同组任务最多展示条数</div></div>
+        <div class="stepper">
+          <button @click="step('reminder_per_group', -1, 1, 30)">−</button>
+          <span>{{ s.reminder_per_group }}</span>
+          <button @click="step('reminder_per_group', 1, 1, 30)">＋</button>
+        </div>
+      </div>
+      <div class="row">
+        <div class="info"><div class="t">跟催宽限</div><div class="d">逾期后多少天才计入跟催</div></div>
+        <div class="stepper">
+          <button @click="step('chase_grace_days', -1, 0, 30)">−</button>
+          <span>{{ s.chase_grace_days }}</span>
+          <button @click="step('chase_grace_days', 1, 0, 30)">＋</button>
+        </div>
+      </div>
+    </section>
 
-    <NCard title="系统与通知" size="small" :bordered="false">
-      <NForm label-placement="left" label-width="140">
-        <NFormItem label="开机自启">
-          <NSwitch
-            :value="s?.autostart"
-            @update:value="(v) => actions.setSettings({ autostart: v })"
-          />
-        </NFormItem>
-        <NFormItem label="关闭窗口最小化到托盘">
-          <NSwitch
-            :value="s?.close_to_taskbar"
-            @update:value="(v) => actions.setSettings({ close_to_taskbar: v })"
-          />
-        </NFormItem>
-        <NFormItem label="每日摘要通知">
-          <NSwitch
-            :value="s?.daily_digest"
-            @update:value="(v) => actions.setSettings({ daily_digest: v })"
-          />
-        </NFormItem>
-        <NFormItem label="跟催宽限天数">
-          <NInputNumber
-            :value="s?.chase_grace_days"
-            :min="0"
-            :max="30"
-            @update:value="(v) => actions.setSettings({ chase_grace_days: v })"
-          />
-        </NFormItem>
-      </NForm>
-    </NCard>
+    <section class="card">
+      <div class="card-h">显示密度</div>
+      <div class="row">
+        <div class="info"><div class="t">甘特条标题字数</div><div class="d">超出截断</div></div>
+        <div class="stepper">
+          <button @click="step('bar_title_chars', -1, 2, 40)">−</button><span>{{ s.bar_title_chars }}</span><button @click="step('bar_title_chars', 1, 2, 40)">＋</button>
+        </div>
+      </div>
+      <div class="row">
+        <div class="info"><div class="t">日历每格上限</div><div class="d">每天最多显示的条数</div></div>
+        <div class="stepper">
+          <button @click="step('calendar_cell_max', -1, 1, 10)">−</button><span>{{ s.calendar_cell_max }}</span><button @click="step('calendar_cell_max', 1, 1, 10)">＋</button>
+        </div>
+      </div>
+      <div class="row">
+        <div class="info"><div class="t">标签每行数</div><div class="d">任务行内标签换行阈值</div></div>
+        <div class="stepper">
+          <button @click="step('tags_per_row', -1, 1, 12)">−</button><span>{{ s.tags_per_row }}</span><button @click="step('tags_per_row', 1, 1, 12)">＋</button>
+        </div>
+      </div>
+      <div class="row">
+        <div class="info"><div class="t">启用流水线看板</div><div class="d">在导航显示流水线，管理需求阶段</div></div>
+        <button class="toggle" :class="{ on: s.pipeline_enabled }" @click="set('pipeline_enabled', !s.pipeline_enabled)"><span /></button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-h">数据与系统</div>
+      <div class="row">
+        <div class="info"><div class="t">开机自启</div><div class="d">登录系统后自动运行（仅桌面版生效）</div></div>
+        <button class="toggle" :class="{ on: s.autostart }" @click="set('autostart', !s.autostart)"><span /></button>
+      </div>
+      <div class="row">
+        <div class="info"><div class="t">关闭最小化到托盘</div><div class="d">点关闭按钮收进系统托盘而非退出</div></div>
+        <button class="toggle" :class="{ on: s.close_to_taskbar }" @click="set('close_to_taskbar', !s.close_to_taskbar)"><span /></button>
+      </div>
+      <div class="row">
+        <div class="info"><div class="t">回收站保留</div><div class="d">已删任务自动清理前的保留</div></div>
+        <div class="steplist">
+          <div class="stepper"><button @click="step('trash_keep_days', -1, 1, 365)">−</button><span>{{ s.trash_keep_days }} 天</span><button @click="step('trash_keep_days', 1, 1, 365)">＋</button></div>
+          <div class="stepper"><button @click="step('trash_keep_count', -10, 10, 1000)">−</button><span>{{ s.trash_keep_count }} 条</span><button @click="step('trash_keep_count', 10, 10, 1000)">＋</button></div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="info"><div class="t">备份保留数</div><div class="d">自动保存历史快照数量</div></div>
+        <div class="stepper"><button @click="step('backup_keep', -1, 1, 100)">−</button><span>{{ s.backup_keep }}</span><button @click="step('backup_keep', 1, 1, 100)">＋</button></div>
+      </div>
+      <div class="row danger">
+        <div class="info"><div class="t">清空回收站</div><div class="d">永久删除所有已软删的任务与需求，不可撤销</div></div>
+        <button class="btn danger" @click="actions.clearTrash()">清空</button>
+      </div>
+    </section>
   </div>
 </template>
 
 <style scoped>
-.wrap {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: 12px;
-}
+.sv { max-width: 860px; }
+.pg { font-size: 24px; color: var(--text); margin-bottom: 16px; }
+.card { background: var(--panel); backdrop-filter: blur(18px) saturate(170%); border: 1px solid var(--border); border-radius: var(--r-card); box-shadow: var(--sh-card); padding: 6px 18px; margin-bottom: 16px; }
+.card-h { font-size: 12px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: var(--text-4); padding: 14px 0 6px; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 13px 0; border-top: 1px solid var(--sep); }
+.row:first-of-type { border-top: none; }
+.info { min-width: 0; }
+.t { font-size: 14px; font-weight: 600; color: var(--text); }
+.d { font-size: 12px; color: var(--text-3); margin-top: 2px; }
+.toggle { width: 46px; height: 27px; border-radius: 14px; border: none; background: var(--border-strong); position: relative; transition: background 0.2s; flex: none; }
+.toggle span { position: absolute; top: 3px; left: 3px; width: 21px; height: 21px; border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.25); transition: transform 0.2s; }
+.toggle.on { background: linear-gradient(135deg, var(--brand), var(--brand-2)); }
+.toggle.on span { transform: translateX(19px); }
+.seg { display: inline-flex; padding: 3px; gap: 2px; background: var(--chip); border-radius: 11px; border: 1px solid var(--border); }
+.seg.wrap { flex-wrap: wrap; max-width: 320px; justify-content: flex-end; }
+.seg button { border: none; background: transparent; color: var(--text-2); padding: 5px 11px; border-radius: 8px; font-size: 12px; font-weight: 600; }
+.seg button.on { background: var(--panel); color: var(--brand); box-shadow: var(--sh-card); }
+.stepper { display: inline-flex; align-items: center; background: var(--chip); border: 1px solid var(--border); border-radius: 11px; overflow: hidden; flex: none; }
+.stepper button { border: none; background: transparent; color: var(--text-2); width: 30px; height: 30px; font-size: 16px; }
+.stepper button:hover { background: var(--hover); color: var(--brand); }
+.stepper span { min-width: 48px; text-align: center; font-size: 13px; font-weight: 700; color: var(--text); }
+.steplist { display: flex; gap: 10px; }
+.row.danger .t { color: var(--danger); }
 </style>

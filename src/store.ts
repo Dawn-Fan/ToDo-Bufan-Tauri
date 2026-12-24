@@ -11,6 +11,18 @@ export type ViewKey =
   | "people"
   | "settings";
 
+export type SmartFilter =
+  | "all"
+  | "today"
+  | "scheduled"
+  | "overdue"
+  | "done"
+  | "inbox"
+  | "trash";
+
+export type SortKey = "smart" | "priority" | "due" | "created" | "alpha";
+export type GroupKey = "none" | "priority" | "list";
+
 interface State {
   data: AppData | null;
   loading: boolean;
@@ -20,6 +32,14 @@ interface State {
   selectedReqId: number | null;
   selectedTodoId: number | null;
   paletteOpen: boolean;
+  // 任务视图：智能筛选 / 搜索 / 排序 / 分组 / 显示已完成
+  filter: SmartFilter;
+  query: string;
+  sortBy: SortKey;
+  groupBy: GroupKey;
+  showCompleted: boolean;
+  // 全局缩放（%），来自 settings.default_zoom 派生
+  zoom: number;
 }
 
 export const store = reactive<State>({
@@ -31,6 +51,12 @@ export const store = reactive<State>({
   selectedReqId: null,
   selectedTodoId: null,
   paletteOpen: false,
+  filter: "all",
+  query: "",
+  sortBy: "smart",
+  groupBy: "none",
+  showCompleted: true,
+  zoom: 100,
 });
 
 // 导航（视图/清单/选中）——同时挂在 store 上，兼容 store.openTodo(...) 之类调用。
@@ -56,6 +82,25 @@ const nav = {
   togglePalette: (v?: boolean) => {
     store.paletteOpen = v ?? !store.paletteOpen;
   },
+  setFilter: (f: SmartFilter) => {
+    store.filter = f;
+    // 进入智能视图时清空“按清单”过滤，避免双重过滤造成空列表
+    if (f === "inbox") store.activeList = 1;
+    else if (f !== "trash") store.activeList = null;
+    if (store.activeView !== "tasks") store.activeView = "tasks";
+  },
+  setQuery: (q: string) => {
+    store.query = q;
+  },
+  setSort: (s: SortKey) => {
+    store.sortBy = s;
+  },
+  setGroup: (g: GroupKey) => {
+    store.groupBy = g;
+  },
+  toggleShowCompleted: () => {
+    store.showCompleted = !store.showCompleted;
+  },
 };
 Object.assign(store, nav);
 
@@ -77,6 +122,9 @@ export const actions = {
     store.loading = false;
     const dv = store.data?.settings?.default_view;
     if (typeof dv === "number") store.activeView = viewFromIndex(dv);
+    const z = store.data?.settings?.default_zoom;
+    // default_zoom 索引 → 百分比（0:90 1:100 2:110 3:125 4:150）
+    if (typeof z === "number") store.zoom = [90, 100, 110, 125, 150][z] ?? 100;
   },
   refresh: (p: Promise<AppData>) => apply(p),
 
@@ -181,3 +229,187 @@ export const activeRequirements = computed<Requirement[]>(() => {
     ? all
     : all.filter((r) => r.list_id === store.activeList);
 });
+
+// ── 任务视图：智能筛选 / 搜索 / 排序 / 分组 ─────────────────
+const DAY = 86400;
+const nowTs = () => Math.floor(Date.now() / 1000);
+function sameDay(ts: number): boolean {
+  const d = new Date(ts * 1000);
+  const n = new Date();
+  return (
+    d.getFullYear() === n.getFullYear() &&
+    d.getMonth() === n.getMonth() &&
+    d.getDate() === n.getDate()
+  );
+}
+function dayStart(ts: number): number {
+  const d = new Date(ts * 1000);
+  return Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 1000);
+}
+export function isOverdue(t: Todo): boolean {
+  return !t.completed && !!t.due_at && t.due_at < nowTs();
+}
+export function isToday(t: Todo): boolean {
+  return !!t.due_at && sameDay(t.due_at);
+}
+export function isScheduled(t: Todo): boolean {
+  return !!t.due_at && t.due_at > nowTs() && !isToday(t);
+}
+
+export function smartMatch(t: Todo, f: SmartFilter): boolean {
+  const dead = !!t.deleted_at;
+  if (f === "trash") return dead;
+  if (dead) return false;
+  switch (f) {
+    case "all":
+      return !t.completed;
+    case "today":
+      return !t.completed && isToday(t);
+    case "scheduled":
+      return !t.completed && isScheduled(t);
+    case "overdue":
+      return isOverdue(t);
+    case "done":
+      return t.completed;
+    case "inbox":
+      return !t.completed && t.list_id === 1;
+    default:
+      return true;
+  }
+}
+
+const PRIORITY_RANK: Record<string, number> = { High: 0, Medium: 1, Low: 2, None: 3 };
+
+function sortTodos(arr: Todo[]): Todo[] {
+  const a = [...arr];
+  const rank = (t: Todo) => PRIORITY_RANK[t.priority || "None"] ?? 3;
+  switch (store.sortBy) {
+    case "priority":
+      a.sort((x, y) => rank(x) - rank(y) || (x.due_at ?? 9e12) - (y.due_at ?? 9e12));
+      break;
+    case "due":
+      a.sort((x, y) => (x.due_at ?? 9e12) - (y.due_at ?? 9e12));
+      break;
+    case "created":
+      a.sort((x, y) => y.created_at - x.created_at);
+      break;
+    case "alpha":
+      a.sort((x, y) => x.title.localeCompare(y.title, "zh"));
+      break;
+    case "smart":
+    default:
+      a.sort((x, y) => rank(x) - rank(y) || (x.due_at ?? 9e12) - (y.due_at ?? 9e12));
+      break;
+  }
+  return a;
+}
+
+export function taskViewTodos(): Todo[] {
+  const q = store.query.trim().toLowerCase();
+  let arr = (store.data?.todos ?? []).filter((t) => smartMatch(t, store.filter));
+  if (store.filter !== "trash" && store.filter !== "done" && store.filter !== "all") {
+    // 智能视图默认隐藏已完成；“all”视图遵循 showCompleted
+  }
+  if (store.filter === "all" && !store.showCompleted) arr = arr.filter((t) => !t.completed);
+  if (store.activeList != null && store.filter !== "inbox")
+    arr = arr.filter((t) => t.list_id === store.activeList);
+  if (q)
+    arr = arr.filter(
+      (t) =>
+        t.title.toLowerCase().includes(q) ||
+        (t.owner || "").toLowerCase().includes(q) ||
+        (t.notes || "").toLowerCase().includes(q) ||
+        (t.tags ?? []).some((g) => g.toLowerCase().includes(q)),
+    );
+  return sortTodos(arr);
+}
+
+export interface TodoGroup {
+  key: string;
+  label: string;
+  color?: string;
+  items: Todo[];
+}
+export function taskViewGroups(): TodoGroup[] {
+  const arr = taskViewTodos();
+  if (store.groupBy === "priority") {
+    const buckets: [string, string, string][] = [
+      ["High", "高优先", "#e4573d"],
+      ["Medium", "中优先", "#e0942f"],
+      ["Low", "低优先", "#2e86de"],
+      ["None", "无优先级", "#948b82"],
+    ];
+    return buckets
+      .map(([k, label, color]) => ({
+        key: k,
+        label,
+        color,
+        items: arr.filter((t) => (t.priority || "None") === k),
+      }))
+      .filter((g) => g.items.length);
+  }
+  if (store.groupBy === "list") {
+    return (store.data?.lists ?? [])
+      .map((l) => ({
+        key: String(l.id),
+        label: l.name,
+        color: hexOf(l.color),
+        items: arr.filter((t) => t.list_id === l.id),
+      }))
+      .filter((g) => g.items.length);
+  }
+  return [{ key: "all", label: "", items: arr }];
+}
+
+export function filterCounts(): Record<SmartFilter, number> {
+  const todos = store.data?.todos ?? [];
+  const c: Record<SmartFilter, number> = {
+    all: 0,
+    today: 0,
+    scheduled: 0,
+    overdue: 0,
+    done: 0,
+    inbox: 0,
+    trash: 0,
+  };
+  for (const t of todos) {
+    if (smartMatch(t, "all")) c.all++;
+    if (smartMatch(t, "today")) c.today++;
+    if (smartMatch(t, "scheduled")) c.scheduled++;
+    if (smartMatch(t, "overdue")) c.overdue++;
+    if (smartMatch(t, "done")) c.done++;
+    if (smartMatch(t, "inbox")) c.inbox++;
+    if (smartMatch(t, "trash")) c.trash++;
+  }
+  return c;
+}
+
+export function listActiveCount(id: number): number {
+  return (store.data?.todos ?? []).filter((t) => t.list_id === id && !t.deleted_at && !t.completed).length;
+}
+
+export function hexOf(n: number): string {
+  return "#" + (n >>> 0).toString(16).padStart(6, "0");
+}
+export const priColor: Record<string, string> = {
+  High: "#e4573d",
+  Medium: "#e0942f",
+  Low: "#2e86de",
+  None: "#948b82",
+};
+export function tagColor(name: string): string {
+  const tg = (store.data?.tags as { name: string; color: number }[] | undefined)?.find(
+    (x) => x.name === name,
+  );
+  return tg ? hexOf(tg.color) : "#8a91a2";
+}
+export function relDue(ts?: number | null): { text: string; tone: "over" | "today" | "soon" | "normal" } | null {
+  if (!ts) return null;
+  const diff = dayStart(ts) - dayStart(nowTs());
+  if (diff < 0) return { text: `逾期 ${-diff} 天`, tone: "over" };
+  if (diff === 0) return { text: "今天", tone: "today" };
+  if (diff === 1) return { text: "明天", tone: "soon" };
+  if (diff <= 6) return { text: `${diff} 天后`, tone: "soon" };
+  const d = new Date(ts * 1000);
+  return { text: `${d.getMonth() + 1}/${d.getDate()}`, tone: "normal" };
+}

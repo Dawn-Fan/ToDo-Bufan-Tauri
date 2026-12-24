@@ -1,151 +1,280 @@
 <script setup lang="ts">
-import { ref, computed } from "vue";
-import { NButton, NInput } from "naive-ui";
-import { store, actions, visibleTodos, listName } from "../store";
-import type { Todo } from "../types";
+import { ref, reactive, computed, onMounted, onBeforeUnmount } from "vue";
+import {
+  store,
+  actions,
+  taskViewGroups,
+  relDue,
+  tagColor,
+  hexOf,
+  isOverdue,
+  isToday,
+  listName,
+  type SortKey,
+  type GroupKey,
+} from "../store";
+import type { Todo, Priority } from "../types";
 
-const input = ref("");
-
-function submit() {
-  const v = input.value.trim();
-  if (!v) return;
-  actions.addTodo(v, store.activeList ?? 1);
-  input.value = "";
-}
-const fmt = (ts?: number | null) => (ts ? new Date(ts * 1000).toLocaleDateString() : "");
-const priColor: Record<string, string> = {
-  High: "#e4573d",
-  Medium: "#e0942f",
-  Low: "#2e86de",
-  None: "transparent",
+const FILTER_LABEL: Record<string, string> = {
+  all: "全部", today: "今天", scheduled: "计划", overdue: "已逾期",
+  done: "已完成", inbox: "收集箱", trash: "回收站",
 };
-const now = () => Math.floor(Date.now() / 1000);
-const overdue = (t: Todo) => !t.completed && t.due_at && t.due_at < now();
-const subDone = (t: Todo) => (t.subtasks ?? []).filter((s) => s.completed).length;
-const grouped = computed(() => visibleTodos());
+const title = computed(() => {
+  if (store.activeList != null && store.filter !== "trash")
+    return listName(store.activeList);
+  return FILTER_LABEL[store.filter] ?? "任务";
+});
+const total = computed(() => taskViewGroups().reduce((n, g) => n + g.items.length, 0));
+
+const quick = ref("");
+function submitQuick() {
+  const v = quick.value.trim();
+  if (v) {
+    const lid = store.activeList ?? 1;
+    actions.addTodo(v, lid);
+    quick.value = "";
+  }
+}
+
+const sortOpts: { k: SortKey; t: string }[] = [
+  { k: "smart", t: "智能" }, { k: "priority", t: "优先级" }, { k: "due", t: "截止" }, { k: "created", t: "最新" },
+];
+const groupOpts: { k: GroupKey; t: string }[] = [
+  { k: "none", t: "不分组" }, { k: "priority", t: "按优先级" }, { k: "list", t: "按清单" },
+];
+
+// 右键菜单
+const menu = reactive({ show: false, x: 0, y: 0, id: 0 });
+const menuTodo = computed(() => store.data?.todos.find((t) => t.id === menu.id) ?? null);
+function openMenu(e: MouseEvent, t: Todo) {
+  e.preventDefault();
+  menu.x = Math.min(e.clientX, window.innerWidth - 200);
+  menu.y = Math.min(e.clientY, window.innerHeight - 260);
+  menu.id = t.id;
+  menu.show = true;
+}
+function closeMenu() {
+  menu.show = false;
+}
+onMounted(() => document.addEventListener("click", closeMenu));
+onBeforeUnmount(() => document.removeEventListener("click", closeMenu));
+function setPri(p: Priority) {
+  if (menu.id) actions.updateTodo(menu.id, { priority: p });
+  closeMenu();
+}
+function act(fn: () => void) {
+  fn();
+  closeMenu();
+}
 </script>
 
 <template>
-  <div>
-    <div class="bar">
-      <NInput
-        v-model:value="input"
-        placeholder="＋ 新任务（支持自然语言，如「明天 15:00 交周报」）"
-        @keyup.enter="submit"
-      />
-      <NButton type="primary" @click="submit">添加</NButton>
-    </div>
-    <ul class="list">
-      <li v-for="t in grouped" :key="t.id" class="row" @click="actions.openTodo(t.id)">
-        <input
-          type="checkbox"
-          class="ck"
-          :checked="t.completed"
-          @click.stop
-          @change="actions.toggleTodo(t.id)"
-        />
-        <span class="pri" :style="{ background: priColor[t.priority] || 'transparent' }" />
-        <div class="grow">
-          <div class="title" :class="{ done: t.completed }">{{ t.title }}</div>
-          <div class="sub">
-            <span v-if="t.subtasks?.length" class="chip">子任务 {{ subDone(t) }}/{{ t.subtasks.length }}</span>
-            <span v-if="t.requirement_id" class="chip">需求内</span>
-            <span v-for="tag in t.tags" :key="tag" class="chip">{{ tag }}</span>
-          </div>
+  <div class="tv">
+    <!-- 顶部工具条 -->
+    <header class="hd">
+      <div class="hd-l">
+        <h2 class="ttl">{{ title }}</h2>
+        <span class="cnt-pill">{{ total }}</span>
+      </div>
+      <div class="hd-r">
+        <div class="search glass-in">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7" /><path d="M21 21l-4-4" /></svg>
+          <input v-model="store.query" class="s-input" placeholder="搜索任务 / 负责人 / 标签…" />
         </div>
-        <div class="meta">
-          <span>{{ listName(t.list_id) }}</span>
-          <span v-if="t.owner">· {{ t.owner }}</span>
-          <span v-if="fmt(t.due_at)" :class="{ od: overdue(t) }">· {{ fmt(t.due_at) }}</span>
+        <div class="seg">
+          <button v-for="o in sortOpts" :key="o.k" :class="{ on: store.sortBy === o.k }" @click="actions.setSort(o.k)">{{ o.t }}</button>
         </div>
-        <NButton
-          size="tiny"
-          quaternary
-          type="error"
-          style="margin-left: 8px"
-          @click.stop="actions.deleteTodo(t.id)"
-          >删除</NButton
+        <div class="seg">
+          <button v-for="o in groupOpts" :key="o.k" :class="{ on: store.groupBy === o.k }" @click="actions.setGroup(o.k)">{{ o.t }}</button>
+        </div>
+        <button
+          v-if="store.filter === 'all'"
+          class="btn sm"
+          :class="{ 'pri-soft': store.showCompleted }"
+          @click="actions.toggleShowCompleted()"
         >
-      </li>
-      <p v-if="!grouped.length" class="empty">该视图下暂无任务（可切换左侧清单或新建）</p>
-    </ul>
+          {{ store.showCompleted ? "隐藏已完成" : "显示已完成" }}
+        </button>
+        <button v-if="store.filter === 'trash' && total" class="btn sm danger" @click="actions.clearTrash()">清空回收站</button>
+      </div>
+    </header>
+
+    <!-- 快速添加 -->
+    <div class="add glass-row anim-up">
+      <span class="plus">＋</span>
+      <input
+        v-model="quick"
+        class="add-input"
+        placeholder="快速添加任务，回车创建（支持自然语言，如「明天 15:00 交周报」）"
+        @keyup.enter="submitQuick"
+      />
+      <button class="btn primary sm" @click="submitQuick">添加</button>
+    </div>
+
+    <!-- 列表 -->
+    <div class="groups">
+      <section v-for="(g, gi) in taskViewGroups()" :key="g.key" class="group">
+        <div v-if="g.label" class="g-hd">
+          <span v-if="g.color" class="g-dot" :style="{ background: g.color }" />
+          {{ g.label }}
+          <span class="g-cnt">{{ g.items.length }}</span>
+        </div>
+        <TransitionGroup name="list" tag="ul" class="rows">
+          <li
+            v-for="(t, i) in g.items"
+            :key="t.id"
+            class="row glass-row"
+            :class="{ done: t.completed, over: isOverdue(t) }"
+            :style="{ animationDelay: Math.min(i, 12) * 18 + 'ms' }"
+            @click="store.filter === 'trash' ? null : actions.openTodo(t.id)"
+            @contextmenu="openMenu($event, t)"
+          >
+            <button
+              class="cb"
+              :class="{ on: t.completed }"
+              @click.stop="actions.toggleTodo(t.id)"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 6" /></svg>
+            </button>
+            <span class="flag" :class="t.priority" />
+            <div class="body">
+              <div class="title">{{ t.title }}</div>
+              <div class="meta">
+                <span v-if="t.subtasks?.length" class="chip">
+                  <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 11l3 3L22 4" /></svg>
+                  {{ t.subtasks.filter((s) => s.completed).length }}/{{ t.subtasks.length }}
+                </span>
+                <span v-if="t.requirement_id" class="chip req">需求内</span>
+                <span v-if="t.deps?.length" class="chip dep">依赖 {{ t.deps.length }}</span>
+                <span
+                  v-for="tag in t.tags"
+                  :key="tag"
+                  class="chip tag"
+                  :style="{ background: tagColor(tag) }"
+                >{{ tag }}</span>
+              </div>
+            </div>
+            <div class="right">
+              <span
+                v-if="relDue(t.due_at)"
+                class="due"
+                :class="relDue(t.due_at)!.tone"
+              >{{ relDue(t.due_at)!.text }}</span>
+              <span v-if="t.owner" class="avatar" :title="t.owner">{{ t.owner.slice(0, 1) }}</span>
+              <button v-if="store.filter === 'trash'" class="btn sm primary" @click.stop="actions.restoreTodo(t.id)">恢复</button>
+              <button v-else class="rowdel" title="删除" @click.stop="actions.deleteTodo(t.id)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" /></svg>
+              </button>
+            </div>
+          </li>
+        </TransitionGroup>
+      </section>
+
+      <!-- 空状态 -->
+      <div v-if="!total" class="empty anim-up">
+        <div class="e-art">🗂️</div>
+        <div class="e-t">这里空空如也</div>
+        <div class="e-s">
+          {{ store.filter === 'trash' ? '回收站是空的' : store.query ? '没有匹配的任务，试试别的关键词' : '用上方输入框创建第一个任务吧' }}
+        </div>
+      </div>
+    </div>
+
+    <!-- 右键菜单 -->
+    <Transition name="pop">
+      <div v-if="menu.show && menuTodo" class="ctx glass-strong" :style="{ left: menu.x + 'px', top: menu.y + 'px' }">
+        <button v-if="!menuTodo.deleted_at" class="ctx-i" @click="act(() => actions.toggleTodo(menuTodo!.id))">
+          {{ menuTodo.completed ? '标记未完成' : '标记完成' }}
+        </button>
+        <div class="ctx-sep" />
+        <button class="ctx-i" @click="setPri('High')"><span class="flag High" /> 高优先级</button>
+        <button class="ctx-i" @click="setPri('Medium')"><span class="flag Medium" /> 中优先级</button>
+        <button class="ctx-i" @click="setPri('Low')"><span class="flag Low" /> 低优先级</button>
+        <button class="ctx-i" @click="setPri('None')"><span class="flag None" /> 无优先级</button>
+        <div class="ctx-sep" />
+        <button v-if="menuTodo.deleted_at" class="ctx-i" @click="act(() => actions.restoreTodo(menuTodo!.id))">恢复</button>
+        <button v-else class="ctx-i danger" @click="act(() => actions.deleteTodo(menuTodo!.id))">移入回收站</button>
+        <button class="ctx-i" @click="act(() => actions.openTodo(menuTodo!.id))">打开详情…</button>
+      </div>
+    </Transition>
   </div>
 </template>
 
 <style scoped>
-.bar {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-.list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
+.tv { display: flex; flex-direction: column; gap: 14px; height: 100%; }
+.hd { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.hd-l { display: flex; align-items: center; gap: 10px; }
+.ttl { font-size: 22px; color: var(--text); }
+.cnt-pill { background: var(--chip); color: var(--text-2); font-size: 13px; font-weight: 700; padding: 2px 10px; border-radius: 12px; }
+.hd-r { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.search { display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px; border-radius: var(--r-ctrl); border: 1px solid var(--border); background: var(--input); width: 200px; transition: width 0.2s, box-shadow 0.15s; }
+.search:focus-within { width: 240px; box-shadow: 0 0 0 3px var(--brand-soft); border-color: var(--brand); }
+.search svg { width: 16px; height: 16px; color: var(--text-3); flex: none; }
+.s-input { border: none; background: transparent; outline: none; color: var(--text); font-size: 13px; width: 100%; }
+.pri-soft { background: var(--brand-soft); color: var(--brand); border-color: transparent; }
+
+.add { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border-radius: var(--r-card); }
+.plus { font-size: 20px; color: var(--brand); font-weight: 700; }
+.add-input { flex: 1; border: none; background: transparent; outline: none; color: var(--text); font-size: 14px; }
+.add-input::placeholder { color: var(--text-4); }
+
+.glass-row { background: var(--glass); backdrop-filter: blur(14px) saturate(160%); -webkit-backdrop-filter: blur(14px); border: 1px solid var(--border); border-radius: var(--r-row); box-shadow: var(--sh-card); }
+.groups { overflow-y: auto; flex: 1; padding-right: 2px; }
+.group { margin-bottom: 14px; }
+.g-hd { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: var(--text-3); margin: 4px 6px 8px; text-transform: uppercase; letter-spacing: 0.4px; }
+.g-dot { width: 10px; height: 10px; border-radius: 3px; }
+.g-cnt { background: var(--chip); border-radius: 10px; padding: 0 8px; font-size: 11px; color: var(--text-2); }
+.rows { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+
 .row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 12px;
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  margin-bottom: 6px;
-  background: var(--panel-bg);
-  cursor: pointer;
+  display: flex; align-items: center; gap: 12px; padding: 0 14px; min-height: 56px;
+  animation: fadeUp 0.3s both; transition: transform 0.12s, border-color 0.14s, box-shadow 0.16s; cursor: pointer;
 }
-.row:hover {
-  border-color: var(--brand);
+.row:hover { transform: translateY(-1px); border-color: var(--border-strong); box-shadow: var(--sh-panel); }
+.row.done { opacity: 0.6; }
+.row.over .flag { background: var(--danger) !important; }
+.cb {
+  width: 22px; height: 22px; flex: none; border-radius: 7px; border: 2px solid var(--border-strong);
+  background: var(--panel); display: grid; place-items: center; color: transparent; transition: all 0.16s; padding: 0;
 }
-.ck {
-  cursor: pointer;
-}
-.pri {
-  width: 4px;
-  height: 18px;
-  border-radius: 2px;
-  flex: none;
-}
-.grow {
-  flex: 1;
-  min-width: 0;
-}
-.title {
-  font-size: 14px;
-  color: var(--text);
-}
-.title.done {
-  text-decoration: line-through;
-  color: var(--text-tertiary);
-}
-.sub {
-  display: flex;
-  gap: 4px;
-  flex-wrap: wrap;
-  margin-top: 2px;
-}
-.chip {
-  font-size: 10px;
-  background: var(--chip-bg);
-  color: var(--text-tertiary);
-  border-radius: 8px;
-  padding: 1px 6px;
-}
-.meta {
-  font-size: 12px;
-  color: var(--text-tertiary);
-  white-space: nowrap;
-  display: flex;
-  gap: 4px;
-}
-.od {
-  color: var(--error, #e4573d);
-  font-weight: 600;
-}
-.empty {
-  color: var(--text-tertiary);
-  font-size: 13px;
-  padding: 20px;
-  text-align: center;
-}
+.cb svg { width: 14px; height: 14px; }
+.cb:hover { border-color: var(--brand); }
+.cb.on { background: var(--success); border-color: var(--success); color: #fff; animation: popIn 0.22s; }
+.body { flex: 1; min-width: 0; }
+.title { font-size: 14.5px; color: var(--text); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row.done .title { text-decoration: line-through; color: var(--text-3); }
+.meta { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 4px; }
+.chip.req { background: var(--brand-soft); color: var(--brand); }
+.chip.dep { background: var(--warn); color: #fff; opacity: 0.9; }
+.chip.tag { color: #fff; }
+.right { display: flex; align-items: center; gap: 10px; }
+.due { font-size: 12px; padding: 3px 9px; border-radius: 10px; background: var(--chip); color: var(--text-2); white-space: nowrap; }
+.due.over { background: var(--danger-soft); color: var(--danger); font-weight: 700; }
+.due.today { background: var(--brand-soft); color: var(--brand); font-weight: 700; }
+.due.soon { color: var(--warn); font-weight: 600; background: transparent; }
+.rowdel { opacity: 0; border: none; background: transparent; color: var(--text-4); width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; transition: opacity 0.14s; }
+.rowdel svg { width: 16px; height: 16px; }
+.row:hover .rowdel { opacity: 1; }
+.rowdel:hover { color: var(--danger); background: var(--danger-soft); }
+
+.empty { text-align: center; padding: 60px 20px; color: var(--text-3); }
+.e-art { font-size: 46px; opacity: 0.7; }
+.e-t { font-size: 16px; font-weight: 600; color: var(--text-2); margin-top: 10px; }
+.e-s { font-size: 13px; margin-top: 4px; }
+
+.ctx { position: fixed; z-index: 60; min-width: 172px; padding: 6px; border-radius: 14px; }
+.ctx-i { display: flex; align-items: center; gap: 8px; width: 100%; border: none; background: transparent; color: var(--text); padding: 8px 10px; border-radius: 9px; font-size: 13px; text-align: left; }
+.ctx-i:hover { background: var(--hover); }
+.ctx-i.danger { color: var(--danger); }
+.ctx-i.danger:hover { background: var(--danger-soft); }
+.ctx-i .flag { width: 8px; height: 8px; border-radius: 3px; }
+.ctx-sep { height: 1px; background: var(--sep); margin: 5px 6px; }
+
+/* 过渡 */
+.list-enter-active, .list-leave-active { transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+.list-enter-from { opacity: 0; transform: translateY(10px); }
+.list-leave-to { opacity: 0; transform: translateX(20px); }
+.list-move { transition: transform 0.28s; }
+.pop-enter-active { animation: popIn 0.14s; }
+.pop-leave-active { animation: popIn 0.12s reverse; }
 </style>
