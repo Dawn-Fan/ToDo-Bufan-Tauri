@@ -135,23 +135,31 @@ function commitTagEdit() {
         </div>
       </div>
       <div class="row">
-        <div class="info"><div class="t">每日摘要</div><div class="d">在「提醒」页展示逾期 / 等我验收 / 被阻塞摘要；当前不自动推送系统通知</div></div>
-        <button class="toggle" :class="{ on: s.daily_digest }" @click="set('daily_digest', !s.daily_digest)"><span /></button>
-      </div>
-      <div class="row">
-        <div class="info"><div class="t">每组提醒数</div><div class="d">通知里同组任务最多展示条数</div></div>
-        <div class="stepper">
-          <button @click="step('reminder_per_group', -1, 1, 30)">−</button>
-          <span>{{ s.reminder_per_group }}</span>
-          <button @click="step('reminder_per_group', 1, 1, 30)">＋</button>
+        <div class="info"><div class="t">甘特默认缩放</div><div class="d">打开甘特视图时的初始档位（日 / 周 / 月）</div></div>
+        <div class="seg">
+          <button :class="{ on: s.default_zoom === 0 }" @click="set('default_zoom', 0)">日</button>
+          <button :class="{ on: s.default_zoom === 1 }" @click="set('default_zoom', 1)">周</button>
+          <button :class="{ on: s.default_zoom === 2 }" @click="set('default_zoom', 2)">月</button>
         </div>
       </div>
       <div class="row">
-        <div class="info"><div class="t">跟催宽限</div><div class="d">逾期后多少天才计入跟催</div></div>
+        <div class="info"><div class="t">每日摘要</div><div class="d">每日首次启动时汇总逾期 / 待验收 / 被阻塞并推送系统通知，同时在「提醒」页展示（桌面端需授权通知）</div></div>
+        <button class="toggle" :class="{ on: s.daily_digest }" @click="set('daily_digest', !s.daily_digest)"><span /></button>
+      </div>
+      <div class="row">
+        <div class="info"><div class="t">每组提醒数</div><div class="d">提醒页 / 通知里同组任务最多展示条数（2–10）</div></div>
         <div class="stepper">
-          <button @click="step('chase_grace_days', -1, 0, 30)">−</button>
+          <button @click="step('reminder_per_group', -1, 2, 10)">−</button>
+          <span>{{ s.reminder_per_group }}</span>
+          <button @click="step('reminder_per_group', 1, 2, 10)">＋</button>
+        </div>
+      </div>
+      <div class="row">
+        <div class="info"><div class="t">跟催宽限</div><div class="d">派出任务逾期超过多少天计入「该催了」（1–14 天）</div></div>
+        <div class="stepper">
+          <button @click="step('chase_grace_days', -1, 1, 14)">−</button>
           <span>{{ s.chase_grace_days }}</span>
-          <button @click="step('chase_grace_days', 1, 0, 30)">＋</button>
+          <button @click="step('chase_grace_days', 1, 1, 14)">＋</button>
         </div>
       </div>
     </section>
@@ -159,21 +167,21 @@ function commitTagEdit() {
     <section class="card">
       <div class="card-h">显示密度</div>
       <div class="row">
-        <div class="info"><div class="t">甘特条标题字数</div><div class="d">超出截断</div></div>
+        <div class="info"><div class="t">甘特条标题字数</div><div class="d">超出截断，同时影响月视图每天列宽（8–30 字）</div></div>
         <div class="stepper">
-          <button @click="step('bar_title_chars', -1, 2, 40)">−</button><span>{{ s.bar_title_chars }}</span><button @click="step('bar_title_chars', 1, 2, 40)">＋</button>
+          <button @click="step('bar_title_chars', -1, 8, 30)">−</button><span>{{ s.bar_title_chars }}</span><button @click="step('bar_title_chars', 1, 8, 30)">＋</button>
         </div>
       </div>
       <div class="row">
-        <div class="info"><div class="t">日历每格上限</div><div class="d">每天最多显示的条数</div></div>
+        <div class="info"><div class="t">日历每格上限</div><div class="d">每天最多显示的条数，超出折成「+N」（1–6）</div></div>
         <div class="stepper">
-          <button @click="step('calendar_cell_max', -1, 1, 10)">−</button><span>{{ s.calendar_cell_max }}</span><button @click="step('calendar_cell_max', 1, 1, 10)">＋</button>
+          <button @click="step('calendar_cell_max', -1, 1, 6)">−</button><span>{{ s.calendar_cell_max }}</span><button @click="step('calendar_cell_max', 1, 1, 6)">＋</button>
         </div>
       </div>
       <div class="row">
-        <div class="info"><div class="t">标签每行数</div><div class="d">任务行内标签换行阈值</div></div>
+        <div class="info"><div class="t">标签每行数</div><div class="d">任务行内最多直接显示的标签数，其余折成「+N」（1–8）</div></div>
         <div class="stepper">
-          <button @click="step('tags_per_row', -1, 1, 12)">−</button><span>{{ s.tags_per_row }}</span><button @click="step('tags_per_row', 1, 1, 12)">＋</button>
+          <button @click="step('tags_per_row', -1, 1, 8)">−</button><span>{{ s.tags_per_row }}</span><button @click="step('tags_per_row', 1, 1, 8)">＋</button>
         </div>
       </div>
       <div class="row">
@@ -193,15 +201,15 @@ function commitTagEdit() {
         <button class="toggle" :class="{ on: s.close_to_taskbar }" @click="set('close_to_taskbar', !s.close_to_taskbar)"><span /></button>
       </div>
       <div class="row">
-        <div class="info"><div class="t">回收站保留</div><div class="d">已删任务自动清理前的保留</div></div>
+        <div class="info"><div class="t">回收站保留</div><div class="d">已删任务自动清理前的保留时长（7–90 天）与条数（50–2000 条）</div></div>
         <div class="steplist">
-          <div class="stepper"><button @click="step('trash_keep_days', -1, 1, 365)">−</button><span>{{ s.trash_keep_days }} 天</span><button @click="step('trash_keep_days', 1, 1, 365)">＋</button></div>
-          <div class="stepper"><button @click="step('trash_keep_count', -10, 10, 1000)">−</button><span>{{ s.trash_keep_count }} 条</span><button @click="step('trash_keep_count', 10, 10, 1000)">＋</button></div>
+          <div class="stepper"><button @click="step('trash_keep_days', -1, 7, 90)">−</button><span>{{ s.trash_keep_days }} 天</span><button @click="step('trash_keep_days', 1, 7, 90)">＋</button></div>
+          <div class="stepper"><button @click="step('trash_keep_count', -10, 50, 2000)">−</button><span>{{ s.trash_keep_count }} 条</span><button @click="step('trash_keep_count', 10, 50, 2000)">＋</button></div>
         </div>
       </div>
       <div class="row">
-        <div class="info"><div class="t">备份保留数</div><div class="d">自动保存历史快照数量</div></div>
-        <div class="stepper"><button @click="step('backup_keep', -1, 1, 100)">−</button><span>{{ s.backup_keep }}</span><button @click="step('backup_keep', 1, 1, 100)">＋</button></div>
+        <div class="info"><div class="t">备份保留数</div><div class="d">每日自动备份保留份数，超出后清理最旧的（3–60 份）</div></div>
+        <div class="stepper"><button @click="step('backup_keep', -1, 3, 60)">−</button><span>{{ s.backup_keep }}</span><button @click="step('backup_keep', 1, 3, 60)">＋</button></div>
       </div>
       <div class="row danger">
         <div class="info"><div class="t">清空回收站</div><div class="d">永久删除所有已软删的任务与需求，不可撤销</div></div>
@@ -254,7 +262,7 @@ function commitTagEdit() {
 <style scoped>
 .sv { max-width: 860px; }
 .pg { font-size: 24px; color: var(--text); margin-bottom: 16px; }
-.card { background: var(--panel); backdrop-filter: blur(18px) saturate(170%); border: 1px solid var(--border); border-radius: var(--r-card); box-shadow: var(--sh-card); padding: 6px 18px; margin-bottom: 16px; }
+.card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--r-card); box-shadow: var(--sh-card); padding: 6px 18px; margin-bottom: 16px; }
 .card-h { font-size: 12px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: var(--text-4); padding: 14px 0 6px; }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 13px 0; border-top: 1px solid var(--sep); }
 .row:first-of-type { border-top: none; }

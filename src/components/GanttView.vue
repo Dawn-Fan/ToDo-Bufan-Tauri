@@ -5,7 +5,9 @@ import { store, actions, todoById, hexOf } from "../store";
 import type { GanttData, GanttBar } from "../types";
 
 const NAME_W = 190;
-const zoom = ref(1); // 0 日 / 1 周 / 2 月
+// 0 日 / 1 周 / 2 月：初始档位读取 settings.default_zoom（核心 clamp 0–2）。
+const savedZoom = () => Math.min(2, Math.max(0, Number(store.data?.settings?.default_zoom ?? 1)));
+const zoom = ref(savedZoom());
 const offset = ref(0);
 const availW = ref(900);
 const loading = ref(true);
@@ -47,6 +49,10 @@ watch(zoom, () => {
   fetchGantt();
 });
 watch(offset, fetchGantt);
+// 在设置页改了「甘特默认缩放」时，已打开的甘特视图同步切换档位。
+watch(savedZoom, (z) => {
+  if (z !== zoom.value) zoom.value = z;
+});
 
 function pan(dir: number) {
   offset.value += dir * (zoom.value === 0 ? 5 : zoom.value === 1 ? 14 : 1);
@@ -189,8 +195,8 @@ function onBarUp() {
 .ld, .empty { padding: 50px; text-align: center; color: var(--text-3); font-size: 13px; }
 .scroll { overflow: auto; height: 100%; touch-action: none; }
 .inner { position: relative; }
-.hrow { display: flex; position: sticky; top: 0; z-index: 4; background: var(--glass-2); backdrop-filter: blur(10px); }
-.hname { flex: none; display: flex; align-items: center; padding: 6px 12px; font-size: 12px; font-weight: 700; color: var(--text-3); border-right: 1px solid var(--sep); position: sticky; left: 0; background: var(--glass-2); }
+.hrow { display: flex; position: sticky; top: 0; z-index: 4; background: var(--solid); }
+.hname { flex: none; display: flex; align-items: center; padding: 6px 12px; font-size: 12px; font-weight: 700; color: var(--text-3); border-right: 1px solid var(--sep); position: sticky; left: 0; background: var(--solid); }
 .hright { position: relative; }
 .htop { height: 24px; position: relative; border-bottom: 1px solid var(--sep); }
 .topc { position: absolute; top: 0; height: 24px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: var(--text-2); border-right: 1px solid var(--sep); overflow: hidden; white-space: nowrap; }
@@ -205,7 +211,7 @@ function onBarUp() {
 .gl { position: absolute; top: 0; bottom: 0; border-right: 1px solid var(--sep); }
 .gl.wkg { background: color-mix(in srgb, var(--chip) 34%, transparent); }
 .grow { display: flex; height: 40px; align-items: center; border-top: 1px solid var(--sep); position: relative; z-index: 1; }
-.gname { flex: none; display: flex; align-items: center; padding: 0 12px; position: sticky; left: 0; background: var(--glass); backdrop-filter: blur(6px); z-index: 2; cursor: pointer; }
+.gname { flex: none; display: flex; align-items: center; padding: 0 12px; position: sticky; left: 0; background: var(--solid); z-index: 2; cursor: pointer; }
 .gname:hover .gnm { color: var(--brand); }
 .gnm { font-size: 13px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gtrack { position: relative; height: 100%; }

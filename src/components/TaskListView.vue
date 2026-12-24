@@ -29,8 +29,14 @@ function submitQuick() {
 }
 
 const sortOpts: { k: SortKey; t: string }[] = [
-  { k: "smart", t: "智能" }, { k: "priority", t: "优先级" }, { k: "due", t: "截止" }, { k: "created", t: "最新" },
+  { k: "smart", t: "智能" }, { k: "priority", t: "优先级" }, { k: "due", t: "截止" },
+  { k: "created", t: "最新" }, { k: "alpha", t: "名称" },
 ];
+
+// 标签折叠：一行最多直接显示 settings.tags_per_row 个，其余折成「+N」。
+const tagLimit = computed(() => Math.max(1, store.data?.settings?.tags_per_row ?? 3));
+const shownTags = (t: Todo) => (t.tags ?? []).slice(0, tagLimit.value);
+const hiddenTags = (t: Todo) => (t.tags ?? []).slice(tagLimit.value);
 const groupOpts: { k: GroupKey; t: string }[] = [
   { k: "none", t: "不分组" }, { k: "priority", t: "按优先级" }, { k: "list", t: "按清单" }, { k: "semantic", t: "按语义" },
 ];
@@ -175,11 +181,16 @@ function act(fn: () => void) {
                 <span v-if="t.deps?.length" class="chip dep">依赖 {{ t.deps.length }}</span>
                 <span v-if="isBlocked(t)" class="chip blocked">⛔ 阻塞中</span>
                 <span
-                  v-for="tag in t.tags"
+                  v-for="tag in shownTags(t)"
                   :key="tag"
                   class="chip tag"
                   :style="{ background: tagColor(tag) }"
                 >{{ tag }}</span>
+                <span
+                  v-if="hiddenTags(t).length"
+                  class="chip tag more"
+                  :title="'还有 ' + hiddenTags(t).length + ' 个标签：' + hiddenTags(t).join('、')"
+                >+{{ hiddenTags(t).length }}</span>
               </div>
             </div>
             <div class="right">
@@ -246,7 +257,7 @@ function act(fn: () => void) {
 .add-input { flex: 1; border: none; background: transparent; outline: none; color: var(--text); font-size: 14px; }
 .add-input::placeholder { color: var(--text-4); }
 
-.glass-row { background: var(--glass); backdrop-filter: blur(14px) saturate(160%); -webkit-backdrop-filter: blur(14px); border: 1px solid var(--border); border-radius: var(--r-row); box-shadow: var(--sh-card); }
+.glass-row { background: var(--panel); border: 1px solid var(--border); border-radius: var(--r-row); box-shadow: var(--sh-card); }
 .groups { overflow-y: auto; flex: 1; padding-right: 2px; }
 .group { margin-bottom: 14px; }
 .g-hd { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: var(--text-3); margin: 4px 6px 8px; text-transform: uppercase; letter-spacing: 0.4px; }
@@ -256,9 +267,9 @@ function act(fn: () => void) {
 
 .row {
   display: flex; align-items: center; gap: 12px; padding: 0 14px; min-height: 56px;
-  animation: fadeUp 0.3s both; transition: transform 0.12s, border-color 0.14s, box-shadow 0.16s; cursor: pointer;
+  animation: fadeUp 0.3s both; transition: border-color 0.14s, box-shadow 0.16s, background 0.14s; cursor: pointer;
 }
-.row:hover { transform: translateY(-1px); border-color: var(--border-strong); box-shadow: var(--sh-panel); }
+.row:hover { border-color: var(--border-strong); box-shadow: var(--sh-panel); }
 .row.done { opacity: 0.6; }
 .row.over .flag { background: var(--danger) !important; }
 .cb {
@@ -276,6 +287,7 @@ function act(fn: () => void) {
 .chip.dep { background: var(--warn); color: #fff; opacity: 0.9; }
 .chip.blocked { background: var(--danger-soft); color: var(--danger); font-weight: 600; }
 .chip.tag { color: #fff; }
+.chip.tag.more { background: var(--chip); color: var(--text-2); cursor: help; }
 .right { display: flex; align-items: center; gap: 10px; }
 .due { font-size: 12px; padding: 3px 9px; border-radius: 10px; background: var(--chip); color: var(--text-2); white-space: nowrap; }
 .due.over { background: var(--danger-soft); color: var(--danger); font-weight: 700; }
@@ -303,7 +315,7 @@ function act(fn: () => void) {
 .list-enter-active, .list-leave-active { transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
 .list-enter-from { opacity: 0; transform: translateY(10px); }
 .list-leave-to { opacity: 0; transform: translateX(20px); }
-.list-move { transition: transform 0.28s; }
+.list-move { transition: none; }
 .pop-enter-active { animation: popIn 0.14s; }
 .pop-leave-active { animation: popIn 0.12s reverse; }
 </style>

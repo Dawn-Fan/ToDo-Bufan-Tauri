@@ -9,7 +9,7 @@ const loading = ref(true);
 
 const KIND_META: Record<ReminderKind, { label: string; color: string }> = {
   AwaitingMe: { label: "等我验收", color: "var(--warn)" },
-  Chase: { label: "该催了", color: "#8b5cf6" },
+  Chase: { label: "该催了", color: "var(--violet)" },
   Overdue: { label: "已逾期", color: "var(--danger)" },
   Today: { label: "今天", color: "var(--brand)" },
   Upcoming: { label: "未来 7 天", color: "var(--success)" },
@@ -89,7 +89,7 @@ const fmtDue = (ts: number) => {
 .dcard span { font-size: 12px; color: var(--text-3); }
 .dcard.od b { color: var(--danger); }
 .dcard.aw b { color: var(--warn); }
-.dcard.bl b { color: #8b5cf6; }
+.dcard.bl b { color: var(--violet); }
 .dcard.tt b { color: var(--brand); }
 .glass-row { background: var(--panel); border: 1px solid var(--border); border-radius: var(--r-row); box-shadow: var(--sh-card); }
 .grp { }

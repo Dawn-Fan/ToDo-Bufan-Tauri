@@ -17,6 +17,8 @@
   --warn: #9a5b00;
   --warn-soft: rgba(154, 91, 0, 0.11);
   --info: #2b6cb0;
+  --violet: #6d4fd0;
+  --violet-soft: rgba(109, 79, 208, 0.10);
   --hi: #c8402a;
   --mid: #c97814; /* 仅作色条 / 图标，文字请用 --warn */
   --lo: #2b6cb0;
@@ -86,6 +88,8 @@ html.dark {
   --warn: #e5a94c;
   --warn-soft: rgba(229, 169, 76, 0.16);
   --info: #6aa8f5;
+  --violet: #a48cf5;
+  --violet-soft: rgba(164, 140, 245, 0.16);
   --hi: #f0715c;
   --mid: #e5a94c;
   --lo: #6aa8f5;

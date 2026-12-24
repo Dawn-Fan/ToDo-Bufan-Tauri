@@ -39,7 +39,7 @@ interface State {
   sortBy: SortKey;
   groupBy: GroupKey;
   showCompleted: boolean;
-  // 全局缩放（%），来自 settings.default_zoom 派生
+  // 甘特默认缩放档位（0 日 / 1 周 / 2 月），来自 settings.default_zoom
   zoom: number;
 }
 
@@ -57,7 +57,7 @@ export const store = reactive<State>({
   sortBy: "smart",
   groupBy: "none",
   showCompleted: true,
-  zoom: 100,
+  zoom: 1,
 });
 
 // 导航（视图/清单/选中）——同时挂在 store 上，兼容 store.openTodo(...) 之类调用。
@@ -124,8 +124,8 @@ export const actions = {
     const dv = store.data?.settings?.default_view;
     if (typeof dv === "number") store.activeView = viewFromIndex(dv);
     const z = store.data?.settings?.default_zoom;
-    // default_zoom 索引 → 百分比（0:90 1:100 2:110 3:125 4:150）
-    if (typeof z === "number") store.zoom = [90, 100, 110, 125, 150][z] ?? 100;
+    // 甘特缩放档位：0 日 / 1 周 / 2 月（与 core Settings::clamp 的 0–2 一致）
+    if (typeof z === "number") store.zoom = Math.min(2, Math.max(0, z));
   },
   refresh: (p: Promise<AppData>) => apply(p),
 
@@ -210,6 +210,7 @@ export const actions = {
   moveList: (id: number, delta: number) => apply(api.moveList(id, delta)),
 };
 
+// 与 core::VIEW_COUNT = 6 对齐：default_view 只覆盖前 6 个视图（设置页不参与持久化）。
 const VIEW_INDEX: ViewKey[] = [
   "tasks",
   "calendar",
@@ -217,7 +218,6 @@ const VIEW_INDEX: ViewKey[] = [
   "pipeline",
   "stats",
   "people",
-  "settings",
 ];
 export function viewFromIndex(i: number): ViewKey {
   return VIEW_INDEX[i] ?? "tasks";
