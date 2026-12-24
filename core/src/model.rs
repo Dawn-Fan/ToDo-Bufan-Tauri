@@ -537,8 +537,8 @@ pub struct Settings {
     /// 绝不降级成「隐藏但没有任何入口」，那是找不回来的死局。
     #[serde(default = "default_true", alias = "close_to_taskbar")]
     pub close_to_taskbar: bool,
-    /// 每天第一次打开时弹一条「今天该看的」摘要（逾期 / 等我验收 / 阻塞）。
-    /// 默认开。关掉后不再自动弹，铃铛提醒中心照常可手动打开。
+    /// 是否在「提醒」页展示每日摘要（逾期 / 等我验收 / 被阻塞），默认开。
+    /// 通知插件已集成但当前无调用点，不会自动推送系统通知；摘要只在提醒页查看。
     #[serde(default = "default_true")]
     pub daily_digest: bool,
     /// 流畅模式：开启后关闭 `.aura-bg` 光晕与 `backdrop-filter` 背景模糊，降低合成开销；

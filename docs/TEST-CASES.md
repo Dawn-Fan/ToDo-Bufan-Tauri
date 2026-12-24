@@ -1,0 +1,140 @@
+# 测试用例 / QA 清单 · TEST-CASES（Tauri 版）
+
+> 对齐 [CONTRIBUTING.md](CONTRIBUTING.md)「验证链」与 [REQUIREMENTS.md](REQUIREMENTS.md) 的功能范围。
+> 本清单分三层：**自动化门禁**、**手动功能用例**、**已知坑与回归点**。交互类改动必须做真实 DOM / 计算样式探针或人工点击核对，不能只看单测绿灯（[IMPLEMENTATION-NOTES.md](IMPLEMENTATION-NOTES.md) §2.1）。
+
+## 0. 怎么跑
+
+```bash
+# 1. 核心单测（CI 硬门禁，ubuntu-latest）
+cargo test --manifest-path core/Cargo.toml
+
+# 2. 前端构建（CI 硬门禁）
+npm ci && npm run build
+
+# 3. 类型检查（advisory，第三方泛型噪音不阻塞）
+npm run type-check
+
+# 4. 浏览器预览 + 运行时无头自检
+npm run dev
+# 打开 http://localhost:5173/#autotest，读取 #autotest-result 或 window.__AT
+```
+
+`src-tauri` 外壳由 CI 在 `windows-latest` 上通过 `release.yml` 真机构建兜底；本地需 Windows + WebView2 + MSVC toolchain 才能跑 `npm run tauri dev` / `npm run tauri build`。
+
+## 1. 自动化测试覆盖
+
+### 1.1 `todo-core` 单元测试（共 341 项）
+
+| 模块 | 单测数 | 覆盖重点 |
+|---|---:|---|
+| `core/src/model.rs` | 116 | v1→v11 数据升级、normalize、原子写、每日备份、导出 / 恢复、残缺隔离、`location.json` |
+| `core/src/gantt.rs` | 84 | 日 / 周 / 月刻度、刻度对齐、表头分组、今日线、条形几何、进度与逾期 |
+| `core/src/logic.rs` | 55 | 智能筛选、排序、语义分组、提醒分档、每日摘要、团队负载 |
+| `core/src/nl_time.rs` | 22 | 中文时间表达解析与边界 |
+| `core/src/deps.rs` | 18 | 依赖判环、破环与阻塞态 |
+| `core/src/files.rs` | 18 | 附件导入 / 删除 / 打开 / 资源管理器定位、目录浏览与占用统计 |
+| `core/src/people.rs` | 16 | 自定义字段、脱敏、敏感列过滤与 CSV 导出（BOM） |
+| `core/src/hand.rs` | 12 | 交接状态机、事件日志与 30 条裁剪 |
+
+### 1.2 `#autotest` 运行时命令流自检（22 组 / 49 项断言）
+
+在真实 Vue + `store` + mock 环境下驱动命令链，结果写入 `#autotest-result` 与 `window.__AT = { pass, total }`。
+
+| # | 分组 | 断言 |
+|---|---|---|
+| 1 | 数据加载 | `get_data` |
+| 2 | 新建任务 | `add_todo` |
+| 3 | 字段更新 | `update_todo_fields` |
+| 4 | 子任务 | `add_subtask`、`toggle_subtask`、`remove_subtask` |
+| 5 | 依赖 | `add_dep`、`remove_dep` |
+| 6 | 主题设置 | `set_settings_dark` |
+| 7 | 清单 CRUD | `add_list`、`rename_list`、`delete_list` |
+| 8 | 软删 / 恢复 | `delete_todo_soft`、`restore_todo` |
+| 9 | 需求与阶段留痕 | `create_requirement`、`move_requirement_stage`、`stage_log_recorded` |
+| 10 | 开发任务 | `add_dev_task`、`toggle_todo_done` |
+| 11 | 需求软删 | `delete_requirement_soft` |
+| 12 | 附件增 / 删 | `add_attachment`、`add_attachment_dir`、`remove_attachment` |
+| 13 | 交接流转 | `transfer_owner`、`transfer_hand_log`、`hand_report`、`hand_reject` |
+| 14 | 甘特排程 | `gantt_data_shape`、`gantt_bars_have_geometry` |
+| 15 | 目录附件 | `dir_attachment_created`、`list_attachment_children` |
+| 16 | 数据信息 | `data_info` |
+| 17 | 自然语言时间 | `add_todo_nl_parsed`、`add_todo_nl_no_time` |
+| 18 | 提醒与摘要 | `reminders_shape`、`digest_shape` |
+| 19 | 阶段 CRUD | `add_stage`、`rename_stage`、`move_stage`、`remove_stage` |
+| 20 | 人员与 CSV | `add_person`、`set_person_field`、`rename_person`、`remove_person`、`export_people_csv` |
+| 21 | 标签管理 | `rename_tag`、`rename_tag_propagates`、`remove_tag` |
+| 22 | 清单排序 | `move_list` |
+
+## 2. 手动功能用例（发版前逐条勾）
+
+### 2.1 任务与智能视图
+
+- [ ] 顶部自然语言输入「明天15点交周报」写入正确截止时间；无时间表达不臆造日期。
+- [ ] 7 个智能视图计数正确；「全部」显示已完成任务；切换「显示已完成」生效。
+- [ ] 搜索、排序（智能 / 优先级 / 截止 / 最新 / 名称）、分组（不分组 / 优先级 / 清单 / 语义）均生效。
+- [ ] 子任务增 / 勾 / 删、前置依赖防环与阻塞态展示正确。
+- [ ] 软删除进入回收站并可恢复；清空回收站有不可撤销提示；回收站按天数 / 条数清理。
+- [ ] 清单新建 / 改名 / 上下移 / 删除；删除清单时其下任务回落收集箱。
+
+### 2.2 日历与甘特
+
+- [ ] 月历按日显示任务条，超出 `calendar_cell_max` 折叠为 `+N`。
+- [ ] 甘特日 / 周 / 月缩放、刻度对齐、表头分组、今日线、周末底纹、逾期与进度正确。
+- [ ] 拖动条形按天改期并回写 `update_todo`；程序化指针事件下拖动不静默失效（§2.3）。
+- [ ] 甘特吸顶列不渗漏、边框接缝与文字清晰（禁用非整数 `zoom`，§1.4）。
+
+### 2.3 流水线与需求
+
+- [ ] 卡片实际渲染且数量等于各阶段需求数（`.col-body` 子节点数探针，§2.1）。
+- [ ] 拖拽跨列与 ◀▶ 改阶段均写入 `stage_log`，需求详情抽屉留痕时间线可见。
+- [ ] 阶段增删改与左右调序；新增 / 删除开发任务与完成勾选。
+
+### 2.4 统计、人员、提醒
+
+- [ ] 统计页完成率、分布与负载图表随数据变化刷新。
+- [ ] 人员卡片统计与团队负载正确；敏感字段默认脱敏；导出 CSV 含 UTF-8 BOM，且敏感列在生成层已被排除（§8.2）。
+- [ ] 提醒页 5 档分类与每日摘要卡片显示；**确认不产生系统通知弹窗**（§8.1）。
+
+### 2.5 设置、附件与备份
+
+- [ ] 深浅主题、流畅模式（关闭 `.aura-bg` 与 `backdrop-filter`）、滚动条样式切换即时生效。
+- [ ] 标签改名同步所有任务、删除同步清理引用；开机自启与「关闭最小化到托盘」与系统实际状态一致。
+- [ ] 真机附件导入复制进 `files/`、系统打开与资源管理器定位正确；目录附件展开一层与占用统计正确。
+- [ ] 设置页「数据与备份」显示正确存储位置与占用；导出备份生成 `todo-bufan-backup-<时间戳>/` 与 `README-restore.txt`；从备份恢复前自动保留现状为 `todos.before-import-*.json`。
+
+### 2.6 原生能力与布局
+
+- [ ] 单实例：二次启动唤起已有窗口；托盘单击显示 / 隐藏、菜单「显示主窗口 / 退出」可用。
+- [ ] 全局快捷键 `CmdOrCtrl+Alt+T` 唤起窗口；`Ctrl+K` 命令面板可用。
+- [ ] 切换视图无底部空白、无横向抖动，滚动条只出现在 `.main`（§1.5）。
+- [ ] 右下角环境徽标区分「Tauri 原生」与「预览 · mock」。
+
+### 2.7 安装与升级
+
+- [ ] NSIS 安装包 `Todo-BuFan_<版本>_x64-setup.exe` 可正常安装、启动、覆盖升级；未签名时 SmartScreen 路径可继续运行。
+- [ ] 已有 v11 数据（含旧 GPUI 版数据）打开后清单、阶段、任务、附件均不丢失。
+
+## 3. 已知坑与回归点（改相关代码务必回看）
+
+| 触发改动 | 回归点 | 参照 |
+|---|---|---|
+| 看板 / 拖拽列表 | `vue-draggable-plus@0.5.6` 用默认插槽 `v-for`，无 `#item` 作用域插槽 | §2.1 |
+| 甘特条形拖动 | `setPointerCapture` 在程序化事件下抛 `NotFoundError`，需 `try/catch` | §2.3 |
+| 附件 / 交接命令 | Rust 借用冲突：先跳出 `iter_mut` 再改计数器 | §3.2、§4.2 |
+| 数据结构 | `AttachmentKind` 只有 `File / Dir`，禁止前端臆造别名 | §3.3、§8.4 |
+| 交接状态 | 由事件日志推导，禁止另存 state 字段 | §4.1 |
+| 文案 / 配置 | PowerShell 5.1 `Set-Content -Encoding utf8` 加 BOM、`Get-Content -Raw` 读坏中文 | §5.1、§5.6 |
+| 新命令 | 四处同步 + `autotest.ts`；`Option` 用 `is_none()` 而非直接取反 | §8.4 |
+| 通知 / 发布说明 | 通知插件已接线但未调用；不宣称自动推送、不宣称 `.msi` | §8.1、§5.2 |
+
+## 4. 记录模板
+
+```text
+日期：
+版本 / 提交：
+环境：Windows x64 真机 / 浏览器预览(mock) / CI
+core 单测：___ / 341    #autotest：___ / 49    npm run build：PASS / FAIL
+手动用例未通过项：
+备注：
+```

@@ -167,7 +167,7 @@ mock 的 `gantt_data` 只给「按天刻度 + 起止算条」的近似（预览�
 ### 8.1 通知能力已接线但未自动推送（漂移）
 `src/system.ts` 提供 `notify()` / `requestNotifyPermission()`，但当前没有任何调用点；
 `settings.daily_digest` 与 `digest` 命令只驱动「提醒」页的摘要卡片，**不产生系统通知**。
-文档与发布说明不得写成「每日摘要通知」或「自动推送」，待后续接上定时 / 启动推送后再更新。
+文档与发布说明不得写成「每日摘要通知」或「自动推送」，设置页文案亦已同步改为「每日摘要」；待后续接上定时 / 启动推送后再更新。
 
 ### 8.2 人员 CSV 的敏感列过滤在生成层（决策）
 `core/src/people.rs::exportable()` 过滤 `FieldKind::Secret`，`to_csv()` 只写导出列并自带 UTF-8 BOM；

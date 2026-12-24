@@ -134,7 +134,7 @@ function commitTagEdit() {
         </div>
       </div>
       <div class="row">
-        <div class="info"><div class="t">每日摘要通知</div><div class="d">每天推送今日待办与逾期提醒</div></div>
+        <div class="info"><div class="t">每日摘要</div><div class="d">在「提醒」页展示逾期 / 等我验收 / 被阻塞摘要；当前不自动推送系统通知</div></div>
         <button class="toggle" :class="{ on: s.daily_digest }" @click="set('daily_digest', !s.daily_digest)"><span /></button>
       </div>
       <div class="row">

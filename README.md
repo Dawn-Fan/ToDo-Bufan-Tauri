@@ -54,7 +54,7 @@
 | 统计 | 完成率、分布图表与负载总览（ECharts） |
 | 人员 | 成员卡片：进行中 / 已完成 / 逾期 / 负责需求与进行中任务；自定义字段、脱敏显示、按负责人筛选、导出 CSV（含 UTF-8 BOM） |
 | 提醒 | 按等我验收 / 该催了 / 已逾期 / 今天 / 未来 7 天分档汇总，并展示每日摘要（逾期 / 等我验收 / 被阻塞） |
-| 设置 | 外观、视图与提醒、显示密度、标签管理、数据与备份 |
+| 设置 | 外观、视图与提醒、显示密度、数据与系统、标签管理、数据与备份 |
 
 ### 任务、需求与协作台账
 
@@ -99,7 +99,7 @@ src/                      Vue 3 + TypeScript 前端
   store.ts / types.ts     前端状态与数据类型
   autotest.ts             运行时无头自检（49 项断言，#autotest）
   style.css               AURA 设计 token 与组件样式
-docs/                     实现笔记、发布记与贡献指南
+docs/                     需求规格、实现/界面/测试/发布/迁移/交接文档与发布记
 ```
 
 ## 开发与验证
@@ -121,8 +121,14 @@ npm run build                       # 前端构建（CI 硬门禁）
 
 | 文档 | 内容 |
 |---|---|
-| [docs/RELEASE-NOTES.md](docs/RELEASE-NOTES.md) | 版本发布记（v0.3.0 – v0.7.4） |
+| [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) | 需求规格：与实现解耦的功能与非功能要求 |
 | [docs/IMPLEMENTATION-NOTES.md](docs/IMPLEMENTATION-NOTES.md) | 移植实现笔记：关键决策、踩坑与漂移防线 |
+| [docs/UI-STRUCTURE.md](docs/UI-STRUCTURE.md) | 页面框架地图与常见改动落点 |
+| [docs/TEST-CASES.md](docs/TEST-CASES.md) | 自动化覆盖、手动用例与已知回归点 |
+| [docs/RELEASE-PROCESS.md](docs/RELEASE-PROCESS.md) | 版本号、发布流程与编码 / 打包规范 |
+| [docs/MIGRATION.md](docs/MIGRATION.md) | 换机使用、版本切换与数据目录迁移指南 |
+| [docs/HANDOFF.md](docs/HANDOFF.md) | 接手指引：速览、硬约束与防坑索引 |
+| [docs/RELEASE-NOTES.md](docs/RELEASE-NOTES.md) | 版本发布记（v0.3.0 – v0.7.4） |
 | [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) | 提交规范、变更铁律与验收流程 |
 
 ## 许可证
