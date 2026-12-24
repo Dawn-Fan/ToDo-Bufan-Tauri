@@ -266,11 +266,11 @@ pub fn add_subtask(state: State<AppState>, todo_id: u64, title: String) -> AppDa
     let mut data = state.data.lock().unwrap();
     let title = title.trim().to_string();
     if !title.is_empty() {
+        let id = data.next_subtask_id.max(1);
         if let Some(t) = data.todos.iter_mut().find(|t| t.id == todo_id) {
-            let id = data.next_subtask_id.max(1);
             t.subtasks.push(Subtask::new(id, title));
-            data.next_subtask_id = id + 1;
         }
+        data.next_subtask_id = id + 1;
     }
     commit(&mut data);
     data.clone()

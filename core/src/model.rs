@@ -2685,6 +2685,7 @@ mod tests {
         assert_eq!(decide_data_dir(None, None, def), def.to_path_buf());
     }
 
+    #[cfg(windows)]
     #[test]
     fn new_dir_rejects_dangerous_targets() {
         let cur = Path::new("C:/Users/me/AppData/Roaming/todo-bufan");
@@ -2744,6 +2745,7 @@ mod tests {
         ));
     }
 
+    #[cfg(windows)]
     #[test]
     fn location_round_trip_and_rejects_junk() {
         let dir = Path::new("D:/MyData/todo-bufan");
