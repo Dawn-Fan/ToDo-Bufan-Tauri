@@ -2,7 +2,7 @@
 
 > 本文是与实现解耦的功能规格，描述「产品应当做什么」，用于理解范围、验收功能与后续重构。
 > 对应实现见 [README.md](../README.md)、[IMPLEMENTATION-NOTES.md](IMPLEMENTATION-NOTES.md) 与 [TEST-CASES.md](TEST-CASES.md)。
-> 本文按当前版本 **v0.7.4** 的实际能力编写；旧 GPUI 版的 `PLAN-*.md` 设计记录不作为本规格依据。
+> 本文按当前版本 **v0.7.5** 的实际能力编写；旧 GPUI 版的 `PLAN-*.md` 设计记录不作为本规格依据。
 
 ## 0. 文档约定
 

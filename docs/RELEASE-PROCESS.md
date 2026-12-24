@@ -7,12 +7,12 @@
 
 | 位置 | 形式 | 当前值 |
 |---|---|---|
-| `package.json` `version` | `X.Y.Z`（无 `v`） | `0.7.4` |
-| `src-tauri/tauri.conf.json` `version` | `X.Y.Z`（无 `v`） | `0.7.4` |
-| `src-tauri/Cargo.toml` `[package].version` | `X.Y.Z`（无 `v`） | `0.7.4` |
-| git tag | `vX.Y.Z`（有 `v`） | `v0.7.4` |
-| Release 标题 | `Todo不烦 (Tauri) vX.Y.Z` | `Todo不烦 (Tauri) v0.7.4` |
-| 安装包附件 | `Todo-BuFan_<版本>_x64-setup.exe` | `Todo-BuFan_0.7.4_x64-setup.exe` |
+| `package.json` `version` | `X.Y.Z`（无 `v`） | `0.7.5` |
+| `src-tauri/tauri.conf.json` `version` | `X.Y.Z`（无 `v`） | `0.7.5` |
+| `src-tauri/Cargo.toml` `[package].version` | `X.Y.Z`（无 `v`） | `0.7.5` |
+| git tag | `vX.Y.Z`（有 `v`） | `v0.7.5` |
+| Release 标题 | `Todo不烦 (Tauri) vX.Y.Z` | `Todo不烦 (Tauri) v0.7.5` |
+| 安装包附件 | `Todo-BuFan_<版本>_x64-setup.exe` | `Todo-BuFan_0.7.5_x64-setup.exe` |
 
 遵循 Semantic Versioning。改版本号时三处 + `npm install --package-lock-only --offline` 同步锁文件；`tauri.conf.json` 的 `productName` 固定为纯 ASCII `Todo-BuFan`，窗口标题保留「Todo不烦」（§5.6）。
 
@@ -31,8 +31,8 @@
 3. 提交并推送到 `main`，确认 CI 通过（`core-tests` + `frontend`）。
 4. 打 tag 并推送：
    ```bash
-   git tag -a v0.7.4 -m "Todo不烦 (Tauri) v0.7.4"
-   git push origin v0.7.4
+   git tag -a v0.7.5 -m "Todo不烦 (Tauri) v0.7.5"
+   git push origin v0.7.5
    ```
 5. `v*` tag 触发 `Release` 工作流：`windows-latest` 上 `npm ci` → `npx @tauri-apps/cli icon src-tauri/app-icon.png` → `tauri-apps/tauri-action@v0` 执行 `npm run tauri build -- --target x86_64-pc-windows-msvc`，创建正式 Release 并上传 NSIS 安装包。
 6. 工作流已声明 `permissions: contents: write`；缺失会导致 `Resource not accessible by integration`（应用其实已构建，只差上传权限，§5.3）。

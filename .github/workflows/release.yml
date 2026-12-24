@@ -51,11 +51,34 @@ jobs:
           tagName: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
           releaseName: ${{ startsWith(github.ref, 'refs/tags/v') && format('Todo不烦 (Tauri) {0}', github.ref_name) || '' }}
           releaseBody: |
-            Todo不烦 Tauri 版。Windows x64 NSIS 安装包见附件 `Todo-BuFan_<版本>_x64-setup.exe`（未提供 .msi；安装包未做代码签名）。
+            ## Todo不烦 v0.7.5（Tauri + Vue 3 重构版）
 
-            本地离线、无账号、沿用 v11 数据格式（与 GPUI 原版共用 `%APPDATA%\todo-bufan\todos.json`）。
-            主要功能：任务与智能视图、自然语言时间、子任务与前置依赖、附件、委派交接台账、日历、甘特图、流水线需求看板、统计、人员花名册与 CSV 导出、提醒与每日摘要、全局标签管理、设置与备份、深浅主题、系统托盘与全局快捷键。
-            详见 [README](https://github.com/Dawn-Fan/ToDo-Bufan-Tauri#readme) 与 [发布记](https://github.com/Dawn-Fan/ToDo-Bufan-Tauri/blob/main/docs/RELEASE-NOTES.md)。
+            Windows x64 NSIS 安装包见附件 `Todo-BuFan_*_x64-setup.exe`（未提供 `.msi`；安装包未做代码签名，首次运行若出现 Windows SmartScreen 提示，请选择「更多信息」→「仍要运行」）。
+
+            ### v0.7.5 更新
+
+            **新增**
+            - 日历：点击日期在下方展开当天完整议程（勾选完成 / 打开详情），跨月点击自动跳月；「今天」实时刷新。
+            - 提醒与通知：数据变化自动刷新；新增「推送今日摘要」按钮；开启「每日摘要」后每天首次启动汇总一次并推送系统通知（需授权，无后台常驻定时器）。
+            - 设置项接通：「标签每行数」在任务行折叠为「+N」；新增「甘特默认缩放」日 / 周 / 月三档；任务排序新增「名称」。
+            - 命令面板：补全 8 个视图 / 7 个筛选 / 6 个默认视图命令，支持按分数直搜已有任务并一键打开，无匹配时仍可新建任务 / 需求 / 清单。
+            - 人员：支持新增 / 删除自定义字段（删除前提示受影响条数）、`Enum` 列下拉、`Secret` 列默认脱敏只读。
+
+            **变更**
+            - 视觉切换为「B · 专业工具感」：低饱和中性底 + 单一品牌蓝 `#125FD6` + 高信息密度，移除背景模糊与装饰渐变；按 WCAG 2.1 校准亮 / 暗对比度（`python scripts/check_design_tokens.py` 30 项全过）。
+
+            **修复**
+            - **人员字段保存丢失**：按核心 `Person` 契约读写内置字段与 `extra` 自定义字段，修复此前写入不存在的 `fields` / `note` 导致真机保存丢失。
+            - **设置范围被静默钳回**：全部设置项上下限对齐核心 `Settings::clamp()`。
+            - 暗色下白字对比度不足的状态徽章改为软底语义色；清理残留模糊 / 位移样式与死代码。
+
+            ### 当前功能
+            - **数据与隐私**：纯本地离线、无账号、无遥测；沿用 v11 数据格式（`%APPDATA%\todo-bufan\todos.json`），与 GPUI 原版 [ToDo-BuFan](https://github.com/Dawn-Fan/ToDo-BuFan) 共用数据目录，无需迁移。人员敏感字段默认脱敏，导出 CSV 时永久排除敏感列。
+            - **功能覆盖**：任务与智能视图、中文自然语言时间、子任务、前置依赖与阻塞态、附件、委派交接台账、日历（日议程）、甘特图（拖动改期）、流水线需求看板（阶段管理）、统计、人员花名册与 CSV 导出、提醒与每日摘要、全局标签管理、清单排序、语义分组、团队负载、设置与备份、深浅主题、系统托盘、单实例、开机自启与全局快捷键（`CmdOrCtrl+Alt+T`）。
+
+            ### 说明
+            - 系统通知仅在「每日摘要」开启后每天首次启动时汇总推送一次，或点击提醒页「推送今日摘要」触发，需授权；应用未运行时不会提醒。
+            - 详见 [README](https://github.com/Dawn-Fan/ToDo-Bufan-Tauri#readme) 与 [发布记](https://github.com/Dawn-Fan/ToDo-Bufan-Tauri/blob/main/docs/RELEASE-NOTES.md)。
           releaseDraft: false
           prerelease: false
           args: --target x86_64-pc-windows-msvc

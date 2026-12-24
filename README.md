@@ -14,13 +14,13 @@
 - **渲染卡顿**：GPUI 0.3.9 的滚动容器在滚轮偏移变化时重建当前视图，甘特图数据上百条时滚动明显卡顿，只能靠滚动虚拟化补救；窗口脏了就整窗重合成，大面积半透明与阴影进一步抬高每帧开销，需提供「流畅模式」开关缓解。无 GPU 直通的虚拟机环境还可能落到软件渲染或黑屏。
 - **界面表现受限**：GPUI 缺少 `backdrop-filter`、原生 `box-shadow` 与系统托盘 API，AURA 视觉只能靠半透明叠渐变近似毛玻璃，滚动条样式需维护 vendored fork，设计与实际渲染存在落差。
 
-因此本仓库以 **Rust + Tauri 2 + Vue 3 + TypeScript + Vite** 重构界面层：用 WebView2 / CSS 实现真毛玻璃、圆角、阴影与流畅动画，把 UI 无关的业务逻辑抽成独立的 `core/`（todo-core）供后端复用，并保留原有数据路径与 v11 结构。
+因此本仓库以 **Rust + Tauri 2 + Vue 3 + TypeScript + Vite** 重构界面层：用 WebView2 / CSS 实现圆角、阴影、半透明层次与流畅动画，把 UI 无关的业务逻辑抽成独立的 `core/`（todo-core）供后端复用，并保留原有数据路径与 v11 结构。
 
 ## 下载与安装
 
-当前最新版本：**v0.7.4**（详见 [Releases](https://github.com/Dawn-Fan/ToDo-Bufan-Tauri/releases/latest) 与 [发布记](docs/RELEASE-NOTES.md)）。
+当前最新版本：**v0.7.5**（详见 [Releases](https://github.com/Dawn-Fan/ToDo-Bufan-Tauri/releases/latest) 与 [发布记](docs/RELEASE-NOTES.md)）。
 
-1. 下载 Release 附件中的 `Todo-BuFan_v0.7.4_x64-setup.exe`（Windows x64 NSIS 安装程序）；
+1. 下载 Release 附件中的 `Todo-BuFan_0.7.5_x64-setup.exe`（Windows x64 NSIS 安装程序）；
 2. 双击安装并启动。
 
 > 当前仅发布 **NSIS `.exe` 安装包**，不提供 `.msi`。安装包未做代码签名，首次运行若出现 Windows SmartScreen 提示「已保护你的电脑」，请选择「更多信息」→「仍要运行」。
@@ -131,7 +131,7 @@ python scripts/check_design_tokens.py # 设计 token 对比度静态校验（30 
 | [docs/RELEASE-PROCESS.md](docs/RELEASE-PROCESS.md) | 版本号、发布流程与编码 / 打包规范 |
 | [docs/MIGRATION.md](docs/MIGRATION.md) | 换机使用、版本切换与数据目录迁移指南 |
 | [docs/HANDOFF.md](docs/HANDOFF.md) | 接手指引：速览、硬约束与防坑索引 |
-| [docs/RELEASE-NOTES.md](docs/RELEASE-NOTES.md) | 版本发布记（v0.3.0 – v0.7.4） |
+| [docs/RELEASE-NOTES.md](docs/RELEASE-NOTES.md) | 版本发布记（v0.3.0 – v0.7.5） |
 | [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) | 提交规范、变更铁律与验收流程 |
 
 ## 许可证

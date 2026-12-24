@@ -4,7 +4,7 @@
 
 ## 1. 三十秒了解这是什么
 
-- **是什么**：Todo不烦（工程名 `todo-bufan-tauri`），纯本地、离线、无账号、无遥测的 Windows 桌面待办与需求交付管理应用，当前版本 **v0.7.4**，GPL-3.0。
+- **是什么**：Todo不烦（工程名 `todo-bufan-tauri`），纯本地、离线、无账号、无遥测的 Windows 桌面待办与需求交付管理应用，当前版本 **v0.7.5**，GPL-3.0。
 - **技术栈**：Rust `todo-core`（UI 无关核心库）+ Tauri 2（Rust 后端与原生能力）+ Vue 3 / TypeScript / Vite（界面）+ Naive UI / ECharts / vue-draggable-plus。
 - **为什么重写**：GPUI 原版 [ToDo-BuFan](https://github.com/Dawn-Fan/ToDo-BuFan) 因滚动整树重建导致甘特卡顿、整窗重合成需「流畅模式」缓解、缺少 `backdrop-filter` / 原生阴影 / 托盘 API 导致界面表现受限；新界面层改用 WebView2 + CSS，核心逻辑抽成 `core/` 复用，保留 v11 数据格式与路径。
 - **当前规模**：8 个视图、56 条 `#[tauri::command]`、341 项核心单测、53 项运行时断言、仅 NSIS 安装包。
@@ -67,7 +67,7 @@ npm run build
 | [docs/TEST-CASES.md](TEST-CASES.md) | 自动化覆盖、手动用例与回归点 |
 | [docs/RELEASE-PROCESS.md](RELEASE-PROCESS.md) | 版本号、发布流程与编码 / 打包坑 |
 | [docs/MIGRATION.md](MIGRATION.md) | 换机、切换版本、数据目录搬家与开发环境迁移 |
-| [docs/RELEASE-NOTES.md](RELEASE-NOTES.md) | 版本发布记（v0.3.0 – v0.7.4） |
+| [docs/RELEASE-NOTES.md](RELEASE-NOTES.md) | 版本发布记（v0.3.0 – v0.7.5） |
 | [docs/CONTRIBUTING.md](CONTRIBUTING.md) | 提交规范、变更铁律与验证链 |
 | [docs/HANDOFF.md](HANDOFF.md) | 本文：接手速览与防坑索引 |
 
