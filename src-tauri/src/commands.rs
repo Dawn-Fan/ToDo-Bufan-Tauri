@@ -358,6 +358,100 @@ pub fn digest(state: State<AppState>) -> serde_json::Value {
     json!({ "overdue": d.overdue, "awaiting": d.awaiting, "blocked": d.blocked })
 }
 
+// ── 流水线阶段管理（复用 core::model 的 stage CRUD）──
+#[tauri::command(rename_all = "snake_case")]
+pub fn add_stage(state: State<AppState>, name: String, color: u32) -> AppData {
+    let mut data = state.data.lock().unwrap();
+    let _ = data.add_stage(&name, color);
+    commit(&mut data);
+    data.clone()
+}
+#[tauri::command(rename_all = "snake_case")]
+pub fn rename_stage(state: State<AppState>, id: u64, new_name: String) -> AppData {
+    let mut data = state.data.lock().unwrap();
+    let _ = data.rename_stage(id, &new_name);
+    commit(&mut data);
+    data.clone()
+}
+#[tauri::command(rename_all = "snake_case")]
+pub fn move_stage(state: State<AppState>, id: u64, delta: i64) -> AppData {
+    let mut data = state.data.lock().unwrap();
+    data.move_stage_order(id, delta);
+    commit(&mut data);
+    data.clone()
+}
+#[tauri::command(rename_all = "snake_case")]
+pub fn remove_stage(state: State<AppState>, id: u64) -> AppData {
+    let mut data = state.data.lock().unwrap();
+    data.remove_stage(id);
+    commit(&mut data);
+    data.clone()
+}
+
+// ── 人员花名册（复用 core::model 的 person CRUD + core::people 字段/CSV）──
+#[tauri::command(rename_all = "snake_case")]
+pub fn add_person(state: State<AppState>, name: String) -> AppData {
+    let mut data = state.data.lock().unwrap();
+    data.add_person(&name);
+    commit(&mut data);
+    data.clone()
+}
+#[tauri::command(rename_all = "snake_case")]
+pub fn rename_person(state: State<AppState>, id: u64, new_name: String) -> AppData {
+    let mut data = state.data.lock().unwrap();
+    data.rename_person(id, &new_name, now_ts());
+    commit(&mut data);
+    data.clone()
+}
+#[tauri::command(rename_all = "snake_case")]
+pub fn remove_person(state: State<AppState>, id: u64) -> AppData {
+    let mut data = state.data.lock().unwrap();
+    data.remove_person(id);
+    commit(&mut data);
+    data.clone()
+}
+#[tauri::command(rename_all = "snake_case")]
+pub fn set_person_field(state: State<AppState>, id: u64, key: String, value: String) -> AppData {
+    let mut data = state.data.lock().unwrap();
+    if let Some(p) = data.person_by_id_mut(id) {
+        p.set(&key, &value);
+    }
+    commit(&mut data);
+    data.clone()
+}
+#[tauri::command(rename_all = "snake_case")]
+pub fn add_person_field(state: State<AppState>, label: String, kind: String) -> AppData {
+    let mut data = state.data.lock().unwrap();
+    let fk = match kind.as_str() {
+        "Number" => todo_core::people::FieldKind::Number,
+        "Date" => todo_core::people::FieldKind::Date,
+        "Enum" => todo_core::people::FieldKind::Enum,
+        "Secret" => todo_core::people::FieldKind::Secret,
+        _ => todo_core::people::FieldKind::Text,
+    };
+    let _ = data.add_person_field(&label, fk);
+    commit(&mut data);
+    data.clone()
+}
+#[tauri::command(rename_all = "snake_case")]
+pub fn remove_person_field(state: State<AppState>, key: String) -> AppData {
+    let mut data = state.data.lock().unwrap();
+    let _ = data.remove_person_field(&key);
+    commit(&mut data);
+    data.clone()
+}
+/// 导出花名册 CSV（复用 core::people::to_csv，open_counts 用当前任务口径）。
+#[tauri::command(rename_all = "snake_case")]
+pub fn export_people_csv(state: State<AppState>) -> String {
+    let data = state.data.lock().unwrap();
+    todo_core::people::to_csv(&data.persons, &data.person_fields, |name| {
+        data.todos
+            .iter()
+            .filter(|t| !t.deleted_at && !t.completed && t.owner == name)
+            .count()
+    })
+}
+
 #[tauri::command(rename_all = "snake_case")]
 pub fn remove_dep(state: State<AppState>, id: u64, dep_id: u64) -> AppData {
     let mut data = state.data.lock().unwrap();

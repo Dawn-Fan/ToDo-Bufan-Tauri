@@ -188,6 +188,21 @@ export const actions = {
   fetchReminders: (perGroup = 5, graceDays?: number) =>
     api.reminders(perGroup, graceDays ?? store.data?.settings?.chase_grace_days ?? 0),
   fetchDigest: () => api.digest(),
+
+  // 阶段管理
+  addStage: (name: string, color: number) => apply(api.addStage(name, color)),
+  renameStage: (id: number, name: string) => apply(api.renameStage(id, name)),
+  moveStage: (id: number, delta: number) => apply(api.moveStage(id, delta)),
+  removeStage: (id: number) => apply(api.removeStage(id)),
+
+  // 人员花名册
+  addPerson: (name: string) => apply(api.addPerson(name)),
+  renamePerson: (id: number, name: string) => apply(api.renamePerson(id, name)),
+  removePerson: (id: number) => apply(api.removePerson(id)),
+  setPersonField: (id: number, key: string, value: string) => apply(api.setPersonField(id, key, value)),
+  addPersonField: (label: string, kind: string) => apply(api.addPersonField(label, kind)),
+  removePersonField: (key: string) => apply(api.removePersonField(key)),
+  exportPeopleCsv: () => api.exportPeopleCsv(),
 };
 
 const VIEW_INDEX: ViewKey[] = [

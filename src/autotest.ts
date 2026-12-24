@@ -169,6 +169,39 @@ export async function run(): Promise<void> {
   const dg = await actions.fetchDigest();
   A("digest_shape", !!dg && typeof dg.overdue === "number" && typeof dg.awaiting === "number" && typeof dg.blocked === "number");
 
+  // 19 阶段 CRUD
+  const before = store.data!.stages.length;
+  await actions.addStage("灰度中", 0x0ea5e9);
+  await tick();
+  const gs = store.data!.stages.find((x) => x.name === "灰度中");
+  A("add_stage", !!gs && store.data!.stages.length === before + 1);
+  await actions.renameStage(gs!.id, "灰度发布");
+  await tick();
+  A("rename_stage", store.data!.stages.find((x) => x.id === gs!.id)?.name === "灰度发布");
+  await actions.moveStage(gs!.id, -1);
+  await tick();
+  A("move_stage", !!store.data!.stages.find((x) => x.id === gs!.id));
+  await actions.removeStage(gs!.id);
+  await tick();
+  A("remove_stage", !store.data!.stages.find((x) => x.id === gs!.id) && store.data!.stages.length === before);
+
+  // 20 人员花名册
+  await actions.addPerson("测试员T");
+  await tick();
+  const pt = (store.data!.persons as any[])?.find((x) => x.name === "测试员T");
+  A("add_person", !!pt);
+  await actions.setPersonField(pt.id, "note", "自动化账号");
+  await tick();
+  A("set_person_field", (store.data!.persons as any[]).find((x) => x.id === pt.id).note === "自动化账号");
+  await actions.renamePerson(pt.id, "测试员T2");
+  await tick();
+  A("rename_person", !!((store.data!.persons as any[])?.find((x) => x.id === pt.id && x.name === "测试员T2")));
+  await actions.removePerson(pt.id);
+  await tick();
+  A("remove_person", !((store.data!.persons as any[])?.find((x) => x.id === pt.id)));
+  const csv = await actions.exportPeopleCsv();
+  A("export_people_csv", typeof csv === "string" && csv.indexOf("姓名") > -1 && csv.charCodeAt(0) === 0xfeff);
+
   const pass = results.filter((r) => r.startsWith("PASS")).length;
   const el = document.getElementById("autotest-result") || (() => {
     const d = document.createElement("div");

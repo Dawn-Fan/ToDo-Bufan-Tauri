@@ -46,6 +46,16 @@ function seed(): AppData {
       { id: 10, title: "归档历史需求", completed: false, list_id: 1, priority: "None", owner: "", deleted_at: t - 1 * DAY, created_at: t - 20 * DAY, subtasks: [], deps: [], tags: [] },
     ],
     owners: ["张伟", "李娜", "陈静", "王强"],
+    persons: [
+      { id: 1, name: "张伟", phone: "138****1001", note: "后端负责人", fields: {} },
+      { id: 2, name: "李娜", phone: "139****2002", note: "前端/设计", fields: {} },
+      { id: 3, name: "陈静", phone: "", note: "运营", fields: {} },
+      { id: 4, name: "王强", phone: "", note: "测试", fields: {} },
+    ],
+    person_fields: [
+      { key: "phone", label: "电话", kind: "Secret" },
+      { key: "note", label: "备注", kind: "Text" },
+    ],
     settings: {
       dark: false, default_view: 0, scrollbar_mode: 0, default_zoom: 3,
       reminder_per_group: 8, chase_grace_days: 1, bar_title_chars: 12,
@@ -496,6 +506,101 @@ export function mockInvoke(cmd: string, a: Record<string, unknown>): AppData {
         if ((t.deps || []).some((d: number) => !completed.has(d))) blocked++;
       }
       return { overdue, awaiting, blocked } as never;
+    }
+
+    case "add_stage": {
+      const name = String(a.name ?? "").trim();
+      if (name) {
+        const order = Math.max(0, ...(state.stages as any[]).map((x) => x.order ?? 0)) + 1;
+        (state.stages as any[]).push({ id: s("next_stage_id"), name, color: Number(a.color ?? 0x8a91a2), order });
+        bump("next_stage_id");
+      }
+      return ret();
+    }
+    case "rename_stage": {
+      const st = (state.stages as any[]).find((x) => x.id === Number(a.id));
+      if (st && String(a.new_name ?? "").trim()) st.name = String(a.new_name).trim();
+      return ret();
+    }
+    case "move_stage": {
+      const arr = state.stages as any[];
+      arr.sort((x, y) => (x.order ?? 0) - (y.order ?? 0));
+      const i = arr.findIndex((x) => x.id === Number(a.id));
+      const j = i + Number(a.delta ?? 0);
+      if (i >= 0 && j >= 0 && j < arr.length) {
+        const [m] = arr.splice(i, 1);
+        arr.splice(j, 0, m);
+        arr.forEach((x, k) => (x.order = k));
+      }
+      return ret();
+    }
+    case "remove_stage": {
+      const id = Number(a.id);
+      state.stages = (state.stages as any[]).filter((x) => x.id !== id) as never;
+      for (const r of state.requirements as any[]) if (r.stage_id === id) r.stage_id = null;
+      return ret();
+    }
+
+    case "add_person": {
+      const name = String(a.name ?? "").trim();
+      if (name) {
+        (state.persons as any[]).push({ id: s("next_person_id"), name, phone: "", note: "", fields: {} });
+        if (!(state.owners as string[]).includes(name)) (state.owners as string[]).push(name);
+        bump("next_person_id");
+      }
+      return ret();
+    }
+    case "rename_person": {
+      const p = (state.persons as any[]).find((x) => x.id === Number(a.id));
+      const nn = String(a.new_name ?? "").trim();
+      if (p && nn) {
+        const old = p.name;
+        p.name = nn;
+        for (const t of state.todos as any[]) if (t.owner === old) t.owner = nn;
+        for (const r of state.requirements as any[]) if (r.owner === old) r.owner = nn;
+        const ow = state.owners as string[];
+        const k = ow.indexOf(old); if (k >= 0) ow[k] = nn;
+      }
+      return ret();
+    }
+    case "remove_person": {
+      state.persons = (state.persons as any[]).filter((x) => x.id !== Number(a.id)) as never;
+      return ret();
+    }
+    case "set_person_field": {
+      const p = (state.persons as any[]).find((x) => x.id === Number(a.id));
+      if (p) {
+        const key = String(a.key), val = String(a.value ?? "");
+        if (key === "name") { /* 名称走 rename_person */ }
+        else if (key === "phone" || key === "note") p[key] = val;
+        else { (p.fields ||= {})[key] = val; }
+      }
+      return ret();
+    }
+    case "add_person_field": {
+      const label = String(a.label ?? "").trim();
+      if (label && !(state.person_fields as any[]).some((f) => f.label === label)) {
+        const key = `extra_${s("next_person_id")}`;
+        bump("next_person_id");
+        (state.person_fields as any[]).push({ key, label, kind: String(a.kind ?? "Text") });
+      }
+      return ret();
+    }
+    case "remove_person_field": {
+      state.person_fields = (state.person_fields as any[]).filter((f) => f.key !== String(a.key)) as never;
+      return ret();
+    }
+    case "export_people_csv": {
+      const cols = (state.person_fields as any[]) ?? [];
+      const head = ["姓名", ...cols.map((f) => f.label), "进行中"];
+      const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const lines = [head.map(esc).join(",")];
+      for (const p of state.persons as any[]) {
+        const open = (state.todos as any[]).filter((t) => !t.deleted_at && !t.completed && t.owner === p.name).length;
+        const row = [p.name, ...cols.map((f) => (f.key === "phone" || f.key === "note" ? p[f.key] : (p.fields || {})[f.key])), open];
+        lines.push(row.map(esc).join(","));
+      }
+      return ("\uFEFF" + lines.join("\r\n")) as never;
     }
 
     default:

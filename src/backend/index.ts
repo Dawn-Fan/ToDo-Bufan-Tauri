@@ -119,4 +119,21 @@ export const api = {
       grace_days: graceDays,
     }),
   digest: () => callRaw<import("../types").Digest>("digest", {}),
+
+  // 阶段管理
+  addStage: (name: string, color: number) => call("add_stage", { name, color }),
+  renameStage: (id: number, name: string) => call("rename_stage", { id, new_name: name }),
+  moveStage: (id: number, delta: number) => call("move_stage", { id, delta }),
+  removeStage: (id: number) => call("remove_stage", { id }),
+
+  // 人员花名册
+  addPerson: (name: string) => call("add_person", { name }),
+  renamePerson: (id: number, name: string) => call("rename_person", { id, new_name: name }),
+  removePerson: (id: number) => call("remove_person", { id }),
+  setPersonField: (id: number, key: string, value: string) =>
+    call("set_person_field", { id, key, value }),
+  addPersonField: (label: string, kind: string) =>
+    call("add_person_field", { label, kind }),
+  removePersonField: (key: string) => call("remove_person_field", { key }),
+  exportPeopleCsv: () => callResult<string>("export_people_csv", {}),
 };

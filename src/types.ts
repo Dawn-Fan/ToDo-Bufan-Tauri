@@ -114,7 +114,25 @@ export interface AppData {
   stages: StageDef[];
   requirements: Requirement[];
   owners: string[];
+  persons?: Person[];
+  person_fields?: PersonField[];
   settings?: Settings;
+  [k: string]: unknown;
+}
+
+export type FieldKind = "Text" | "Number" | "Date" | "Enum" | "Secret";
+export interface PersonField {
+  key: string;
+  label: string;
+  kind: FieldKind;
+  options?: string[];
+}
+export interface Person {
+  id: number;
+  name: string;
+  phone?: string;
+  note?: string;
+  fields?: Record<string, string>;
   [k: string]: unknown;
 }
 

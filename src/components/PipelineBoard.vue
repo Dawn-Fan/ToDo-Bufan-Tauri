@@ -1,17 +1,20 @@
 <script setup lang="ts">
 import { ref, watch, computed } from "vue";
 import { VueDraggable } from "vue-draggable-plus";
-// vue-draggable-plus 的泛型 props 类型对 template 用法过严（class/onAdd 误报），
-// 运行时正常（看板卡片已验证渲染）；此处以 any 别名规避类型摩擦。
-const Draggable = VueDraggable as any;
 import type { Requirement } from "../types";
 import { store, actions, sortedStages, activeRequirements, hexOf } from "../store";
 import RequirementCard from "./RequirementCard.vue";
 
+const Draggable = VueDraggable as any;
 interface Column { id: number | null; name: string; color: string; reqs: Requirement[] }
 
 const newTitle = ref("");
 const columns = ref<Column[]>([]);
+const addingStage = ref(false);
+const stageName = ref("");
+const editingStage = ref<number | null>(null);
+const editName = ref("");
+const confirmDel = ref<number | null>(null);
 
 function rebuild() {
   const cols: Column[] = [
@@ -37,6 +40,17 @@ function submitNew() {
   actions.createRequirement(v, store.activeList ?? 1);
   newTitle.value = "";
 }
+function submitStage() {
+  const v = stageName.value.trim();
+  if (v) actions.addStage(v, 0x6b78ff);
+  stageName.value = "";
+  addingStage.value = false;
+}
+function commitRename(id: number) {
+  const v = editName.value.trim();
+  if (v) actions.renameStage(id, v);
+  editingStage.value = null;
+}
 const total = computed(() => activeRequirements.value.length);
 </script>
 
@@ -48,15 +62,36 @@ const total = computed(() => activeRequirements.value.length);
         <input v-model="newTitle" class="add-input" placeholder="新需求，回车创建" @keyup.enter="submitNew" />
         <button class="btn primary sm" @click="submitNew">创建</button>
       </div>
-      <div class="hint">拖动卡片可跨列改阶段 · 点击卡片查看需求详情</div>
+      <button class="btn sm" @click="addingStage = !addingStage">＋ 阶段</button>
+      <input
+        v-if="addingStage"
+        v-model="stageName"
+        class="field smf"
+        style="max-width: 160px"
+        placeholder="阶段名，回车"
+        @keyup.enter="submitStage"
+        @keyup.esc="addingStage = false"
+      />
+      <div class="hint">拖卡片跨列改阶段 · 悬停列标题可管理阶段</div>
     </header>
 
     <div class="board">
-      <div v-for="col in columns" :key="String(col.id)" class="col" :style="{ '--accent': col.color }">
+      <div v-for="(col, ci) in columns" :key="String(col.id)" class="col" :style="{ '--accent': col.color }">
         <div class="col-h">
           <span class="ch-dot" />
-          <span class="ch-nm">{{ col.name }}</span>
+          <template v-if="editingStage === col.id">
+            <input v-model="editName" class="ch-rename" @keyup.enter="commitRename(col.id!)" @blur="commitRename(col.id!)" />
+          </template>
+          <span v-else class="ch-nm">{{ col.name }}</span>
           <span class="cnt">{{ col.reqs.length }}</span>
+          <div v-if="col.id != null" class="ch-acts">
+            <button class="mini" title="左移" @click="actions.moveStage(col.id, -1)">‹</button>
+            <button class="mini" title="右移" @click="actions.moveStage(col.id, 1)">›</button>
+            <button class="mini" title="改名" @click="editingStage = col.id; editName = col.name">✎</button>
+            <button class="mini del" title="删除阶段" @click="confirmDel === col.id ? actions.removeStage(col.id) : (confirmDel = col.id)">
+              {{ confirmDel === col.id ? '确认?' : '✕' }}
+            </button>
+          </div>
         </div>
         <Draggable
           :list="(col.reqs as any)"
@@ -84,21 +119,25 @@ const total = computed(() => activeRequirements.value.length);
 
 <style scoped>
 .board-wrap { display: flex; flex-direction: column; height: 100%; gap: 14px; }
-.hd { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
-.hd-l { display: flex; align-items: center; gap: 10px; }
-.ttl { font-size: 22px; color: var(--text); }
-.cnt-pill { background: var(--chip); color: var(--text-2); font-size: 13px; font-weight: 700; padding: 2px 10px; border-radius: 12px; }
+.hd { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .hint { font-size: 12px; color: var(--text-3); }
-.glass-row { display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 14px; border-radius: var(--r-card); background: var(--glass); backdrop-filter: blur(14px); border: 1px solid var(--border); box-shadow: var(--sh-card); flex: 1; max-width: 460px; margin-left: auto; }
+.glass-row { display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 14px; border-radius: var(--r-card); background: var(--panel); border: 1px solid var(--border); box-shadow: var(--sh-card); flex: 1; max-width: 420px; }
 .plus { font-size: 18px; color: var(--brand); font-weight: 700; }
 .add-input { flex: 1; border: none; background: transparent; outline: none; color: var(--text); font-size: 14px; }
 .add-input::placeholder { color: var(--text-4); }
+.smf { height: 30px; }
 .board { display: flex; gap: 12px; align-items: stretch; overflow-x: auto; flex: 1; min-height: 0; padding-bottom: 10px; }
-.col { flex: 1 1 0; min-width: 210px; max-width: 300px; display: flex; flex-direction: column; background: var(--glass); backdrop-filter: blur(16px) saturate(160%); border: 1px solid var(--border); border-radius: var(--r-card); overflow: hidden; box-shadow: var(--sh-card); }
-.col-h { display: flex; align-items: center; gap: 8px; padding: 11px 12px; font-weight: 700; font-size: 13px; border-bottom: 1px solid var(--sep); }
-.ch-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
-.ch-nm { flex: 1; color: var(--text); }
+.col { flex: 1 1 0; min-width: 210px; max-width: 300px; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--border); border-radius: var(--r-card); overflow: hidden; box-shadow: var(--sh-card); }
+.col-h { display: flex; align-items: center; gap: 6px; padding: 10px 10px; font-weight: 700; font-size: 13px; border-bottom: 1px solid var(--sep); }
+.ch-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); flex: none; }
+.ch-nm { flex: 1; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ch-rename { flex: 1; border: 1px solid var(--brand); background: var(--input); color: var(--text); border-radius: 7px; padding: 2px 6px; font-size: 13px; outline: none; min-width: 0; }
 .cnt { background: var(--accent); color: #fff; border-radius: 10px; padding: 1px 8px; font-size: 12px; font-weight: 700; }
+.ch-acts { display: none; gap: 1px; }
+.col:hover .ch-acts { display: inline-flex; }
+.mini { border: none; background: transparent; color: var(--text-4); cursor: pointer; font-size: 12px; padding: 2px 4px; border-radius: 5px; white-space: nowrap; }
+.mini:hover { color: var(--text); background: var(--hover); }
+.mini.del:hover { color: var(--danger); }
 .col-body { flex: 1; min-height: 70px; padding: 10px; overflow-y: auto; display: flex; flex-direction: column; gap: 9px; }
 .empty-col { color: var(--text-4); font-size: 12px; text-align: center; padding: 14px; margin: 0; border: 1px dashed var(--border-strong); border-radius: 10px; }
 .kan-ghost { opacity: 0.4; filter: grayscale(0.4); }

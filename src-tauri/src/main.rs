@@ -125,6 +125,17 @@ fn main() {
             commands::add_todo_nl,
             commands::reminders,
             commands::digest,
+            commands::add_stage,
+            commands::rename_stage,
+            commands::move_stage,
+            commands::remove_stage,
+            commands::add_person,
+            commands::rename_person,
+            commands::remove_person,
+            commands::set_person_field,
+            commands::add_person_field,
+            commands::remove_person_field,
+            commands::export_people_csv,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Todo不烦 (Tauri)");
