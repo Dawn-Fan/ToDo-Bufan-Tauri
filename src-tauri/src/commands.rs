@@ -631,7 +631,7 @@ pub fn gantt_data(
     let todos: Vec<&Todo> = data
         .todos
         .iter()
-        .filter(|t| !t.deleted_at && (t.due_at.is_some() || t.start_at.is_some()))
+        .filter(|t| t.deleted_at.is_none() && (t.due_at.is_some() || t.start_at.is_some()))
         .collect();
     let titles: Vec<&str> = todos.iter().map(|t| t.title.as_str()).collect();
     let tl = Timeline::new_with_titles(anchor, zoom, avail_w, &titles, data.settings.bar_title_chars);
