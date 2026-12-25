@@ -2,6 +2,7 @@
 import { onBeforeUnmount, onMounted, watch, computed } from "vue";
 import { NConfigProvider, darkTheme } from "naive-ui";
 import { store, actions, filterCounts } from "./store";
+import { Toaster } from "@/components/ui/sonner";
 import { isTauri } from "./backend";
 import NavRail from "./components/NavRail.vue";
 import AppSidebar from "./components/AppSidebar.vue";
@@ -18,6 +19,8 @@ import RequirementDrawer from "./components/RequirementDrawer.vue";
 import CommandPalette from "./components/CommandPalette.vue";
 import { applyAutostart, registerGlobalHotkey, notifyDigest, localDayKey } from "./system";
 
+// PoC 阶段：需求抽屉 / 命令面板 / 开发任务输入仍用 Naive UI，这里先保留 Provider；
+// 全量迁移完成后再连同 Naive 依赖一起移除。
 const naiveTheme = computed(() => (store.data?.settings?.dark ? darkTheme : null));
 const themeOverrides = {
   common: {
@@ -115,50 +118,51 @@ watch(() => store.data?.settings?.scrollbar_mode, applyScrollbarMode);
 
 <template>
   <NConfigProvider :theme="naiveTheme" :theme-overrides="themeOverrides">
-    <div class="aura-bg"><i /><i /><i /></div>
-    <div class="app">
-      <NavRail />
-      <div class="mid">
-        <header class="topbar">
-          <div class="tb-l">
-            <h1 class="tb-title">{{ meta.t }}</h1>
-            <span class="tb-sub">{{ subtitle }}</span>
-          </div>
-          <div class="tb-r">
-            <button class="tbtn" title="命令面板 · Ctrl+K" @click="store.paletteOpen = true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 3a3 3 0 00-3 3v1H6a3 3 0 000 6h12a3 3 0 010 6H7a3 3 0 01-3-3V6" /></svg>
-            </button>
-            <button class="tbtn" :title="store.data?.settings?.dark ? '切到浅色' : '切到深色'" @click="actions.setDark(!store.data?.settings?.dark)">
-              <svg v-if="store.data?.settings?.dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
-              <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" /></svg>
-            </button>
-          </div>
-        </header>
-        <div class="body">
-          <AppSidebar />
-          <main class="main">
-            <p v-if="store.error" class="err">出错：{{ store.error }}</p>
-            <p v-else-if="store.loading" class="loading">正在加载数据…（首次运行会创建默认数据文件）</p>
-            <template v-else-if="store.data">
-              <TaskListView v-if="store.activeView === 'tasks'" />
-              <CalendarView v-else-if="store.activeView === 'calendar'" />
-              <GanttView v-else-if="store.activeView === 'gantt'" />
-              <PipelineBoard v-else-if="store.activeView === 'pipeline'" />
-              <StatsView v-else-if="store.activeView === 'stats'" />
-              <PeopleView v-else-if="store.activeView === 'people'" />
-              <RemindersView v-else-if="store.activeView === 'reminders'" />
-              <SettingsView v-else-if="store.activeView === 'settings'" />
-            </template>
-          </main>
+  <div class="aura-bg"><i /><i /><i /></div>
+  <div class="app">
+    <NavRail />
+    <div class="mid">
+      <header class="topbar">
+        <div class="tb-l">
+          <h1 class="tb-title">{{ meta.t }}</h1>
+          <span class="tb-sub">{{ subtitle }}</span>
         </div>
+        <div class="tb-r">
+          <button class="tbtn" title="命令面板 · Ctrl+K" @click="store.paletteOpen = true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 3a3 3 0 00-3 3v1H6a3 3 0 000 6h12a3 3 0 010 6H7a3 3 0 01-3-3V6" /></svg>
+          </button>
+          <button class="tbtn" :title="store.data?.settings?.dark ? '切到浅色' : '切到深色'" @click="actions.setDark(!store.data?.settings?.dark)">
+            <svg v-if="store.data?.settings?.dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
+            <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" /></svg>
+          </button>
+        </div>
+      </header>
+      <div class="body">
+        <AppSidebar />
+        <main class="main">
+          <p v-if="store.error" class="err">出错：{{ store.error }}</p>
+          <p v-else-if="store.loading" class="loading">正在加载数据…（首次运行会创建默认数据文件）</p>
+          <template v-else-if="store.data">
+            <TaskListView v-if="store.activeView === 'tasks'" />
+            <CalendarView v-else-if="store.activeView === 'calendar'" />
+            <GanttView v-else-if="store.activeView === 'gantt'" />
+            <PipelineBoard v-else-if="store.activeView === 'pipeline'" />
+            <StatsView v-else-if="store.activeView === 'stats'" />
+            <PeopleView v-else-if="store.activeView === 'people'" />
+            <RemindersView v-else-if="store.activeView === 'reminders'" />
+            <SettingsView v-else-if="store.activeView === 'settings'" />
+          </template>
+        </main>
       </div>
-
-      <TodoDetailDrawer />
-      <RequirementDrawer />
-      <CommandPalette />
-      <div class="envbadge" :class="{ tauri: isTauri }">{{ isTauri ? "Tauri 原生" : "预览 · mock" }}</div>
     </div>
+
+    <TodoDetailDrawer />
+    <RequirementDrawer />
+    <CommandPalette />
+    <div class="envbadge" :class="{ tauri: isTauri }">{{ isTauri ? "Tauri 原生" : "预览 · mock" }}</div>
+  </div>
   </NConfigProvider>
+  <Toaster position="bottom-right" :duration="2400" />
 </template>
 
 <style>

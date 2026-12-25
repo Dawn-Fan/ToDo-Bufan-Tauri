@@ -1,35 +1,49 @@
 {
-    "name":  "todo-bufan-tauri",
-    "private":  true,
+    "name": "todo-bufan-tauri",
+    "private": true,
     "version": "0.7.5",
-    "type":  "module",
-    "scripts":  {
-                    "dev":  "vite",
-                    "build":  "vite build",
-                    "type-check":  "vue-tsc --noEmit -p tsconfig.json",
-                    "preview":  "vite preview",
-                    "tauri":  "tauri"
-                },
-    "dependencies":  {
-                         "@tauri-apps/api":  "^2.0.0",
-                         "@tauri-apps/plugin-autostart":  "^2.7.0",
-                         "@tauri-apps/plugin-dialog":  "^2.9.0",
-                         "@tauri-apps/plugin-global-shortcut":  "^2.4.1",
-                         "@tauri-apps/plugin-notification":  "^2.8.1",
-                         "@tauri-apps/plugin-opener":  "^2.7.3",
-                         "echarts":  "^6.1.0",
-                         "naive-ui":  "^2.40.0",
-                         "vue":  "^3.5.0",
-                         "vue-draggable-plus":  "^0.5.0",
-                         "vue-echarts":  "^8.4.0"
-                     },
-    "devDependencies":  {
-                            "@tauri-apps/cli":  "^2.0.0",
-                            "@vitejs/plugin-vue":  "^5.1.0",
-                            "typescript":  "^5.6.0",
-                            "unplugin-auto-import":  "^21.1.0",
-                            "unplugin-vue-components":  "^32.1.0",
-                            "vite":  "^6.0.0",
-                            "vue-tsc":  "^2.1.0"
-                        }
+    "type": "module",
+    "scripts": {
+        "dev": "vite",
+        "build": "vite build",
+        "type-check": "vue-tsc --noEmit -p tsconfig.json",
+        "preview": "vite preview",
+        "tauri": "tauri"
+    },
+    "dependencies": {
+        "@internationalized/date": "^3.12.4",
+        "@lucide/vue": "^1.96.0",
+        "@tauri-apps/api": "^2.0.0",
+        "@tauri-apps/plugin-autostart": "^2.7.0",
+        "@tauri-apps/plugin-dialog": "^2.9.0",
+        "@tauri-apps/plugin-global-shortcut": "^2.4.1",
+        "@tauri-apps/plugin-notification": "^2.8.1",
+        "@tauri-apps/plugin-opener": "^2.7.3",
+        "@vueuse/core": "^15.1.0",
+        "class-variance-authority": "^0.7.1",
+        "clsx": "^2.1.1",
+        "cn": "^0.5.2",
+        "echarts": "^6.1.0",
+        "naive-ui": "^2.40.0",
+        "reka-ui": "^2.13.0",
+        "tailwind-merge": "^3.7.3",
+        "vue": "^3.5.0",
+        "vue-draggable-plus": "^0.5.0",
+        "vue-echarts": "^8.4.0",
+        "vue-sonner": "^2.1.0"
+    },
+    "devDependencies": {
+        "@tailwindcss/vite": "^4.3.5",
+        "@tauri-apps/cli": "^2.0.0",
+        "@types/node": "^26.6.12",
+        "@vitejs/plugin-vue": "^5.1.0",
+        "shadcn-vue": "^2.9.0",
+        "tailwindcss": "^4.3.5",
+        "tw-animate-css": "^1.5.0",
+        "typescript": "^5.6.0",
+        "unplugin-auto-import": "^21.1.0",
+        "unplugin-vue-components": "^32.1.0",
+        "vite": "^6.0.0",
+        "vue-tsc": "^2.1.0"
+    }
 }

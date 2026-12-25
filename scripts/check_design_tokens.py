@@ -45,7 +45,12 @@ DARK_CHECKS = [
     ("--none", "#1d2130", 4.5, "无优先级文字"),
 ]
 # 承载白字的实心色（前景固定 #ffffff）
-SOLID_WHITE_TEXT = [("light", "--brand-solid", 4.5), ("dark", "--brand-solid", 4.5)]
+SOLID_WHITE_TEXT = [
+    ("light", "--brand-solid", 4.5),
+    ("dark", "--brand-solid", 4.5),
+    ("light", "--danger-solid", 4.5),
+    ("dark", "--danger-solid", 4.5),
+]
 
 
 def luminance(hex_color: str) -> float:

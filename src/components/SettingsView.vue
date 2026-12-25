@@ -1,8 +1,18 @@
 <script setup lang="ts">
 import { computed, ref, onMounted } from "vue";
-import { store, actions, type ViewKey } from "../store";
+import { toast } from "vue-sonner";
+import { FolderOpen } from "@lucide/vue";
+import { store, actions } from "../store";
 import { api, isTauri } from "../backend";
 import type { DataInfo } from "../types";
+import { Switch } from "@/components/ui/switch";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 const s = computed(() => store.data?.settings ?? ({} as any));
 const set = (k: string, v: unknown) => actions.setSettings({ [k]: v });
@@ -14,6 +24,12 @@ const views: { t: string; v: number }[] = [
 function step(k: string, delta: number, min: number, max: number) {
   const cur = Number(s.value[k] ?? min);
   set(k, Math.max(min, Math.min(max, cur + delta)));
+}
+
+// ToggleGroup 的值是字符串；空串代表用户再次点击已选项取消选中，这里忽略以保持必选
+function setSeg(key: string, v: unknown) {
+  if (v === "" || v === undefined || v === null) return;
+  set(key, Number(v));
 }
 
 // ── 数据与备份 ──
@@ -61,27 +77,44 @@ async function doExport() {
   try {
     const path = await api.exportBackup(root);
     msg.value = isTauri ? "已导出到：" + path : "浏览器预览仅模拟导出（真机会生成备份文件夹）";
+    toast.success("备份已导出");
   } catch (e) {
     msg.value = "导出失败：" + e;
+    toast.error("导出失败", { description: String(e) });
   } finally {
     busy.value = false;
   }
 }
-async function doImport() {
+
+// 恢复分两步：先在对话框里选文件夹，再点确认才真正导入（防误触）
+const restoreOpen = ref(false);
+const restoreSrc = ref("");
+async function chooseRestoreSrc() {
   const src = await pickDir();
+  if (src) restoreSrc.value = src;
+}
+async function doImport() {
+  const src = restoreSrc.value;
   if (!src) return;
-  if (!window.confirm("确定从该备份恢复？当前数据会先自动保留一份再被替换。")) return;
+  restoreOpen.value = false;
   busy.value = true;
   msg.value = "";
   try {
     await actions.importBackup(src);
     msg.value = isTauri ? "已恢复并重新载入" : "浏览器预览模拟恢复";
     info.value = await api.dataInfo();
+    toast.success("已从备份恢复");
   } catch (e) {
     msg.value = "恢复失败：" + e;
+    toast.error("恢复失败", { description: String(e) });
   } finally {
     busy.value = false;
+    restoreSrc.value = "";
   }
+}
+function onClearTrash() {
+  actions.clearTrash();
+  toast("回收站已清空");
 }
 
 // ── 标签管理 ──
@@ -110,19 +143,25 @@ function commitTagEdit() {
       <div class="card-h">外观</div>
       <div class="row">
         <div class="info"><div class="t">深色主题</div><div class="d">界面切换为靛紫夜色配色</div></div>
-        <button class="toggle" :class="{ on: s.dark }" @click="set('dark', !s.dark)"><span /></button>
+        <Switch :model-value="!!s.dark" aria-label="深色主题" @update:model-value="(v: any) => set('dark', !!v)" />
       </div>
       <div class="row">
         <div class="info"><div class="t">流畅模式</div><div class="d">关闭阴影与过渡动效，降低 GPU 开销，提升滚动流畅度</div></div>
-        <button class="toggle" :class="{ on: s.smooth_mode }" @click="set('smooth_mode', !s.smooth_mode)"><span /></button>
+        <Switch :model-value="!!s.smooth_mode" aria-label="流畅模式" @update:model-value="(v: any) => set('smooth_mode', !!v)" />
       </div>
       <div class="row">
         <div class="info"><div class="t">滚动条样式</div><div class="d">滚动条显示方式：滚动时 / 悬停 / 常驻（默认）</div></div>
-        <div class="seg">
-          <button :class="{ on: s.scrollbar_mode === 0 }" @click="set('scrollbar_mode', 0)">滚动时</button>
-          <button :class="{ on: s.scrollbar_mode === 1 }" @click="set('scrollbar_mode', 1)">悬停</button>
-          <button :class="{ on: s.scrollbar_mode === 2 }" @click="set('scrollbar_mode', 2)">常驻</button>
-        </div>
+        <ToggleGroup
+          type="single"
+          variant="outline"
+          size="sm"
+          :model-value="String(s.scrollbar_mode ?? 2)"
+          @update:model-value="(v: any) => setSeg('scrollbar_mode', v)"
+        >
+          <ToggleGroupItem value="0">滚动时</ToggleGroupItem>
+          <ToggleGroupItem value="1">悬停</ToggleGroupItem>
+          <ToggleGroupItem value="2">常驻</ToggleGroupItem>
+        </ToggleGroup>
       </div>
     </section>
 
@@ -130,21 +169,34 @@ function commitTagEdit() {
       <div class="card-h">视图与提醒</div>
       <div class="row">
         <div class="info"><div class="t">默认视图</div><div class="d">启动时打开的视图</div></div>
-        <div class="seg wrap">
-          <button v-for="v in views" :key="v.v" :class="{ on: s.default_view === v.v }" @click="set('default_view', v.v)">{{ v.t }}</button>
-        </div>
+        <ToggleGroup
+          type="single"
+          variant="outline"
+          size="sm"
+          class="flex-wrap justify-end max-w-[320px]"
+          :model-value="String(s.default_view ?? 0)"
+          @update:model-value="(v: any) => setSeg('default_view', v)"
+        >
+          <ToggleGroupItem v-for="v in views" :key="v.v" :value="String(v.v)">{{ v.t }}</ToggleGroupItem>
+        </ToggleGroup>
       </div>
       <div class="row">
         <div class="info"><div class="t">甘特默认缩放</div><div class="d">打开甘特视图时的初始档位（日 / 周 / 月）</div></div>
-        <div class="seg">
-          <button :class="{ on: s.default_zoom === 0 }" @click="set('default_zoom', 0)">日</button>
-          <button :class="{ on: s.default_zoom === 1 }" @click="set('default_zoom', 1)">周</button>
-          <button :class="{ on: s.default_zoom === 2 }" @click="set('default_zoom', 2)">月</button>
-        </div>
+        <ToggleGroup
+          type="single"
+          variant="outline"
+          size="sm"
+          :model-value="String(s.default_zoom ?? 1)"
+          @update:model-value="(v: any) => setSeg('default_zoom', v)"
+        >
+          <ToggleGroupItem value="0">日</ToggleGroupItem>
+          <ToggleGroupItem value="1">周</ToggleGroupItem>
+          <ToggleGroupItem value="2">月</ToggleGroupItem>
+        </ToggleGroup>
       </div>
       <div class="row">
         <div class="info"><div class="t">每日摘要</div><div class="d">每日首次启动时汇总逾期 / 待验收 / 被阻塞并推送系统通知，同时在「提醒」页展示（桌面端需授权通知）</div></div>
-        <button class="toggle" :class="{ on: s.daily_digest }" @click="set('daily_digest', !s.daily_digest)"><span /></button>
+        <Switch :model-value="!!s.daily_digest" aria-label="每日摘要" @update:model-value="(v: any) => set('daily_digest', !!v)" />
       </div>
       <div class="row">
         <div class="info"><div class="t">每组提醒数</div><div class="d">提醒页 / 通知里同组任务最多展示条数（2–10）</div></div>
@@ -186,7 +238,7 @@ function commitTagEdit() {
       </div>
       <div class="row">
         <div class="info"><div class="t">启用流水线看板</div><div class="d">在导航显示流水线，管理需求阶段</div></div>
-        <button class="toggle" :class="{ on: s.pipeline_enabled }" @click="set('pipeline_enabled', !s.pipeline_enabled)"><span /></button>
+        <Switch :model-value="!!s.pipeline_enabled" aria-label="启用流水线看板" @update:model-value="(v: any) => set('pipeline_enabled', !!v)" />
       </div>
     </section>
 
@@ -194,11 +246,11 @@ function commitTagEdit() {
       <div class="card-h">数据与系统</div>
       <div class="row">
         <div class="info"><div class="t">开机自启</div><div class="d">登录系统后自动运行（仅桌面版生效）</div></div>
-        <button class="toggle" :class="{ on: s.autostart }" @click="set('autostart', !s.autostart)"><span /></button>
+        <Switch :model-value="!!s.autostart" aria-label="开机自启" @update:model-value="(v: any) => set('autostart', !!v)" />
       </div>
       <div class="row">
         <div class="info"><div class="t">关闭最小化到托盘</div><div class="d">点关闭按钮收进系统托盘而非退出</div></div>
-        <button class="toggle" :class="{ on: s.close_to_taskbar }" @click="set('close_to_taskbar', !s.close_to_taskbar)"><span /></button>
+        <Switch :model-value="!!s.close_to_taskbar" aria-label="关闭最小化到托盘" @update:model-value="(v: any) => set('close_to_taskbar', !!v)" />
       </div>
       <div class="row">
         <div class="info"><div class="t">回收站保留</div><div class="d">已删任务自动清理前的保留时长（7–90 天）与条数（50–2000 条）</div></div>
@@ -213,7 +265,21 @@ function commitTagEdit() {
       </div>
       <div class="row danger">
         <div class="info"><div class="t">清空回收站</div><div class="d">永久删除所有已软删的任务与需求，不可撤销</div></div>
-        <button class="btn danger" @click="actions.clearTrash()">清空</button>
+        <AlertDialog>
+          <AlertDialogTrigger as-child>
+            <Button variant="outline" size="sm" class="text-[var(--danger)] hover:bg-[var(--danger-soft)] hover:text-[var(--danger)]">清空</Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>永久清空回收站？</AlertDialogTitle>
+              <AlertDialogDescription>所有已删除的任务与需求会被永久删除，无法恢复。</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>取消</AlertDialogCancel>
+              <AlertDialogAction class="bg-[var(--danger-solid)] hover:bg-[var(--danger-solid)]/90" @click="onClearTrash">永久清空</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     </section>
 
@@ -224,14 +290,14 @@ function commitTagEdit() {
         <div class="info tagrow">
           <span class="tdot" :style="{ background: t.color }" />
           <template v-if="editingTag === t.name">
-            <input class="tagedit" v-model="tagEdit" @keyup.enter="commitTagEdit" @blur="commitTagEdit" />
+            <Input class="h-7 w-32" v-model="tagEdit" @keyup.enter="commitTagEdit" @blur="commitTagEdit" />
           </template>
           <span v-else class="tname">{{ t.name }}</span>
           <span class="tcount">{{ t.count }} 进行中</span>
         </div>
         <div class="tacts">
-          <button class="btn sm" @click="startTagEdit(t.name)">改名</button>
-          <button class="btn sm danger" @click="actions.removeTag(t.name)">删除</button>
+          <Button variant="outline" size="sm" @click="startTagEdit(t.name)">改名</Button>
+          <Button variant="ghost" size="sm" class="text-[var(--danger)] hover:bg-[var(--danger-soft)] hover:text-[var(--danger)]" @click="actions.removeTag(t.name)">删除</Button>
         </div>
       </div>
     </section>
@@ -244,24 +310,40 @@ function commitTagEdit() {
           <div class="d mono">{{ info?.data_dir || '读取中…' }}</div>
           <div class="d" v-if="info">附件：{{ fmtB(info.bytes) }}{{ info.capped ? '（较多，未完全统计）' : '' }} · {{ info.files }} 个文件</div>
         </div>
-        <button class="btn" @click="openDataDir">打开目录</button>
+        <Button variant="outline" size="sm" @click="openDataDir">打开目录</Button>
       </div>
       <div class="row">
         <div class="info"><div class="t">导出备份</div><div class="d">把数据与附件成套复制到所选文件夹（含恢复说明）</div></div>
-        <button class="btn primary" :disabled="busy" @click="doExport">导出…</button>
+        <Button size="sm" :disabled="busy" @click="doExport">导出…</Button>
       </div>
       <div class="row">
         <div class="info"><div class="t">从备份恢复</div><div class="d">选择备份文件夹替换当前数据（恢复前自动保留现状）</div></div>
-        <button class="btn" :disabled="busy" @click="doImport">恢复…</button>
+        <Button variant="outline" size="sm" :disabled="busy" @click="restoreSrc = ''; restoreOpen = true">恢复…</Button>
       </div>
       <p v-if="msg" class="dbmsg">{{ msg }}</p>
     </section>
+
+    <AlertDialog :open="restoreOpen" @update:open="(v: any) => (restoreOpen = !!v)">
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>从备份恢复？</AlertDialogTitle>
+          <AlertDialogDescription>当前数据会先自动保留一份，然后被所选备份替换。请先选择备份文件夹。</AlertDialogDescription>
+        </AlertDialogHeader>
+        <div class="srcrow">
+          <div class="srcpath" :class="{ empty: !restoreSrc }">{{ restoreSrc || '尚未选择备份文件夹' }}</div>
+          <Button variant="outline" size="sm" @click="chooseRestoreSrc"><FolderOpen class="size-3.5" />选择…</Button>
+        </div>
+        <AlertDialogFooter>
+          <AlertDialogCancel @click="restoreSrc = ''">取消</AlertDialogCancel>
+          <AlertDialogAction :disabled="!restoreSrc" class="bg-[var(--danger-solid)] hover:bg-[var(--danger-solid)]/90" @click="doImport">开始恢复</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   </div>
 </template>
 
 <style scoped>
 .sv { max-width: 860px; }
-.pg { font-size: 24px; color: var(--text); margin-bottom: 16px; }
 .card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--r-card); box-shadow: var(--sh-card); padding: 6px 18px; margin-bottom: 16px; }
 .card-h { font-size: 12px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: var(--text-4); padding: 14px 0 6px; }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 13px 0; border-top: 1px solid var(--sep); }
@@ -269,14 +351,6 @@ function commitTagEdit() {
 .info { min-width: 0; }
 .t { font-size: 14px; font-weight: 600; color: var(--text); }
 .d { font-size: 12px; color: var(--text-3); margin-top: 2px; }
-.toggle { width: 46px; height: 27px; border-radius: 14px; border: none; background: var(--border-strong); position: relative; transition: background 0.2s; flex: none; }
-.toggle span { position: absolute; top: 3px; left: 3px; width: 21px; height: 21px; border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.25); transition: transform 0.2s; }
-.toggle.on { background: var(--brand-solid); }
-.toggle.on span { transform: translateX(19px); }
-.seg { display: inline-flex; padding: 3px; gap: 2px; background: var(--chip); border-radius: 11px; border: 1px solid var(--border); }
-.seg.wrap { flex-wrap: wrap; max-width: 320px; justify-content: flex-end; }
-.seg button { border: none; background: transparent; color: var(--text-2); padding: 5px 11px; border-radius: 8px; font-size: 12px; font-weight: 600; }
-.seg button.on { background: var(--panel); color: var(--brand); box-shadow: var(--sh-card); }
 .stepper { display: inline-flex; align-items: center; background: var(--chip); border: 1px solid var(--border); border-radius: 11px; overflow: hidden; flex: none; }
 .stepper button { border: none; background: transparent; color: var(--text-2); width: 30px; height: 30px; font-size: 16px; }
 .stepper button:hover { background: var(--hover); color: var(--brand); }
@@ -289,6 +363,8 @@ function commitTagEdit() {
 .tdot { width: 12px; height: 12px; border-radius: 4px; flex: none; }
 .tname { font-size: 14px; font-weight: 600; color: var(--text); }
 .tcount { font-size: 12px; color: var(--text-3); }
-.tagedit { border: 1px solid var(--brand); background: var(--input); color: var(--text); border-radius: 8px; padding: 3px 8px; font-size: 14px; outline: none; }
 .tacts { display: flex; gap: 8px; }
+.srcrow { display: flex; align-items: center; gap: 8px; }
+.srcpath { flex: 1; min-width: 0; font-size: 12px; padding: 6px 10px; border: 1px solid var(--border); border-radius: var(--r-ctrl); background: var(--input); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.srcpath.empty { color: var(--text-4); }
 </style>

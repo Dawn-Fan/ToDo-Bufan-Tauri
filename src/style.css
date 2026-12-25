@@ -1,6 +1,12 @@
 /* ===================== Todo不烦 · 专业工具感设计系统（B 方向） ===================== */
 /* 原则：低饱和中性底 + 单一品牌蓝强调 + 高信息密度；无光斑 / 无背景模糊 / 无装饰渐变。
    文本与语义色按 WCAG AA 校准（正文 ≥4.5:1，非文本 ≥3:1），见 docs/DESIGN-TOKENS.md。 */
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* 暗色变体绑到 html.dark（Tailwind v4 默认是 prefers-color-scheme），与 App.vue 的主题切换对齐 */
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   /* 品牌：--brand 用于文字 / 边框 / 选中态，--brand-solid 用于承载白字的实心按钮与徽章 */
   --brand: #125fd6;
@@ -11,6 +17,7 @@
 
   /* 语义色：文字色与色条色分离，保证对比度 */
   --danger: #c8402a;
+  --danger-solid: #c8402a; /* 承载白字的危险实心色，白字 4.97:1 */
   --danger-soft: rgba(200, 64, 42, 0.10);
   --success: #147a57;
   --success-soft: rgba(20, 122, 87, 0.12);
@@ -82,6 +89,7 @@ html.dark {
   --brand-soft: rgba(106, 168, 245, 0.16);
 
   --danger: #f0715c;
+  --danger-solid: #c04a35; /* 白字 4.92:1；比 --danger 深，专门给实心按钮 / 徽章用 */
   --danger-soft: rgba(240, 113, 92, 0.16);
   --success: #3cc48e;
   --success-soft: rgba(60, 196, 142, 0.16);
@@ -120,6 +128,39 @@ html.dark {
   --sh-inset: none;
 
   color-scheme: dark;
+}
+
+/* ===================== shadcn-vue / Tailwind v4 主题映射 ===================== */
+/* 唯一真源仍是上面的 --brand / --text / --panel 等 hex token；
+   @theme inline 把 shadcn 语义名直接映射过去，亮暗切换由 :root / html.dark 自动驱动。
+   注意：这里只做映射，不新增颜色值，避免出现第二套配色。 */
+@theme inline {
+  --font-sans: "Microsoft YaHei UI", -apple-system, "Segoe UI", system-ui, sans-serif;
+  --color-background: var(--bg);
+  --color-foreground: var(--text);
+  --color-card: var(--panel);
+  --color-card-foreground: var(--text);
+  --color-popover: var(--panel);
+  --color-popover-foreground: var(--text);
+  --color-primary: var(--brand-solid);
+  --color-primary-foreground: #ffffff;
+  --color-secondary: var(--chip);
+  --color-secondary-foreground: var(--text);
+  --color-muted: var(--chip);
+  --color-muted-foreground: var(--text-3);
+  --color-accent: var(--hover);
+  --color-accent-foreground: var(--text);
+  --color-destructive: var(--danger-solid);
+  --color-destructive-foreground: #ffffff;
+  --color-border: var(--border);
+  --color-input: var(--border);
+  --color-ring: var(--brand);
+
+  /* 圆角对齐现有 3 档：控件 8px / 卡片 10px / 行 6px */
+  --radius-sm: var(--r-row);
+  --radius-md: var(--r-ctrl);
+  --radius-lg: var(--r-card);
+  --radius-xl: var(--r-card);
 }
 
 * { box-sizing: border-box; }
@@ -239,4 +280,140 @@ html.auto-scroll.scrolling ::-webkit-scrollbar-thumb { background: var(--border-
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* ===================== shadcn-vue 组件适配（未分层，优先级高于 Tailwind 工具类） ===================== */
+/* 生成组件默认用 bg-transparent / dark:bg-input/30 让底色透出，但本项目的输入控件一直用 --input 实心底，
+   这里统一收口，避免亮暗两套观感不一致。 */
+[data-slot="input"],
+[data-slot="textarea"],
+[data-slot="select-trigger"],
+.td-tags {
+  background-color: var(--input);
+  color: var(--text);
+}
+[data-slot="textarea"]::placeholder,
+[data-slot="input"]::placeholder,
+.td-tags input::placeholder {
+  color: var(--text-4);
+}
+[data-slot="sheet-content"] {
+  background-color: var(--panel);
+  color: var(--text);
+  border-left: 1px solid var(--border);
+  box-shadow: var(--sh-pop);
+}
+[data-slot="sheet-overlay"],
+[data-slot="alert-dialog-overlay"] {
+  background-color: rgba(15, 20, 35, 0.42);
+}
+[data-slot="alert-dialog-content"] {
+  background-color: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  box-shadow: var(--sh-pop);
+}
+[data-slot="popover-content"],
+[data-slot="select-content"] {
+  background-color: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  box-shadow: var(--sh-pop);
+}
+/* 控件默认 36px 太高，统一收敛到本项目的紧凑行高（30 / 26px） */
+[data-slot="input"]:not(.td-time),
+[data-slot="select-trigger"] {
+  height: 30px;
+  font-size: var(--fs-base);
+}
+.td-tags {
+  min-height: 30px;
+  padding: 2px 6px;
+  gap: 4px;
+}
+.td-tags [data-reka-collection-item] {
+  height: 22px;
+  font-size: var(--fs-sm);
+  background: var(--chip);
+  color: var(--text-2);
+  border-radius: var(--r-chip);
+}
+.td-tags [data-reka-collection-item] span { padding: 0 2px 0 6px; font-size: var(--fs-sm); }
+.td-tags [data-reka-collection-item] button { color: var(--text-3); }
+.td-tags [data-reka-collection-item] button:hover { color: var(--danger); }
+[data-slot="toggle-group"] [data-slot="toggle-group-item"] {
+  height: 28px;
+  padding: 0 10px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text-2);
+  border-color: var(--border);
+  background: transparent;
+  border-radius: 0;
+}
+[data-slot="toggle-group"] [data-slot="toggle-group-item"][data-state="on"] {
+  background: var(--panel);
+  color: var(--brand);
+  border-color: var(--border-strong);
+}
+[data-slot="toggle-group"] [data-slot="toggle-group-item"]:hover {
+  background: var(--hover);
+}
+[data-slot="switch"][data-state="unchecked"] { background-color: var(--border-strong); }
+[data-slot="switch"][data-state="checked"] { background-color: var(--brand-solid); }
+[data-slot="switch"] [data-slot="switch-thumb"] { background-color: #ffffff; }
+[data-slot="checkbox"] {
+  border-color: var(--border-strong);
+  background-color: var(--input);
+}
+[data-slot="checkbox"][data-state="checked"] {
+  background-color: var(--brand-solid);
+  border-color: var(--brand-solid);
+  color: #ffffff;
+}
+/* outline 变体默认用 bg-background + border，这里按项目控件色收口（hover 仍走 Tailwind） */
+[data-slot="button"][data-variant="outline"] {
+  background-color: var(--glass);
+  border-color: var(--border);
+  color: var(--text);
+  box-shadow: none;
+}
+[data-slot="button"][data-variant="outline"]:hover {
+  background-color: var(--hover);
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+[data-slot="button"][data-variant="destructive"] {
+  background-color: var(--danger-solid);
+  color: #ffffff;
+}
+[data-slot="button"][data-variant="destructive"]:hover {
+  background-color: var(--danger-solid);
+  filter: brightness(0.94);
+}
+/* AlertDialogCancel 直接复用 buttonVariants({variant:'outline'})，没有 data-slot/data-variant，
+   用 role/结构兜底：对话框里最后一个按钮是确认（红），其余是取消（描边）。 */
+[data-slot="alert-dialog-content"] button {
+  height: 32px;
+  font-size: var(--fs-base);
+}
+[data-slot="alert-dialog-content"] button:not([class*="bg-[var(--danger-solid)]"]):not([class*="bg-destructive"]) {
+  background-color: var(--glass);
+  border: 1px solid var(--border);
+  color: var(--text);
+  box-shadow: none;
+}
+[data-slot="alert-dialog-content"] button:not([class*="bg-[var(--danger-solid)]"]):not([class*="bg-destructive"]):hover {
+  background-color: var(--hover);
+  border-color: var(--border-strong);
+}
+[data-slot="button"]:focus-visible,
+[data-slot="input"]:focus-visible,
+[data-slot="textarea"]:focus-visible,
+[data-slot="select-trigger"]:focus-visible,
+[data-slot="checkbox"]:focus-visible,
+[data-slot="switch"]:focus-visible,
+[data-slot="toggle-group-item"]:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
 }
