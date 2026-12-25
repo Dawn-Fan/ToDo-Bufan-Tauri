@@ -51,26 +51,25 @@ jobs:
           tagName: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
           releaseName: ${{ startsWith(github.ref, 'refs/tags/v') && format('Todo不烦 (Tauri) {0}', github.ref_name) || '' }}
           releaseBody: |
-            ## Todo不烦 v0.7.5（Tauri + Vue 3 重构版）
+            ## Todo不烦 v0.7.6（Tauri + Vue 3 重构版）
 
             Windows x64 NSIS 安装包见附件 `Todo-BuFan_*_x64-setup.exe`（未提供 `.msi`；安装包未做代码签名，首次运行若出现 Windows SmartScreen 提示，请选择「更多信息」→「仍要运行」）。
 
-            ### v0.7.5 更新
+            ### v0.7.6 更新
 
             **新增**
-            - 日历：点击日期在下方展开当天完整议程（勾选完成 / 打开详情），跨月点击自动跳月；「今天」实时刷新。
-            - 提醒与通知：数据变化自动刷新；新增「推送今日摘要」按钮；开启「每日摘要」后每天首次启动汇总一次并推送系统通知（需授权，无后台常驻定时器）。
-            - 设置项接通：「标签每行数」在任务行折叠为「+N」；新增「甘特默认缩放」日 / 周 / 月三档；任务排序新增「名称」。
-            - 命令面板：补全 8 个视图 / 7 个筛选 / 6 个默认视图命令，支持按分数直搜已有任务并一键打开，无匹配时仍可新建任务 / 需求 / 清单。
-            - 人员：支持新增 / 删除自定义字段（删除前提示受影响条数）、`Enum` 列下拉、`Secret` 列默认脱敏只读。
+            - 控件层全面迁移至 shadcn-vue（Tailwind v4 + reka-ui + lucide + vue-sonner），统一右下角操作反馈 toast、Sheet 抽屉、AlertDialog 危险操作两步确认与紧凑控件尺寸。
+            - 设置页 / 任务详情抽屉 / 需求详情抽屉 / 命令面板 / 开发任务输入全部换用新控件；业务层内联 SVG 与手写输入控件清零，图标统一 `@lucide/vue`；附件选择改为多选。
+            - `check_design_tokens.py` 新增 `--danger-solid` 白字对比度校验，门禁 30 → 32 项。
 
             **变更**
-            - 视觉切换为「B · 专业工具感」：低饱和中性底 + 单一品牌蓝 `#125FD6` + 高信息密度，移除背景模糊与装饰渐变；按 WCAG 2.1 校准亮 / 暗对比度（`python scripts/check_design_tokens.py` 30 项全过）。
+            - 彻底移除 `naive-ui` 依赖、`NConfigProvider` 与 `.n-*` 覆盖；现有 hex token 保持唯一真源，通过 `@theme inline` 映射到 shadcn 语义变量；任务行 / 甘特条 / 月历格 / 导航栏保留手写结构。
+            - 主包体积较 v0.7.5 净减约 233 kB JS（1,389.79 → 1,156.6 kB）。
 
             **修复**
-            - **人员字段保存丢失**：按核心 `Person` 契约读写内置字段与 `extra` 自定义字段，修复此前写入不存在的 `fields` / `note` 导致真机保存丢失。
-            - **设置范围被静默钳回**：全部设置项上下限对齐核心 `Settings::clamp()`。
-            - 暗色下白字对比度不足的状态徽章改为软底语义色；清理残留模糊 / 位移样式与死代码。
+            - 预览种子数据的截止日期时间不再随启动时刻漂移（此前会出现凌晨 00:xx 的截止时间），统一落在本地 18:00；抽屉空值默认时间同步统一为 18:00，与自然语言解析口径一致。
+            - 恢复备份改为「先选目录再确认」两步，未选目录时确认按钮禁用，避免误触。
+
 
             ### 当前功能
             - **数据与隐私**：纯本地离线、无账号、无遥测；沿用 v11 数据格式（`%APPDATA%\todo-bufan\todos.json`），与 GPUI 原版 [ToDo-BuFan](https://github.com/Dawn-Fan/ToDo-BuFan) 共用数据目录，无需迁移。人员敏感字段默认脱敏，导出 CSV 时永久排除敏感列。
