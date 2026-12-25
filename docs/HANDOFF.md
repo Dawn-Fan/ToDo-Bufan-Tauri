@@ -7,7 +7,7 @@
 - **是什么**：Todo不烦（工程名 `todo-bufan-tauri`），纯本地、离线、无账号、无遥测的 Windows 桌面待办与需求交付管理应用，当前版本 **v0.7.7**，GPL-3.0。
 - **技术栈**：Rust `todo-core`（UI 无关核心库）+ Tauri 2（Rust 后端与原生能力）+ Vue 3 / TypeScript / Vite（界面）+ shadcn-vue（Tailwind v4 / reka-ui / lucide / sonner）/ ECharts / vue-draggable-plus。
 - **为什么重写**：GPUI 原版 [ToDo-BuFan](https://github.com/Dawn-Fan/ToDo-BuFan) 因滚动整树重建导致甘特卡顿、整窗重合成需「流畅模式」缓解、缺少 `backdrop-filter` / 原生阴影 / 托盘 API 导致界面表现受限；新界面层改用 WebView2 + CSS，核心逻辑抽成 `core/` 复用，保留 v11 数据格式与路径。
-- **当前规模**：8 个视图、61 条 `#[tauri::command]`、346 项核心单测、62 项运行时断言、仅 NSIS 安装包。
+- **当前规模**：8 个视图、61 条 `#[tauri::command]`、343 项核心单测、62 项运行时断言、仅 NSIS 安装包。
 - **数据**：`%APPDATA%\todo-bufan\todos.json`（`DATA_VERSION = 11`）与同级 `files/`；与原版共用，无需迁移。
 
 ## 2. 先跑起来

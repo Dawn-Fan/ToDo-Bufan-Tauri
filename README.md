@@ -112,7 +112,7 @@ npm install
 npm run dev                         # 浏览器预览（走 mock，无需 Rust/Tauri）
 npm run tauri dev                   # Tauri 桌面开发
 npm run tauri build                 # 构建 Windows 安装包
-cargo test --manifest-path core/Cargo.toml   # 核心 crate 单元测试（346 项）
+cargo test --manifest-path core/Cargo.toml   # 核心 crate 单元测试（343 项）
 npm run type-check                  # 前端类型检查（CI 硬门禁）
 npm run build                       # 前端构建（CI 硬门禁）
 python scripts/check_design_tokens.py # 设计 token 对比度静态校验（32 项）

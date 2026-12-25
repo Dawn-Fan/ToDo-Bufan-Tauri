@@ -24,11 +24,11 @@ npm run dev
 
 ## 1. 自动化测试覆盖
 
-### 1.1 `todo-core` 单元测试（共 346 项）
+### 1.1 `todo-core` 单元测试（共 343 项）
 
 | 模块 | 单测数 | 覆盖重点 |
 |---|---:|---|
-| `core/src/model.rs` | 121 | v1→v11 数据升级、normalize、原子写、每日备份、导出 / 恢复、残缺隔离、`location.json` |
+| `core/src/model.rs` | 120 | v1→v11 数据升级、normalize、原子写、每日备份、导出 / 恢复、残缺隔离、`location.json` |
 | `core/src/gantt.rs` | 84 | 日 / 周 / 月刻度、刻度对齐、表头分组、今日线、条形几何、进度与逾期 |
 | `core/src/logic.rs` | 55 | 智能筛选、排序、语义分组、提醒分档、每日摘要、团队负载 |
 | `core/src/nl_time.rs` | 22 | 中文时间表达解析与边界 |
@@ -151,7 +151,7 @@ npm run dev
 日期：
 版本 / 提交：
 环境：Windows x64 真机 / 浏览器预览(mock) / CI
-core 单测：___ / 346    #autotest：___ / 62    npm run build：PASS / FAIL
+core 单测：___ / 343    #autotest：___ / 62    npm run build：PASS / FAIL
 手动用例未通过项：
 备注：
 ```

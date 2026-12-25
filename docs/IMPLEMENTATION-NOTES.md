@@ -136,7 +136,7 @@ Vite 的 PostCSS `jsonLoader` 与 Tauri 配置解析报 `unexpected token '?'`�
 ### 5.4 类型检查已升级为硬门禁（决策变更）
 v0.7.7 起 `vue-tsc --noEmit` 已 0 错，`.github/workflows/ci.yml` 移除 `continue-on-error: true`；
 门禁为 `type-check` + `vite build` + headless autotest + `cargo test`。
-当前 `#autotest` 共 **62 项运行时断言**，`core` 共 **346 项单元测试**；具体通过数以实际运行结果为准。
+当前 `#autotest` 共 **62 项运行时断言**，`core` 共 **343 项单元测试**；具体通过数以实际运行结果为准。
 
 ### 5.5 本沙箱不能本地构建 Tauri 外壳（经验）
 离线无 `tauri` crate 缓存、且缺 WebView2/Windows SDK；`cargo check` 只能跑 `core`。

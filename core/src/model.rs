@@ -3437,9 +3437,11 @@ mod tests {
         let mut dev = Todo::new(1, "开发任务".into(), INBOX_LIST_ID, None, Priority::None);
         dev.requirement_id = Some(id);
         data.todos.push(dev);
-        assert_eq!(data.remove_requirement(id), 1, "软删只解除任务关联，不删任务");
+        // 命令层 delete_requirement 写 deleted_at；核心 remove_requirement 是硬删，不走回收站。
+        data.req_by_id_mut(id).unwrap().deleted_at = Some(1_700_000_000);
         assert!(data.req_by_id(id).unwrap().is_deleted());
         assert!(data.restore_requirement(id));
+        assert_eq!(data.dev_tasks_of(id).len(), 1, "恢复后开发任务关联仍在");
         assert!(!data.req_by_id(id).unwrap().is_deleted());
         assert!(!data.restore_requirement(id), "非回收站条目重复恢复应返回 false");
     }
