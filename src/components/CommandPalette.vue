@@ -83,20 +83,42 @@ const list = computed<Act[]>(() => {
       },
     }));
 
+  // 需求直搜：与任务同口径，命中标题 / 负责人 / 来源，一键进流水线并打开需求详情
+  const reqHits = (store.data?.requirements ?? [])
+    .filter((r) => !r.deleted_at)
+    .map((r) => {
+      let sc = score(r.title, s);
+      if (sc === Infinity && String(r.owner ?? "").toLowerCase().includes(s)) sc = 20;
+      if (sc === Infinity && String(r.source ?? "").toLowerCase().includes(s)) sc = 25;
+      return { r, sc };
+    })
+    .filter((x) => x.sc !== Infinity)
+    .sort((a, b) => a.sc - b.sc || b.r.id - a.r.id)
+    .slice(0, 4)
+    .map<Act>(({ r }) => ({
+      label: `打开需求：${r.title}`,
+      cat: "需求",
+      hint: (r.owner || "未指派") + (r.stage_id ? ` · ${store.data?.stages.find((st) => st.id === r.stage_id)?.name ?? ""}` : ""),
+      run: () => {
+        actions.setView("pipeline");
+        actions.openReq(r.id);
+      },
+    }));
+
   const create: Act[] = [
     { label: `新建任务：「${kw}」`, cat: "创建", run: () => actions.addTodo(kw, store.activeList ?? 1) },
     { label: `新建需求：「${kw}」`, cat: "创建", run: () => actions.createRequirement(kw, store.activeList ?? 1) },
     { label: `新建清单：「${kw}」`, cat: "创建", run: () => actions.addList(kw, 0x125fd6) },
   ];
-  return [...taskHits, ...create, ...cmdHits];
+  return [...taskHits, ...reqHits, ...create, ...cmdHits];
 });
 watch(list, () => (active.value = 0));
 watch(open, (v) => {
   if (!v) q.value = "";
-  else nextTick(() => (document.querySelector(".cp-q") as HTMLInputElement | null)?.focus());
+  else nextTick(() => (document.querySelector(".cp-dialog .q") as HTMLInputElement | null)?.focus());
 });
 
-const catOrder = ["任务", "创建", "导航", "筛选", "外观"];
+const catOrder = ["任务", "需求", "创建", "导航", "筛选", "外观"];
 const grouped = computed(() => {
   const m = new Map<string, { a: Act; idx: number }[]>();
   list.value.forEach((a, idx) => {
@@ -138,7 +160,7 @@ function onKey(e: KeyboardEvent) {
           <Input
             v-model="q"
             class="q"
-            placeholder="搜索任务、命令、视图、筛选，或直接输入文字新建任务…"
+            placeholder="搜索任务、需求、命令、视图、筛选，或直接输入文字新建…"
             @keydown="onKey"
             @keyup.esc="open = false"
           />

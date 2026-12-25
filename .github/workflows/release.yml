@@ -51,24 +51,22 @@ jobs:
           tagName: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
           releaseName: ${{ startsWith(github.ref, 'refs/tags/v') && format('Todo不烦 (Tauri) {0}', github.ref_name) || '' }}
           releaseBody: |
-            ## Todo不烦 v0.7.6（Tauri + Vue 3 重构版）
+            ## Todo不烦 v0.7.7（Tauri + Vue 3 重构版）
 
             Windows x64 NSIS 安装包见附件 `Todo-BuFan_*_x64-setup.exe`（未提供 `.msi`；安装包未做代码签名，首次运行若出现 Windows SmartScreen 提示，请选择「更多信息」→「仍要运行」）。
 
-            ### v0.7.6 更新
+            ### v0.7.7 更新
 
-            **新增**
-            - 控件层全面迁移至 shadcn-vue（Tailwind v4 + reka-ui + lucide + vue-sonner），统一右下角操作反馈 toast、Sheet 抽屉、AlertDialog 危险操作两步确认与紧凑控件尺寸。
-            - 设置页 / 任务详情抽屉 / 需求详情抽屉 / 命令面板 / 开发任务输入全部换用新控件；业务层内联 SVG 与手写输入控件清零，图标统一 `@lucide/vue`；附件选择改为多选。
-            - `check_design_tokens.py` 新增 `--danger-solid` 白字对比度校验，门禁 30 → 32 项。
+            **新增 / 接通**
+            - 回收站自动清理正式接线：启动加载与调整保留天数 / 条数时按核心 `prune_trash` 清理超期、超量条目，回收站新增「清理过期」手动入口。
+            - 已软删需求可在回收站查看并一键恢复；回收站计数同步包含需求。
+            - 人员列显示名可点击改名（内置列与自定义列均可，key 与已有数据不变）；人员改名同步更新需求负责人与任务负责人。
+            - 清单支持归档 / 取消归档，侧栏折叠展示「已归档清单」，收集箱受保护不可归档。
+            - 命令面板支持直接搜索需求并打开详情；每日摘要去重日期 `last_digest` 落盘到数据文件，清缓存 / 换会话也不会一天弹两次。
+            - CI 前端 `vue-tsc` 类型检查升级为硬门禁。
 
             **变更**
-            - 彻底移除 `naive-ui` 依赖、`NConfigProvider` 与 `.n-*` 覆盖；现有 hex token 保持唯一真源，通过 `@theme inline` 映射到 shadcn 语义变量；任务行 / 甘特条 / 月历格 / 导航栏保留手写结构。
-            - 主包体积较 v0.7.5 净减约 233 kB JS（1,389.79 → 1,156.6 kB）。
-
-            **修复**
-            - 预览种子数据的截止日期时间不再随启动时刻漂移（此前会出现凌晨 00:xx 的截止时间），统一落在本地 18:00；抽屉空值默认时间同步统一为 18:00，与自然语言解析口径一致。
-            - 恢复备份改为「先选目录再确认」两步，未选目录时确认按钮禁用，避免误触。
+            - `#autotest` 扩至 62 项运行时断言；v0.7.6 已完成控件层向 shadcn-vue 全量迁移并移除 `naive-ui`。
 
 
             ### 当前功能

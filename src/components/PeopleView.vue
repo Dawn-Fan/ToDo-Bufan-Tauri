@@ -108,6 +108,25 @@ async function createField() {
   addingField.value = false;
   fieldMsg.value = "";
 }
+// 列显示名可改（内置列与自定义列均可，key 不动，已有档案值不受影响）。
+const renamingField = ref<string | null>(null);
+const fieldLabelDraft = ref("");
+function startFieldRename(f: PersonField) {
+  renamingField.value = f.key;
+  fieldLabelDraft.value = f.label;
+}
+function commitFieldRename(f: PersonField) {
+  if (renamingField.value !== f.key) return;
+  const label = fieldLabelDraft.value.trim();
+  renamingField.value = null;
+  if (!label || label === f.label) return;
+  if (fields.value.some((x) => x.key !== f.key && x.label === label)) {
+    fieldMsg.value = `已有同名列「${label}」`;
+    return;
+  }
+  fieldMsg.value = "";
+  actions.renamePersonField(f.key, label);
+}
 function removeField(f: PersonField) {
   if (f.builtin) return;
   const filled = persons.value.filter((p) => valueOf(p, f.key) !== "").length;
@@ -193,7 +212,15 @@ onMounted(async () => {
         </div>
         <div class="pfields">
           <div v-for="f in editFields" :key="f.key" class="pf">
-            <span class="pfl" :title="f.label">{{ f.label }}</span>
+            <Input
+              v-if="renamingField === f.key"
+              v-model="fieldLabelDraft"
+              class="pfl-edit"
+              @keyup.enter="(e: any) => e.target.blur()"
+              @keyup.esc="renamingField = null"
+              @blur="commitFieldRename(f)"
+            />
+            <button v-else class="pfl" title="点击改名" @click="startFieldRename(f)">{{ f.label }}</button>
             <template v-if="f.kind === 'Secret'">
               <Input
                 class="pfi secret"
@@ -275,7 +302,9 @@ onMounted(async () => {
 .stats .od, .stats .od b { color: var(--danger); }
 .pfields { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
 .pf { display: flex; align-items: center; gap: 6px; }
-.pfl { font-size: 11px; color: var(--text-3); width: 52px; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pfl { font-size: 11px; color: var(--text-3); width: 62px; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: none; background: transparent; padding: 2px 0; text-align: left; cursor: pointer; }
+.pfl:hover { color: var(--brand); }
+.pfl-edit { width: 62px; flex: none; height: 24px; font-size: 11px; padding: 2px 4px; border: 1px solid var(--brand); background: var(--input); color: var(--text); border-radius: 6px; outline: none; box-shadow: none; }
 .pfi { flex: 1; height: 28px; border: 1px solid var(--border); background: var(--input); color: var(--text); border-radius: 8px; padding: 3px 8px; font-size: 12px; outline: none; min-width: 0; box-shadow: none; }
 :deep(.pfi:focus) { border-color: var(--brand); }
 :deep(.pfi.secret) { color: var(--text-2); letter-spacing: 0.4px; }

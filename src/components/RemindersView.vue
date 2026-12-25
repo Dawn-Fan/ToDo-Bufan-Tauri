@@ -3,7 +3,7 @@ import { ref, computed, onMounted, watch } from "vue";
 import { Bell } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
 import { store, actions } from "../store";
-import { notifyDigest } from "../system";
+import { notifyDigest, localDayKey } from "../system";
 import type { Reminder, ReminderKind, Digest } from "../types";
 
 const reminders = ref<Reminder[]>([]);
@@ -44,6 +44,7 @@ async function pushDigest() {
     const d = dig.value;
     if (!d) { pushMsg.value = "摘要尚未就绪，请稍后重试"; return; }
     const res = await notifyDigest(d);
+    if (res === "sent") await actions.markDigest(localDayKey());
     pushMsg.value = res === "sent"
       ? "已推送每日摘要通知"
       : "系统通知未授权或当前环境不支持（浏览器预览需允许通知，桌面端请在系统设置中允许）";

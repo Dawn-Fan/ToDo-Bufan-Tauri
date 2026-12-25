@@ -97,6 +97,20 @@ const findTodo = (id: number) => state.todos.find((x) => x.id === id);
 const findReq = (id: number) => state.requirements.find((x) => x.id === id);
 const findPerson = (id: number) => (state.persons as any[]).find((x) => x.id === id);
 const ret = () => clone(state);
+/** 镜像 core::AppData::prune_trash：同时受保留天数与条数约束，返回永久删除数。 */
+function pruneTrash(): number {
+  const st = state.settings as any;
+  const cutoff = now() - Math.max(0, Number(st.trash_keep_days ?? 30)) * DAY;
+  const keepCount = Math.max(0, Number(st.trash_keep_count ?? 500));
+  const trash = (state.todos as any[])
+    .filter((t) => t.deleted_at != null)
+    .sort((a, b) => (b.deleted_at ?? 0) - (a.deleted_at ?? 0) || b.id - a.id);
+  const doomed = new Set<number>(
+    trash.filter((t, i) => i >= keepCount || t.deleted_at < cutoff).map((t) => t.id),
+  );
+  state.todos = (state.todos as any[]).filter((t) => !doomed.has(t.id)) as never;
+  return doomed.size;
+}
 
 // ── 人员字段读写：镜像 core::people::Person::get / set ────────────
 const PERSON_BUILTIN = new Set([
@@ -125,6 +139,7 @@ function csvCell(v: string): string {
 export function mockInvoke(cmd: string, a: Record<string, unknown>): AppData {
   switch (cmd) {
     case "get_data":
+      pruneTrash();
       return ret();
 
     case "add_todo": {
@@ -162,9 +177,22 @@ export function mockInvoke(cmd: string, a: Record<string, unknown>): AppData {
       return ret();
     }
 
+    case "restore_requirement": {
+      const r = findReq(Number(a.id));
+      if (r) r.deleted_at = null;
+      return ret();
+    }
+
     case "clear_trash":
       state.todos = state.todos.filter((t) => !t.deleted_at);
       state.requirements = state.requirements.filter((r) => !r.deleted_at);
+      return ret();
+
+    case "prune_trash":
+      return pruneTrash() as never;
+
+    case "mark_digest":
+      state.last_digest = String(a.day ?? "").trim() || null;
       return ret();
 
     case "update_todo": {
@@ -248,6 +276,7 @@ export function mockInvoke(cmd: string, a: Record<string, unknown>): AppData {
       clamp("trash_keep_count", 50, 2000);
       clamp("backup_keep", 3, 60);
       clamp("tags_per_row", 1, 8);
+      if (a.trash_keep_days !== undefined || a.trash_keep_count !== undefined) pruneTrash();
       return ret();
     }
 
@@ -273,6 +302,15 @@ export function mockInvoke(cmd: string, a: Record<string, unknown>): AppData {
         state.lists = state.lists.filter((l) => l.id !== id);
         state.todos.forEach((t) => { if (t.list_id === id) t.list_id = 1; });
         state.requirements.forEach((r) => { if (r.list_id === id) r.list_id = 1; });
+      }
+      return ret();
+    }
+
+    case "set_list_archived": {
+      const id = Number(a.id);
+      if (id !== 1) {
+        const l = state.lists.find((x) => x.id === id);
+        if (l) (l as any).archived = !!a.archived;
       }
       return ret();
     }
@@ -613,7 +651,7 @@ export function mockInvoke(cmd: string, a: Record<string, unknown>): AppData {
       return ret();
     }
     case "rename_person": {
-      // 对齐 core::model::AppData::rename_person：同步任务负责人并留交接记录，需求负责人不动。
+      // 对齐 core::model::AppData::rename_person：同步任务与需求负责人，并留交接记录。
       const p = findPerson(Number(a.id));
       const nn = String(a.new_name ?? "").trim();
       if (p && nn && nn !== p.name) {
@@ -629,6 +667,9 @@ export function mockInvoke(cmd: string, a: Record<string, unknown>): AppData {
             while (log.length > 30) log.shift();
             t.hand_log = log;
           }
+        }
+        for (const r of state.requirements as any[]) {
+          if (String(r.owner ?? "").trim() === old) r.owner = nn;
         }
       }
       return ret();
@@ -652,6 +693,14 @@ export function mockInvoke(cmd: string, a: Record<string, unknown>): AppData {
           ? String(a.kind) : "Text";
         defs.push({ key, label, kind, options: [], builtin: false });
       }
+      return ret();
+    }
+    case "rename_person_field": {
+      const key = String(a.key);
+      const label = String(a.label ?? "").trim();
+      const defs = state.person_fields as any[];
+      const f = defs.find((x) => x.key === key);
+      if (f && label && !defs.some((x) => x.key !== key && x.label === label)) f.label = label;
       return ret();
     }
     case "remove_person_field": {

@@ -55,14 +55,15 @@ app 根 + Toaster (vue-sonner，右下角全局反馈)
 ### 3.1 图标栏与侧栏
 
 - `NavRail.vue`：`.rail.glass` → `.logo`、`.grp > .nav`（7 个导航按钮，选中态 `.on` 带左侧蓝条）、`.spacer`、底部设置按钮。改图标或新增视图入口改这里的 `ICONS` / `items`，同时在 `store.ts::ViewKey`、`App.vue::VIEW_META` 与路由分支同步。
-- `AppSidebar.vue`：`.side.glass` → 「智能视图」区（`smart` 数组 7 项 + `filterCounts()` 实时计数）与「清单」区（按 `order` 排序，`addbox` 新建、悬停 `.acts` 上移 / 下移 / 改名 / 删除）。改智能筛选口径在 `core/src/logic.rs`。
+- `AppSidebar.vue`：`.side.glass` → 「智能视图」区（`smart` 数组 7 项 + `filterCounts()` 实时计数）、「清单」区（按 `order` 排序，`addbox` 新建、悬停 `.acts` 上移 / 下移 / 改名 / 归档 / 删除）与「已归档清单」折叠区（`archiveOpen` 控制展开，可取消归档或删除）。改智能筛选口径在 `core/src/logic.rs`。
 
 ### 3.2 任务视图（`TaskListView.vue`）
 
-- `.hd`：搜索框（`.s-input`）、排序分段控件（`.seg`，可选 智能 / 优先级 / 截止 / 最新 / 名称）、分组选择（不分组 / 优先级 / 清单 / 按语义）、显示已完成开关、回收站清空按钮。
+- `.hd`：搜索框（`.s-input`）、排序分段控件（`.seg`，可选 智能 / 优先级 / 截止 / 最新 / 名称）、分组选择（不分组 / 优先级 / 清单 / 按语义）、显示已完成开关；回收站模式下显示「清理过期」（`prune_trash`）与「清空回收站」按钮。
 - `.add.glass-row`：自然语言新建行，调用 `actions.addTodoNl` 解析中文时间。
 - `.groups > .group`：按 `groupBy` 渲染分组头 `.g-hd` 与 `TaskListView.vue` 内 `.rows > .row.glass-row` 任务行（`TransitionGroup`）；行内显示完成勾选、优先级条、标题、子任务进度、需求/依赖/阻塞标签、标签与截止信息。语义分组通过 `api.todoGroups()` 取分组映射。
 - 标签折叠：行内最多直接显示 `settings.tags_per_row` 个标签（`shownTags`），其余折成 `.chip.tag.more` 的「+N」，悬浮 `title` 列出剩余标签。
+- 回收站额外渲染「已删除需求」分组（`trashedRequirements()`），每条提供「恢复」按钮（`actions.restoreRequirement`）。
 - 右键上下文菜单：完成 / 优先级 / 移入回收站或恢复 / 打开详情。
 - 拖拽排序与性能注意：筛选列表关掉 `list-move`，行悬停不做 `transform` 位移（§1.4）。
 
@@ -92,7 +93,7 @@ app 根 + Toaster (vue-sonner，右下角全局反馈)
 
 - `.hd`：人数 / 进行中 / 逾期 / 已完成汇总条（`.sum`）、新增成员、**新增自定义字段**（列名 + 类型：文本 / 数字 / 日期 / 下拉 / 敏感）与导出 CSV 按钮。
 - `.grid > .pcard.glass`：成员卡片含头像、完成率环（`.ring`）、姓名编辑、统计数字、字段编辑区、负责需求 / 进行中任务列表。
-- 字段规则与核心 `core::people::Person` 一致：内置列（`name`/`phone`/`id_card`/`entry_date`/`desktop_user`/`desktop_pass`/`desktop_ip`/`host_type`/`asset_no`/`notes`）读写顶层字段，自定义列（`x_` 前缀）读写 `extra`；姓名只走「改名」流程。`Secret` 列默认只读显示脱敏值（身份证保留前 4 后 4、密码定长 6 个圆点），聚焦后输入新值、失焦提交；`Enum` 列用下拉（如主机类型）。自定义列可删除，删除前提示将清空的已填条数。CSV 敏感列过滤与公式注入防护在 `core/src/people.rs` 生成层（§8.2）。
+- 字段规则与核心 `core::people::Person` 一致：内置列（`name`/`phone`/`id_card`/`entry_date`/`desktop_user`/`desktop_pass`/`desktop_ip`/`host_type`/`asset_no`/`notes`）读写顶层字段，自定义列（`x_` 前缀）读写 `extra`；姓名只走「改名」流程，列显示名点击 `.pfl` 进入 `.pfl-edit` 改名（`rename_person_field`，只改 `label` 不动 `key`）。`Secret` 列默认只读显示脱敏值（身份证保留前 4 后 4、密码定长 6 个圆点），聚焦后输入新值、失焦提交；`Enum` 列用下拉（如主机类型）。自定义列可删除，删除前提示将清空的已填条数。CSV 敏感列过滤与公式注入防护在 `core/src/people.rs` 生成层（§8.2）。
 
 ### 3.8 提醒（`RemindersView.vue`）
 
@@ -113,7 +114,7 @@ app 根 + Toaster (vue-sonner，右下角全局反馈)
 |---|---|
 | `TodoDetailDrawer.vue` | 任务详情抽屉 `.dh`：标题、负责人、优先级、起止日期时间、标签、子任务、前置依赖、备注、附件区（导入 / 打开 / 定位 / 展开一层 / 占用统计）、交接区（指派 / 反馈 / 退回）与软删除 |
 | `RequirementDrawer.vue` | 需求详情抽屉 `.form`：阶段流转条 `.flow`、流转留痕 `.logs`、开发进度 `.ring` 与关联开发任务 `.devlist`；由 `store.selectedReqId` 控制 |
-| `CommandPalette.vue` | `Ctrl+K` 命令面板 `.panel.glass-strong`：`.qbox` 搜索框 + `.list` 分组结果，由 `store.paletteOpen` 控制；静态命令覆盖 8 个视图、7 个筛选、外观开关与 6 个默认视图；输入关键词时按分数直搜已有任务（标题前缀 / 子串 / 模糊子序列，其次负责人、标签）可一键打开，同时始终提供「新建任务 / 需求 / 清单」 |
+| `CommandPalette.vue` | `Ctrl+K` 命令面板 `.panel.glass-strong`：`.qbox` 搜索框 + `.list` 分组结果，由 `store.paletteOpen` 控制；静态命令覆盖 8 个视图、7 个筛选、外观开关与 6 个默认视图；输入关键词时按分数直搜已有任务（标题前缀 / 子串 / 模糊子序列，其次负责人、标签）与已有需求（标题 / 负责人 / 来源）可一键打开，同时始终提供「新建任务 / 需求 / 清单」 |
 
 ## 5. 常见改动定位速查
 

@@ -233,6 +233,54 @@ export async function run(): Promise<void> {
   const orderAfter = (store.data!.lists as any[]).map((x) => x.id);
   A("move_list", orderAfter[0] === orderBefore[1] && orderAfter[1] === orderBefore[0]);
 
+  // 23 回收站：软删需求恢复 + 自动清理入口
+  await actions.restoreRequirement(req.id);
+  await tick();
+  A("restore_requirement", reqById(req.id)?.deleted_at == null);
+  await actions.deleteRequirement(req.id);
+  await tick();
+  A("delete_requirement_soft_to_trash", reqById(req.id)?.deleted_at != null);
+  await actions.restoreRequirement(req.id);
+  await tick();
+  A("restore_requirement_again", reqById(req.id)?.deleted_at == null);
+  const pruned = await actions.pruneTrash();
+  A("prune_trash", typeof pruned === "number" && pruned >= 0);
+
+  // 24 每日摘要落盘
+  await actions.markDigest("2026-12-26");
+  await tick();
+  A("mark_digest", store.data!.last_digest === "2026-12-26");
+
+  // 25 人员列改名 + 人员改名联动需求负责人
+  await actions.addPerson("联动员L");
+  await tick();
+  const lp = (store.data!.persons as any[])?.find((x) => x.name === "联动员L");
+  await actions.updateRequirement(req.id, { owner: "联动员L" });
+  await tick();
+  await actions.renamePerson(lp.id, "联动员L2");
+  await tick();
+  A("rename_person_syncs_requirements", (reqById(req.id) as any)?.owner === "联动员L2");
+  await actions.renamePersonField("phone", "手机号码");
+  await tick();
+  A("rename_person_field", (store.data!.person_fields as any[]).find((f) => f.key === "phone")?.label === "手机号码");
+  await actions.renamePersonField("phone", "手机");
+  await tick();
+  await actions.removePerson(lp.id);
+  await tick();
+
+  // 26 清单归档（收集箱受保护）
+  await actions.addList("AT-归档清单", 0x888888);
+  await tick();
+  const al = (store.data!.lists as any[]).find((l) => l.name === "AT-归档清单");
+  await actions.setListArchived(al.id, true);
+  await tick();
+  A("set_list_archived", (store.data!.lists as any[]).find((l) => l.id === al.id)?.archived === true);
+  await actions.setListArchived(1, true);
+  await tick();
+  A("archive_inbox_blocked", !(store.data!.lists as any[]).find((l) => l.id === 1)?.archived);
+  await actions.deleteList(al.id);
+  await tick();
+
   const pass = results.filter((r) => r.startsWith("PASS")).length;
   const el = document.getElementById("autotest-result") || (() => {
     const d = document.createElement("div");

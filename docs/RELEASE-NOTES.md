@@ -2,9 +2,23 @@
 
 本文件记录 [ToDo-Bufan-Tauri](https://github.com/Dawn-Fan/ToDo-Bufan-Tauri) 的正式发布历史，按版本倒序排列，采用「新增 / 变更 / 修复」分类，并标注对应的 [实现笔记](IMPLEMENTATION-NOTES.md) 小节与 [GitHub Releases](https://github.com/Dawn-Fan/ToDo-Bufan-Tauri/releases)。
 
-- **版本口径**：以 GitHub Release tag、`package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 为准，遵循 Semantic Versioning；当前版本 **v0.7.6**。
+- **版本口径**：以 GitHub Release tag、`package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 为准，遵循 Semantic Versioning；当前版本 **v0.7.7**。
 - **发布产物**：Windows x64 NSIS 安装包 `Todo-BuFan_<版本>_x64-setup.exe`（不提供 `.msi`）。安装包未做代码签名。
 - **数据兼容**：与 GPUI 原版 [ToDo-BuFan](https://github.com/Dawn-Fan/ToDo-BuFan) 共用 v11 本地数据（`%APPDATA%\todo-bufan\todos.json`），无需迁移。
+
+## v0.7.7
+
+**新增 / 接通**
+- 回收站自动清理正式接线：启动加载与调整保留天数 / 条数时按核心 `prune_trash` 清理超期、超量条目，回收站新增「清理过期」手动入口（§8.7）。
+- 已软删需求在回收站单列展示并可一键恢复，回收站计数同步包含需求。
+- 人员列显示名可点击改名（内置列与自定义列均可，只改显示名不动 key）；人员改名同步更新需求负责人与任务负责人。
+- 清单支持归档 / 取消归档，侧栏折叠展示「已归档清单」，收集箱不可归档。
+- 命令面板支持直搜需求并打开详情；每日摘要去重日期 `last_digest` 落盘到数据文件，与 `localStorage` 双重去重。
+- CI 前端 `vue-tsc` 类型检查升级为硬门禁。
+
+**变更**
+- `#autotest` 扩至 62 项断言（新增 9 项），`core` 单测 341 → 346 项，`#[tauri::command]` 56 → 61 条。
+- 同步 [HANDOFF.md](HANDOFF.md) §8 待办清单：原「未接线 / 未落盘 / 不联动」项全部关闭，仅剩有意不做与真机复核边界。
 
 ## v0.7.6
 

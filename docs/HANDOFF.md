@@ -4,10 +4,10 @@
 
 ## 1. 三十秒了解这是什么
 
-- **是什么**：Todo不烦（工程名 `todo-bufan-tauri`），纯本地、离线、无账号、无遥测的 Windows 桌面待办与需求交付管理应用，当前版本 **v0.7.6**，GPL-3.0。
+- **是什么**：Todo不烦（工程名 `todo-bufan-tauri`），纯本地、离线、无账号、无遥测的 Windows 桌面待办与需求交付管理应用，当前版本 **v0.7.7**，GPL-3.0。
 - **技术栈**：Rust `todo-core`（UI 无关核心库）+ Tauri 2（Rust 后端与原生能力）+ Vue 3 / TypeScript / Vite（界面）+ shadcn-vue（Tailwind v4 / reka-ui / lucide / sonner）/ ECharts / vue-draggable-plus。
 - **为什么重写**：GPUI 原版 [ToDo-BuFan](https://github.com/Dawn-Fan/ToDo-BuFan) 因滚动整树重建导致甘特卡顿、整窗重合成需「流畅模式」缓解、缺少 `backdrop-filter` / 原生阴影 / 托盘 API 导致界面表现受限；新界面层改用 WebView2 + CSS，核心逻辑抽成 `core/` 复用，保留 v11 数据格式与路径。
-- **当前规模**：8 个视图、56 条 `#[tauri::command]`、341 项核心单测、53 项运行时断言、仅 NSIS 安装包。
+- **当前规模**：8 个视图、61 条 `#[tauri::command]`、346 项核心单测、62 项运行时断言、仅 NSIS 安装包。
 - **数据**：`%APPDATA%\todo-bufan\todos.json`（`DATA_VERSION = 11`）与同级 `files/`；与原版共用，无需迁移。
 
 ## 2. 先跑起来
@@ -20,7 +20,7 @@ cargo test --manifest-path core/Cargo.toml
 npm run build
 ```
 
-预览页加 `#autotest` 运行 53 项命令流断言，结果写入 `#autotest-result` 与 `window.__AT`；右下角徽标区分「Tauri 原生」与「预览 · mock」。浏览器 mock 只模拟命令与元数据，不操作文件系统，甘特为近似数据——**真机行为必须在 Tauri 环境复核**，不能只凭 mock 绿灯交付。
+预览页加 `#autotest` 运行 62 项命令流断言，结果写入 `#autotest-result` 与 `window.__AT`；右下角徽标区分「Tauri 原生」与「预览 · mock」。浏览器 mock 只模拟命令与元数据，不操作文件系统，甘特为近似数据——**真机行为必须在 Tauri 环境复核**，不能只凭 mock 绿灯交付。
 
 ## 3. 五条硬约束
 
@@ -73,11 +73,23 @@ npm run build
 
 ## 8. 已知未完成 / 待办
 
-- **每日摘要通知的边界**：已接线（`App.vue::maybeDailyDigest` 每天首次启动、`RemindersView.vue` 手动推送，均经 `src/system.ts::notifyDigest`）；仅在桌面端授予系统通知权限后发送，无后台常驻定时器，应用未运行不会提醒；跨启动去重用 `localStorage` 按日 key，核心 `AppData.last_digest` 尚无命令写入。浏览器预览的通知受浏览器授权限制，真机行为需在 Tauri 环境复核。
-- **人员改名不联动需求负责人**：核心 `rename_person` 仅同步 `todos[].owner` 并写交接记录，`requirements[].owner` 保持旧名（与核心行为一致，如需联动应改核心并补单测）。
-- **人员列重命名未开放**：核心 `PersonField` 内置列只可改显示名，当前界面只支持新增 / 删除自定义列，尚无列改名入口。
+### 8.1 有意不做 / 产品边界
+
 - **无重复任务 / 周期任务功能**：文档与发布说明不得宣称支持。
-- **仅 NSIS 未签名**：无 `.msi`，无代码签名，SmartScreen 提示需用户手动放行（§5.2）。
 - **无云同步与账号体系**：按产品定位属于有意不做。
-- **`npm run type-check` 为 advisory**：`vue-draggable-plus` 泛型存在噪音，不作为 CI 硬门禁；本地 `vue-tsc --noEmit` 目前 0 错（§5.4）。
-- **核心单测与真实外壳的边界**：`src-tauri` 外壳由 CI `windows-latest` 真机构建兜底，本地离线环境通常只能跑 `core` 单测与浏览器预览（§5.5）。
+- **仅 NSIS 未签名**：无 `.msi`，无代码签名，SmartScreen 提示需用户手动放行（§5.2）。
+
+### 8.2 运行边界（已接线，需真机复核）
+
+- **每日摘要通知的边界**：已接线（`App.vue::maybeDailyDigest` 每天首次启动、`RemindersView.vue` 手动推送，均经 `src/system.ts::notifyDigest`），发送成功后通过 `mark_digest` 把 `YYYY-MM-DD` 落盘到 `AppData.last_digest`，并与 `localStorage` 按日 key 双重去重；无后台常驻定时器，应用未运行不会提醒。浏览器预览的通知受浏览器授权限制，真机行为需在 Tauri 环境复核。
+- **核心单测与真实外壳的边界**：`src-tauri` 外壳由 CI `windows-latest` 真机构建兜底，本地离线环境通常只能跑 `core` 单测与浏览器预览；本机无 Rust/MSVC 时 Rust 侧变更须以 CI 结果为准（§5.5）。
+
+### 8.3 v0.7.7 已补齐（原待办清零）
+
+- **回收站自动清理已接线**：`commands::get_data` 启动加载与 `set_settings` 调整保留天数 / 条数时调用核心 `AppData::prune_trash`；回收站另提供「清理过期」手动触发 `prune_trash` 命令。
+- **需求软删可恢复**：新增 `restore_requirement` 命令，回收站展示已删除需求并支持一键恢复。
+- **人员改名联动需求负责人**：`AppData::rename_person` 同时同步 `todos[].owner` 与 `requirements[].owner`，并补核心单测。
+- **人员列改名已开放**：新增 `rename_person_field` 命令，点击人员卡片中的列名即可改显示名（内置列与自定义列均可，只改 `label` 不动 `key`）。
+- **清单归档已开放**：新增 `set_list_archived` 命令，侧栏折叠展示「已归档清单」，收集箱不可归档。
+- **命令面板可搜需求**：按标题 / 负责人 / 来源匹配，一键切到流水线并打开需求详情。
+- **CI 类型检查已转硬门禁**：`vue-tsc --noEmit` 0 错，`ci.yml` 移除 `continue-on-error: true`。

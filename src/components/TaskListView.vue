@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, reactive, computed, watch, onMounted, onBeforeUnmount } from "vue";
-import { Check, ListChecks, Search, Trash2 } from "@lucide/vue";
+import { Check, ListChecks, RotateCcw, Search, Trash2 } from "@lucide/vue";
+import { toast } from "vue-sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -8,6 +9,7 @@ import {
   actions,
   taskViewGroups,
   taskViewTodos,
+  trashedRequirements,
   relDue,
   tagColor,
   readableOn,
@@ -21,6 +23,18 @@ import { api } from "../backend";
 import type { Todo, Priority } from "../types";
 
 const total = computed(() => taskViewGroups().reduce((n, g) => n + g.items.length, 0));
+const trashedReqs = computed(() => trashedRequirements());
+function pruneExpired() {
+  actions.pruneTrash().then((n) => {
+    toast(n ? `已永久清理 ${n} 条过期回收站条目` : "没有需要自动清理的条目");
+  });
+}
+function fmtDeleted(ts?: number | null) {
+  if (!ts) return "";
+  const d = new Date(ts * 1000);
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
 
 const quick = ref("");
 function submitQuick() {
@@ -133,7 +147,10 @@ function act(fn: () => void) {
         >
           {{ store.showCompleted ? "隐藏已完成" : "显示已完成" }}
         </Button>
-        <Button v-if="store.filter === 'trash' && total" variant="outline" size="sm" class="text-[var(--danger)] hover:bg-[var(--danger-soft)] hover:text-[var(--danger)]" @click="actions.clearTrash()">清空回收站</Button>
+        <template v-if="store.filter === 'trash' && (total || trashedReqs.length)">
+          <Button variant="outline" size="sm" @click="pruneExpired">清理过期</Button>
+          <Button variant="outline" size="sm" class="text-[var(--danger)] hover:bg-[var(--danger-soft)] hover:text-[var(--danger)]" @click="() => { actions.clearTrash(); toast('回收站已清空'); }">清空回收站</Button>
+        </template>
       </div>
     </header>
 
@@ -151,6 +168,29 @@ function act(fn: () => void) {
 
     <!-- 列表 -->
     <div class="groups">
+      <section v-if="store.filter === 'trash' && trashedReqs.length" class="group">
+        <div class="g-hd">
+          <span class="g-dot" style="background: var(--warn)" />
+          已删除需求
+          <span class="g-cnt">{{ trashedReqs.length }}</span>
+        </div>
+        <ul class="rows">
+          <li v-for="r in trashedReqs" :key="r.id" class="row glass-row">
+            <span class="flag" :class="r.priority" />
+            <div class="body">
+              <div class="title">{{ r.title }}</div>
+              <div class="meta">
+                <span class="chip req">需求</span>
+                <span v-if="r.owner" class="chip">{{ r.owner }}</span>
+                <span v-if="r.deleted_at" class="chip">{{ fmtDeleted(r.deleted_at) }} 删除</span>
+              </div>
+            </div>
+            <div class="right">
+              <Button size="sm" @click.stop="actions.restoreRequirement(r.id)"><RotateCcw :size="13" />恢复</Button>
+            </div>
+          </li>
+        </ul>
+      </section>
       <section v-for="(g, gi) in shownGroups" :key="g.key" class="group">
         <div v-if="g.label" class="g-hd">
           <span v-if="g.color" class="g-dot" :style="{ background: g.color }" />
@@ -215,7 +255,7 @@ function act(fn: () => void) {
       </section>
 
       <!-- 空状态 -->
-      <div v-if="!total" class="empty anim-up">
+      <div v-if="!total && !trashedReqs.length" class="empty anim-up">
         <div class="e-art">🗂️</div>
         <div class="e-t">这里空空如也</div>
         <div class="e-s">

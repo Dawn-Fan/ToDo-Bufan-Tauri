@@ -62,10 +62,13 @@ function onAnyScroll() {
 }
 
 // 每日摘要：开启 daily_digest 时，每天首次启动汇总一次并推送系统通知（有需要处理的事项才推送）。
-// 用 localStorage 的按日 key 去重（一天只尝试一次，无论授权是否成功）。
+// 去重双保险：核心 AppData.last_digest 落盘（跨设备 / 清缓存仍有效）+ localStorage 按日 key
+// （未授权时也只尝试一次，避免反复弹权限请求）。
 async function maybeDailyDigest() {
   if (!store.data?.settings?.daily_digest) return;
-  const key = "todo-bufan.digest." + localDayKey();
+  const day = localDayKey();
+  if (store.data.last_digest === day) return;
+  const key = "todo-bufan.digest." + day;
   try {
     if (localStorage.getItem(key) === "1") return;
   } catch {
@@ -73,7 +76,10 @@ async function maybeDailyDigest() {
   }
   try {
     const d = await actions.fetchDigest();
-    if ((d.overdue ?? 0) + (d.awaiting ?? 0) + (d.blocked ?? 0) > 0) await notifyDigest(d);
+    if ((d.overdue ?? 0) + (d.awaiting ?? 0) + (d.blocked ?? 0) > 0) {
+      const result = await notifyDigest(d);
+      if (result === "sent") await actions.markDigest(day);
+    }
   } catch {
     /* 通知失败不影响启动 */
   }

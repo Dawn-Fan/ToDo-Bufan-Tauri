@@ -42,7 +42,13 @@ fn commit(data: &mut AppData) {
 
 #[tauri::command(rename_all = "snake_case")]
 pub fn get_data(state: State<AppState>) -> AppData {
-    state.data.lock().unwrap().clone()
+    let mut data = state.data.lock().unwrap();
+    // 启动加载时按设置自动清理超期 / 超量回收站条目（核心 prune_trash 是唯一口径）。
+    let (days, count) = (data.settings.trash_keep_days, data.settings.trash_keep_count);
+    if data.prune_trash(now_ts(), days, count) > 0 {
+        commit(&mut data);
+    }
+    data.clone()
 }
 
 #[tauri::command(rename_all = "snake_case")]
@@ -265,6 +271,36 @@ pub fn clear_trash(state: State<AppState>) -> AppData {
     data.clone()
 }
 
+/// 按当前保留设置清理超期 / 超量回收站条目，返回永久删除的条数（供手动触发与自检）。
+#[tauri::command(rename_all = "snake_case")]
+pub fn prune_trash(state: State<AppState>) -> usize {
+    let mut data = state.data.lock().unwrap();
+    let (days, count) = (data.settings.trash_keep_days, data.settings.trash_keep_count);
+    let n = data.prune_trash(now_ts(), days, count);
+    if n > 0 {
+        commit(&mut data);
+    }
+    n
+}
+
+/// 从回收站恢复需求（保留 `deleted_at` 的需求在恢复后重新出现在看板）。
+#[tauri::command(rename_all = "snake_case")]
+pub fn restore_requirement(state: State<AppState>, id: u64) -> AppData {
+    let mut data = state.data.lock().unwrap();
+    data.restore_requirement(id);
+    commit(&mut data);
+    data.clone()
+}
+
+/// 落盘每日摘要去重日期（`YYYY-MM-DD`），避免清缓存 / 换会话后一天弹两次。
+#[tauri::command(rename_all = "snake_case")]
+pub fn mark_digest(state: State<AppState>, day: String) -> AppData {
+    let mut data = state.data.lock().unwrap();
+    data.mark_digest(&day);
+    commit(&mut data);
+    data.clone()
+}
+
 #[tauri::command(rename_all = "snake_case")]
 pub fn add_subtask(state: State<AppState>, todo_id: u64, title: String) -> AppData {
     let mut data = state.data.lock().unwrap();
@@ -430,6 +466,13 @@ pub fn add_person_field(state: State<AppState>, label: String, kind: String) -> 
         _ => todo_core::people::FieldKind::Text,
     };
     let _ = data.add_person_field(&label, fk);
+    commit(&mut data);
+    data.clone()
+}
+#[tauri::command(rename_all = "snake_case")]
+pub fn rename_person_field(state: State<AppState>, key: String, label: String) -> AppData {
+    let mut data = state.data.lock().unwrap();
+    let _ = data.rename_person_field(&key, &label);
     commit(&mut data);
     data.clone()
 }
@@ -631,6 +674,11 @@ pub fn set_settings(
     if let Some(v) = tags_per_row {
         s.tags_per_row = v;
     }
+    // 调整回收站保留策略时立即按新口径收敛，不必等下次启动。
+    if trash_keep_days.is_some() || trash_keep_count.is_some() {
+        let (days, count) = (s.trash_keep_days, s.trash_keep_count);
+        data.prune_trash(now_ts(), days, count);
+    }
     commit(&mut data);
     data.clone()
 }
@@ -685,6 +733,14 @@ pub fn delete_list(state: State<AppState>, id: u64) -> AppData {
             r.list_id = todo_core::INBOX_LIST_ID;
         }
     }
+    commit(&mut data);
+    data.clone()
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub fn set_list_archived(state: State<AppState>, id: u64, archived: bool) -> AppData {
+    let mut data = state.data.lock().unwrap();
+    data.set_list_archived(id, archived);
     commit(&mut data);
     data.clone()
 }

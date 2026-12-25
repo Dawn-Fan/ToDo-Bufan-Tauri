@@ -1048,6 +1048,13 @@ impl AppData {
                 n += 1;
             }
         }
+        // 需求也是一等对象，负责人字段同属「人名」语义：改名必须一起同步，
+        // 否则花名册叫「张三丰」、看板卡片上还挂着「张三」。
+        for r in &mut self.requirements {
+            if r.owner.trim() == old.as_str() {
+                r.owner = new.clone();
+            }
+        }
         n
     }
 
@@ -1082,6 +1089,29 @@ impl AppData {
             builtin: false,
         });
         Ok(key)
+    }
+
+    /// 改列显示名。只动 `label` 不动 `key`，内置列与自定义列都可改；
+    /// 空名、重名或不存在的列拒绝，避免 CSV 表头重复或已有数据失联。
+    pub fn rename_person_field(&mut self, key: &str, label: &str) -> Result<(), String> {
+        let label = label.trim().to_string();
+        if label.is_empty() {
+            return Err("字段名不能为空".into());
+        }
+        if !self.person_fields.iter().any(|f| f.key == key) {
+            return Err("没有这一列".into());
+        }
+        if self
+            .person_fields
+            .iter()
+            .any(|f| f.key != key && f.label == label)
+        {
+            return Err("已有同名列".into());
+        }
+        if let Some(f) = self.person_fields.iter_mut().find(|f| f.key == key) {
+            f.label = label;
+        }
+        Ok(())
     }
 
     /// 删除自定义列，连带清掉每个人在这列上的值。内置列拒绝删除。
@@ -1192,6 +1222,24 @@ impl AppData {
         let n = doomed.len();
         self.todos.retain(|t| !doomed.contains(&t.id));
         n
+    }
+
+    /// 归档 / 取消归档清单。收集箱是系统内置清单，不可归档。
+    pub fn set_list_archived(&mut self, id: u64, archived: bool) -> bool {
+        if id == INBOX_LIST_ID {
+            return false;
+        }
+        let Some(l) = self.lists.iter_mut().find(|l| l.id == id) else {
+            return false;
+        };
+        l.archived = archived;
+        true
+    }
+
+    /// 记录上次成功推送每日摘要的本地日期（`YYYY-MM-DD`）。
+    /// 去重状态落在数据文件里，换设备 / 清浏览器缓存后也不会一天弹两次。
+    pub fn mark_digest(&mut self, day: &str) {
+        self.last_digest = Some(day.trim().to_string());
     }
 
     /// 我自己手上（owner 为空）的未完成任务数。回收站里的不算。
@@ -1554,6 +1602,18 @@ impl AppData {
             }
         }
         unlinked
+    }
+
+    /// 从回收站恢复需求：清 `deleted_at` 即可，开发任务的关联在软删时未动过。
+    pub fn restore_requirement(&mut self, id: u64) -> bool {
+        let Some(r) = self.req_by_id_mut(id) else {
+            return false;
+        };
+        if r.deleted_at.is_none() {
+            return false;
+        }
+        r.deleted_at = None;
+        true
     }
 
     /// 某需求下的开发任务（未删除）。
@@ -3333,6 +3393,70 @@ mod tests {
         // 内置列删不掉
         assert!(data.remove_person_field(crate::people::K_PHONE).is_err());
         assert!(data.person_fields.iter().any(|f| f.key == crate::people::K_PHONE));
+    }
+
+    #[test]
+    fn rename_person_field_keeps_key_and_blocks_blank_or_duplicate() {
+        let mut data = AppData::default();
+        // 内置列可改显示名，key 不动，已有档案值不丢
+        let pid = data.add_person("张三");
+        data.person_by_id_mut(pid).unwrap().phone = "13800000000".into();
+        data.rename_person_field(crate::people::K_PHONE, "手机号码").unwrap();
+        let f = data.person_fields.iter().find(|f| f.key == crate::people::K_PHONE).unwrap();
+        assert_eq!(f.label, "手机号码");
+        assert_eq!(data.persons[0].phone, "13800000000");
+        // 自定义列同样可改
+        let key = data.add_person_field("工位", crate::people::FieldKind::Text).unwrap();
+        data.rename_person_field(&key, "座位号").unwrap();
+        assert_eq!(data.person_fields.iter().find(|f| f.key == key).unwrap().label, "座位号");
+        // 空名 / 重名 / 不存在的列一律拒绝
+        assert!(data.rename_person_field(&key, "  ").is_err());
+        assert!(data.rename_person_field(&key, "手机号码").is_err());
+        assert!(data.rename_person_field("x_nope", "不存在").is_err());
+    }
+
+    #[test]
+    fn rename_person_syncs_requirement_owners() {
+        let mut data = AppData::default();
+        let id = data.add_person("张三");
+        let mut r = Requirement::new(1, "需求A".into(), INBOX_LIST_ID, Priority::None, 1);
+        r.owner = "张三".into();
+        data.requirements.push(r);
+        let mut other = Requirement::new(2, "需求B".into(), INBOX_LIST_ID, Priority::None, 1);
+        other.owner = "李四".into();
+        data.requirements.push(other);
+        data.rename_person(id, "张三丰", 1_700_000_000);
+        assert_eq!(data.requirements[0].owner, "张三丰");
+        assert_eq!(data.requirements[1].owner, "李四", "别人的需求不该被动");
+    }
+
+    #[test]
+    fn restore_requirement_brings_soft_deleted_back() {
+        let mut data = AppData::default();
+        let id = data.add_requirement("需求", INBOX_LIST_ID, Priority::None);
+        let mut dev = Todo::new(1, "开发任务".into(), INBOX_LIST_ID, None, Priority::None);
+        dev.requirement_id = Some(id);
+        data.todos.push(dev);
+        assert_eq!(data.remove_requirement(id), 1, "软删只解除任务关联，不删任务");
+        assert!(data.req_by_id(id).unwrap().is_deleted());
+        assert!(data.restore_requirement(id));
+        assert!(!data.req_by_id(id).unwrap().is_deleted());
+        assert!(!data.restore_requirement(id), "非回收站条目重复恢复应返回 false");
+    }
+
+    #[test]
+    fn archive_list_protects_inbox_and_mark_digest_persists() {
+        let mut data = AppData::default();
+        let id = data.next_list_id;
+        data.lists.push(TaskList::new(id, "项目A".into(), 0x125fd6, "folder".into(), 1));
+        assert!(data.set_list_archived(id, true));
+        assert!(data.lists.iter().find(|l| l.id == id).unwrap().archived);
+        assert!(!data.set_list_archived(INBOX_LIST_ID, true), "收集箱不可归档");
+        assert!(!data.lists[0].archived);
+        assert!(data.set_list_archived(id, false));
+        assert!(!data.lists.iter().find(|l| l.id == id).unwrap().archived);
+        data.mark_digest("2026-12-26");
+        assert_eq!(data.last_digest.as_deref(), Some("2026-12-26"));
     }
 
     #[test]

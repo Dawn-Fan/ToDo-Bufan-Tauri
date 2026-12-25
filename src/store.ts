@@ -136,7 +136,10 @@ export const actions = {
   updateTodo: (id: number, patch: Record<string, unknown>) =>
     apply(api.updateTodo(id, patch)),
   restoreTodo: (id: number) => apply(api.restoreTodo(id)),
+  restoreRequirement: (id: number) => apply(api.restoreRequirement(id)),
   clearTrash: () => apply(api.clearTrash()),
+  pruneTrash: () => api.pruneTrash(),
+  markDigest: (day: string) => apply(api.markDigest(day)),
   addSubtask: (todoId: number, title: string) => apply(api.addSubtask(todoId, title)),
   toggleSubtask: (todoId: number, subtaskId: number) =>
     apply(api.toggleSubtask(todoId, subtaskId)),
@@ -167,6 +170,8 @@ export const actions = {
   addList: (name: string, color: number) => apply(api.addList(name, color)),
   renameList: (id: number, name: string) => apply(api.renameList(id, name)),
   deleteList: (id: number) => apply(api.deleteList(id)),
+  setListArchived: (id: number, archived: boolean) =>
+    apply(api.setListArchived(id, archived)),
 
   // 附件
   addAttachment: (id: number, source: string) => apply(api.addAttachment(id, source)),
@@ -201,6 +206,7 @@ export const actions = {
   removePerson: (id: number) => apply(api.removePerson(id)),
   setPersonField: (id: number, key: string, value: string) => apply(api.setPersonField(id, key, value)),
   addPersonField: (label: string, kind: string) => apply(api.addPersonField(label, kind)),
+  renamePersonField: (key: string, label: string) => apply(api.renamePersonField(key, label)),
   removePersonField: (key: string) => apply(api.removePersonField(key)),
   exportPeopleCsv: () => api.exportPeopleCsv(),
 
@@ -423,7 +429,15 @@ export function filterCounts(): Record<SmartFilter, number> {
     if (smartMatch(t, "inbox")) c.inbox++;
     if (smartMatch(t, "trash")) c.trash++;
   }
+  // 回收站同时收纳软删需求，计数保持一致。
+  c.trash += (store.data?.requirements ?? []).filter((r) => !!r.deleted_at).length;
   return c;
+}
+
+export function trashedRequirements(): Requirement[] {
+  return (store.data?.requirements ?? [])
+    .filter((r) => !!r.deleted_at)
+    .sort((a, b) => (b.deleted_at ?? 0) - (a.deleted_at ?? 0) || b.id - a.id);
 }
 
 export function listActiveCount(id: number): number {

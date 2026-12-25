@@ -56,7 +56,10 @@ export const api = {
   updateTodo: (id: number, patch: Record<string, unknown>) =>
     call("update_todo", { id, ...patch }),
   restoreTodo: (id: number) => call("restore_todo", { id }),
+  restoreRequirement: (id: number) => call("restore_requirement", { id }),
   clearTrash: () => call("clear_trash"),
+  pruneTrash: () => callRaw<number>("prune_trash", {}),
+  markDigest: (day: string) => call("mark_digest", { day }),
   toggleSubtask: (todoId: number, subtaskId: number) =>
     call("toggle_subtask", { todo_id: todoId, subtask_id: subtaskId }),
   addSubtask: (todoId: number, title: string) =>
@@ -72,6 +75,8 @@ export const api = {
   addList: (name: string, color: number) => call("add_list", { name, color }),
   renameList: (id: number, name: string) => call("rename_list", { id, name }),
   deleteList: (id: number) => call("delete_list", { id }),
+  setListArchived: (id: number, archived: boolean) =>
+    call("set_list_archived", { id, archived }),
 
   // 附件
   addAttachment: (todoId: number, source: string) =>
@@ -134,6 +139,8 @@ export const api = {
     call("set_person_field", { id, key, value }),
   addPersonField: (label: string, kind: string) =>
     call("add_person_field", { label, kind }),
+  renamePersonField: (key: string, label: string) =>
+    call("rename_person_field", { key, label }),
   removePersonField: (key: string) => call("remove_person_field", { key }),
   exportPeopleCsv: () => callResult<string>("export_people_csv", {}),
 

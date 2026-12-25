@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { ref, computed, type Component } from "vue";
 import {
-  ArrowDown, ArrowUp, CalendarDays, CircleCheck, Clock, Inbox,
-  ListFilter, Pencil, Plus, Trash2, TriangleAlert, X,
+  Archive, ArchiveRestore, ArrowDown, ArrowUp, CalendarDays, CircleCheck,
+  ChevronDown, ChevronRight, Clock, Inbox, ListFilter, Pencil, Plus,
+  Trash2, TriangleAlert, X,
 } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,6 +13,9 @@ const fc = computed(() => filterCounts());
 const lists = computed(() =>
   [...(store.data?.lists ?? [])].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
 );
+const activeLists = computed(() => lists.value.filter((l) => !l.archived));
+const archivedLists = computed(() => lists.value.filter((l) => l.archived));
+const archiveOpen = ref(false);
 
 const smart: { key: SmartFilter; label: string; icon: Component }[] = [
   { key: "all", label: "全部", icon: ListFilter },
@@ -87,7 +91,7 @@ function onListClick(id: number) {
         />
       </div>
       <div
-        v-for="l in lists"
+        v-for="l in activeLists"
         :key="l.id"
         class="item list-item"
         :class="{ on: store.activeList === l.id && store.filter !== 'trash' }"
@@ -105,13 +109,40 @@ function onListClick(id: number) {
         </template>
         <span v-else class="nm">{{ l.name }}</span>
         <span v-if="listActiveCount(l.id)" class="cnt">{{ listActiveCount(l.id) }}</span>
-        <span v-else class="acts">
+        <span class="acts">
           <Button variant="ghost" size="icon-xs" class="mini" title="上移" aria-label="上移" @click.stop="actions.moveList(l.id, -1)"><ArrowUp :size="12" /></Button>
           <Button variant="ghost" size="icon-xs" class="mini" title="下移" aria-label="下移" @click.stop="actions.moveList(l.id, 1)"><ArrowDown :size="12" /></Button>
           <Button variant="ghost" size="icon-xs" class="mini" title="改名" aria-label="改名" @click.stop="startRename(l.id, l.name)"><Pencil :size="12" /></Button>
+          <Button variant="ghost" size="icon-xs" class="mini" title="归档清单" aria-label="归档清单" @click.stop="actions.setListArchived(l.id, true)"><Archive :size="12" /></Button>
           <Button variant="ghost" size="icon-xs" class="mini del" title="删除" aria-label="删除" @click.stop="actions.deleteList(l.id)"><X :size="12" /></Button>
         </span>
       </div>
+    </div>
+
+    <div v-if="archivedLists.length" class="sec">
+      <div class="sec-t arch-head" @click="archiveOpen = !archiveOpen">
+        <span class="arch-label">
+          <ChevronDown v-if="archiveOpen" :size="13" /><ChevronRight v-else :size="13" />
+          已归档清单
+        </span>
+        <span class="cnt">{{ archivedLists.length }}</span>
+      </div>
+      <template v-if="archiveOpen">
+        <div
+          v-for="l in archivedLists"
+          :key="l.id"
+          class="item list-item archived"
+          :class="{ on: store.activeList === l.id && store.filter !== 'trash' }"
+          @click="onListClick(l.id)"
+        >
+          <span class="dot" :style="{ background: hexOf(l.color) }" />
+          <span class="nm">{{ l.name }}</span>
+          <span class="acts">
+            <Button variant="ghost" size="icon-xs" class="mini" title="取消归档" aria-label="取消归档" @click.stop="actions.setListArchived(l.id, false)"><ArchiveRestore :size="12" /></Button>
+            <Button variant="ghost" size="icon-xs" class="mini del" title="删除" aria-label="删除" @click.stop="actions.deleteList(l.id)"><X :size="12" /></Button>
+          </span>
+        </div>
+      </template>
     </div>
   </aside>
 </template>
@@ -153,8 +184,13 @@ function onListClick(id: number) {
   border: 1px solid var(--brand); background: var(--panel); color: var(--text);
   border-radius: 7px; outline: none;
 }
-.acts { display: none; gap: 2px; }
+.arch-head { cursor: pointer; }
+.arch-head:hover { color: var(--text-2); }
+.arch-label { display: inline-flex; align-items: center; gap: 4px; }
+.archived .nm { color: var(--text-4); }
+.acts { display: none; gap: 2px; flex: none; }
 .list-item:hover .acts { display: inline-flex; }
+.list-item:hover .cnt { display: none; }
 .mini { color: var(--text-4); }
 .mini:hover { color: var(--text); }
 .mini.del:hover { color: var(--danger); }

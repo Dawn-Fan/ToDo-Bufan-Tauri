@@ -27,7 +27,7 @@
 ## 3. 标准发布路径（首选，不绕开）
 
 1. 完成版本号三处同步、[RELEASE-NOTES.md](RELEASE-NOTES.md) 补写本节、README 最新版本与下载文件名更新。
-2. 按 [TEST-CASES.md](TEST-CASES.md) 跑完门禁：`cargo test --manifest-path core/Cargo.toml`、`npm run build`、`#autotest` 53 项与手动用例。
+2. 按 [TEST-CASES.md](TEST-CASES.md) 跑完门禁：`cargo test --manifest-path core/Cargo.toml`、`npm run type-check`、`npm run build`、`#autotest` 62 项与手动用例。
 3. 提交并推送到 `main`，确认 CI 通过（`core-tests` + `frontend`）。
 4. 打 tag 并推送：
    ```bash

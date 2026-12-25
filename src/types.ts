@@ -28,6 +28,7 @@ export interface TaskList {
   color: number;
   icon: string;
   order: number;
+  archived?: boolean;
   attachments?: unknown[];
   [k: string]: unknown;
 }
@@ -117,6 +118,8 @@ export interface AppData {
   persons?: Person[];
   person_fields?: PersonField[];
   settings?: Settings;
+  /** 上次落盘的每日摘要日期（YYYY-MM-DD）。 */
+  last_digest?: string | null;
   [k: string]: unknown;
 }
 

@@ -133,10 +133,10 @@ Vite 的 PostCSS `jsonLoader` 与 Tauri 配置解析报 `unexpected token '?'`�
 `release.yml` 漏 `permissions: contents: write` 时上传报 `Resource not accessible by integration`；
 应用其实已构建，只差发布权限。
 
-### 5.4 类型检查为 advisory，硬门禁是 build + autotest + core tests（决策）
-第三方泛型的 `tsc` 噪音不阻塞合并（`vue-tsc --noEmit` 当前 0 错）；真门禁是 `vite build` 成功、
-headless autotest 全绿、`cargo test` 通过。见 `.github/workflows/ci.yml`。
-当前 `#autotest` 共 **53 项运行时断言**，`core` 共 **341 项单元测试**；具体通过数以实际运行结果为准。
+### 5.4 类型检查已升级为硬门禁（决策变更）
+v0.7.7 起 `vue-tsc --noEmit` 已 0 错，`.github/workflows/ci.yml` 移除 `continue-on-error: true`；
+门禁为 `type-check` + `vite build` + headless autotest + `cargo test`。
+当前 `#autotest` 共 **62 项运行时断言**，`core` 共 **346 项单元测试**；具体通过数以实际运行结果为准。
 
 ### 5.5 本沙箱不能本地构建 Tauri 外壳（经验）
 离线无 `tauri` crate 缓存、且缺 WebView2/Windows SDK；`cargo check` 只能跑 `core`。
@@ -224,6 +224,21 @@ v0.7.x 的 `PeopleView.vue` 仍按早期设想把字段写进 `person.fields` / 
 - 默认视图 `default_view` 只映射核心的 6 个视图（`VIEW_COUNT = 6`），设置页不参与持久化。
 教训：**设置项必须从 core 默认值一路核对到 UI 控件、读取点与 mock**，否则「有控件无行为」比没有控件更误导。
 
+### 8.7 未接线功能清零（v0.7.7）
+v0.7.6 盘点出的「核心有字段 / 有纯函数，但命令层或界面没有入口」逐项接通：
+- **回收站自动清理**：`AppData::prune_trash` 原本只有单测覆盖，现由 `commands::get_data` 启动加载与
+  `set_settings` 调整保留策略时调用，另暴露 `prune_trash` 命令供回收站「清理过期」手动触发；mock 镜像同一口径。
+- **需求软删恢复**：`restore_requirement` 与 `restore_todo` 对称，回收站新增「已删除需求」区块。
+- **人员改名联动**：`AppData::rename_person` 补上 `requirements[].owner` 同步与单测；花名册改名不再是半联动。
+- **人员列改名**：`rename_person_field` 只改 `label` 不动 `key`，内置列与自定义列同口径，避免已有档案值失联；
+  点击列名进入内联输入，空名 / 重名在核心与 UI 双重拒绝。
+- **清单归档**：`set_list_archived` 使用 `TaskList::archived` 字段（收集箱受保护），侧栏折叠区展示归档清单。
+- **摘要去重落盘**：`mark_digest` 把 `AppData.last_digest` 写入数据文件，与 `localStorage` 双重去重；
+  仅在通知实际发送成功后落盘，未授权时仍靠 localStorage 限制一天只请求一次权限。
+- **命令面板搜需求**：与搜任务共用一个模糊打分函数，命中需求时切到流水线并 `openReq`。
+- **CI 类型检查**：`vue-tsc` 已 0 错，从 advisory 转硬门禁。
+教训：**「核心已实现」不等于「功能已交付」**，盘点时必须从设置项、数据字段与纯函数一路追到命令注册、UI 入口和 mock 镜像。
+
 ## 九、验收自检清单（续原仓库风格）
 
 1. 报「渲染好了」前，探针查的是**真实 DOM 节点数**，不是数据计数？（2.1）
@@ -236,3 +251,4 @@ v0.7.x 的 `PeopleView.vue` 仍按早期设想把字段写进 `person.fields` / 
 8. 新增视图 / 设置项后，是否检查 `.main` 内滚动、无底部空白与横向抖动？（1.5）
 9. 发布说明是否只写**实际存在的产物与能力**（如仅 NSIS、通知仅「启动每日一次 + 手动推送」）？（8.1）
 10. 新增 / 修改设置项时，UI 范围、core `clamp()`、mock 钳位与读取点是否四处一致，且不存在「有控件无行为」？（8.6）
+11. 核心已有字段 / 纯函数的功能，是否追到命令注册、UI 入口、mock 镜像与自检断言，没有「核心已实现但未接线」？（8.7）
