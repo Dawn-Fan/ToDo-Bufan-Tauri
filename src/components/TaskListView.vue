@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { ref, reactive, computed, watch, onMounted, onBeforeUnmount } from "vue";
+import { Check, ListChecks, Search, Trash2 } from "@lucide/vue";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   store,
   actions,
@@ -112,8 +115,8 @@ function act(fn: () => void) {
     <header class="hd">
       <div class="hd-r">
         <div class="search glass-in">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7" /><path d="M21 21l-4-4" /></svg>
-          <input v-model="store.query" class="s-input" placeholder="搜索任务 / 负责人 / 标签…" />
+          <Search :size="16" />
+          <Input v-model="store.query" class="s-input" placeholder="搜索任务 / 负责人 / 标签…" />
         </div>
         <div class="seg">
           <button v-for="o in sortOpts" :key="o.k" :class="{ on: store.sortBy === o.k }" @click="actions.setSort(o.k)">{{ o.t }}</button>
@@ -121,28 +124,29 @@ function act(fn: () => void) {
         <div class="seg">
           <button v-for="o in groupOpts" :key="o.k" :class="{ on: store.groupBy === o.k }" @click="actions.setGroup(o.k)">{{ o.t }}</button>
         </div>
-        <button
+        <Button
           v-if="store.filter === 'all'"
-          class="btn sm"
+          variant="outline"
+          size="sm"
           :class="{ 'pri-soft': store.showCompleted }"
           @click="actions.toggleShowCompleted()"
         >
           {{ store.showCompleted ? "隐藏已完成" : "显示已完成" }}
-        </button>
-        <button v-if="store.filter === 'trash' && total" class="btn sm danger" @click="actions.clearTrash()">清空回收站</button>
+        </Button>
+        <Button v-if="store.filter === 'trash' && total" variant="outline" size="sm" class="text-[var(--danger)] hover:bg-[var(--danger-soft)] hover:text-[var(--danger)]" @click="actions.clearTrash()">清空回收站</Button>
       </div>
     </header>
 
     <!-- 快速添加 -->
     <div class="add glass-row anim-up">
       <span class="plus">＋</span>
-      <input
+      <Input
         v-model="quick"
         class="add-input"
         placeholder="快速添加任务，回车创建（支持自然语言，如「明天 15:00 交周报」）"
         @keyup.enter="submitQuick"
       />
-      <button class="btn primary sm" @click="submitQuick">添加</button>
+      <Button size="sm" @click="submitQuick">添加</Button>
     </div>
 
     <!-- 列表 -->
@@ -168,14 +172,14 @@ function act(fn: () => void) {
               :class="{ on: t.completed }"
               @click.stop="actions.toggleTodo(t.id)"
             >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 6" /></svg>
+              <Check :size="14" :stroke-width="3" />
             </button>
             <span class="flag" :class="t.priority" />
             <div class="body">
               <div class="title">{{ t.title }}</div>
               <div class="meta">
                 <span v-if="t.subtasks?.length" class="chip">
-                  <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 11l3 3L22 4" /></svg>
+                  <ListChecks :size="11" :stroke-width="2.5" />
                   {{ t.subtasks.filter((s) => s.completed).length }}/{{ t.subtasks.length }}
                 </span>
                 <span v-if="t.requirement_id" class="chip req">需求内</span>
@@ -201,9 +205,9 @@ function act(fn: () => void) {
                 :class="relDue(t.due_at)!.tone"
               >{{ relDue(t.due_at)!.text }}</span>
               <span v-if="t.owner" class="avatar" :title="t.owner">{{ t.owner.slice(0, 1) }}</span>
-              <button v-if="store.filter === 'trash'" class="btn sm primary" @click.stop="actions.restoreTodo(t.id)">恢复</button>
+              <Button v-if="store.filter === 'trash'" size="sm" @click.stop="actions.restoreTodo(t.id)">恢复</Button>
               <button v-else class="rowdel" title="删除" @click.stop="actions.deleteTodo(t.id)">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" /></svg>
+                <Trash2 :size="16" />
               </button>
             </div>
           </li>
@@ -249,13 +253,15 @@ function act(fn: () => void) {
 .hd-r { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .search { display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px; border-radius: var(--r-ctrl); border: 1px solid var(--border); background: var(--input); width: 200px; transition: width 0.2s, box-shadow 0.15s; }
 .search:focus-within { width: 240px; box-shadow: 0 0 0 3px var(--brand-soft); border-color: var(--brand); }
-.search svg { width: 16px; height: 16px; color: var(--text-3); flex: none; }
-.s-input { border: none; background: transparent; outline: none; color: var(--text); font-size: 13px; width: 100%; }
-.pri-soft { background: var(--brand-soft); color: var(--brand); border-color: transparent; }
+.search > svg { color: var(--text-3); flex: none; }
+.s-input { height: 32px; border: none; background: transparent; outline: none; box-shadow: none; color: var(--text); font-size: 13px; width: 100%; padding: 0; }
+:deep(.s-input:focus-visible) { outline: none; box-shadow: none; }
+.pri-soft { background: var(--brand-soft) !important; color: var(--brand) !important; border-color: transparent !important; }
 
 .add { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border-radius: var(--r-card); }
 .plus { font-size: 20px; color: var(--brand); font-weight: 700; }
-.add-input { flex: 1; border: none; background: transparent; outline: none; color: var(--text); font-size: 14px; }
+.add-input { flex: 1; height: 30px; border: none; background: transparent; outline: none; box-shadow: none; color: var(--text); font-size: 14px; padding: 0; }
+:deep(.add-input:focus-visible) { outline: none; box-shadow: none; }
 .add-input::placeholder { color: var(--text-4); }
 
 .glass-row { background: var(--panel); border: 1px solid var(--border); border-radius: var(--r-row); box-shadow: var(--sh-card); }

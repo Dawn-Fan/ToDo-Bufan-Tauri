@@ -46,7 +46,7 @@ CSS `zoom` 非整数缩放会让边框接缝错位、文字发虚、依赖像素
 ### 1.6 B 方向视觉收敛（当前决策，覆盖 §1.1 / §1.2 / §1.4 的玻璃部分）
 §1.1–§1.4 记录的是 Tauri 版初期的 AURA 真毛玻璃决策，属历史事实；**当前实现已按「B · 专业工具感」收敛**，详见 [DESIGN-TOKENS.md](DESIGN-TOKENS.md)：
 - 移除 `.aura-bg` 三层模糊光斑与全部 `backdrop-filter / blur()`，背景改低饱和中性色，面板改实心；`.aura-bg` 元素保留但不渲染，避免改动组件模板。
-- 品牌色收敛为文字 / 强调用 `--brand`（亮 `#125fd6` / 暗 `#6aa8f5`）与承载白字用 `--brand-solid`（亮 `#125fd6` / 暗 `#2a68d9`）双变量；同步 `core/src/lib.rs::theme_consts`、`src/store.ts::priColor` 与 `App.vue` 的 Naive UI `themeOverrides`。
+- 品牌色收敛为文字 / 强调用 `--brand`（亮 `#125fd6` / 暗 `#6aa8f5`）与承载白字用 `--brand-solid`（亮 `#125fd6` / 暗 `#2a68d9`）双变量；同步 `core/src/lib.rs::theme_consts`、`src/store.ts::priColor` 与 `src/style.css` 的 shadcn-vue `@theme inline` 映射（原 `App.vue` 的 Naive UI `themeOverrides` 已移除）。
 - 圆角 3 档（10/8/6px）、阴影 2 档、字号 5 档、紧凑行高 `--row-h: 36px`；`body` 启用 `tabular-nums`；统一 `:focus-visible` 与空状态骨架；补 `@media (prefers-reduced-motion: reduce)`。
 - `html.smooth` 现关闭阴影与全部过渡 / 动画（已无毛玻璃与光晕可关），`SettingsView` 文案同步。
 - 性能收敛底线不变：主内容区禁用 `backdrop-filter`、行悬停不做位移、筛选列表关掉 `list-move`。
@@ -134,7 +134,7 @@ Vite 的 PostCSS `jsonLoader` 与 Tauri 配置解析报 `unexpected token '?'`�
 应用其实已构建，只差发布权限。
 
 ### 5.4 类型检查为 advisory，硬门禁是 build + autotest + core tests（决策）
-Naive UI 插槽 / 第三方泛型的 `tsc` 噪音不阻塞合并；真门禁是 `vite build` 成功、
+第三方泛型的 `tsc` 噪音不阻塞合并（`vue-tsc --noEmit` 当前 0 错）；真门禁是 `vite build` 成功、
 headless autotest 全绿、`cargo test` 通过。见 `.github/workflows/ci.yml`。
 当前 `#autotest` 共 **53 项运行时断言**，`core` 共 **341 项单元测试**；具体通过数以实际运行结果为准。
 

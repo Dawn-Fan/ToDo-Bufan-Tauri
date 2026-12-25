@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from "vue";
+import { Bell } from "@lucide/vue";
+import { Button } from "@/components/ui/button";
 import { store, actions } from "../store";
 import { notifyDigest } from "../system";
 import type { Reminder, ReminderKind, Digest } from "../types";
@@ -76,7 +78,7 @@ const fmtDue = (ts: number) => {
         <div class="rsub">汇总逾期、待验收、该催、今天与近 7 天任务；数据变化后自动刷新</div>
       </div>
       <div class="rhead-r">
-        <button class="btn sm" :disabled="pushing" @click="pushDigest">{{ pushing ? "推送中…" : "🔔 推送今日摘要" }}</button>
+        <Button variant="outline" size="sm" :disabled="pushing" @click="pushDigest"><Bell :size="14" />{{ pushing ? "推送中…" : "推送今日摘要" }}</Button>
       </div>
     </div>
     <p v-if="pushMsg" class="pushtip">{{ pushMsg }}</p>

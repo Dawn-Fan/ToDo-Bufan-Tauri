@@ -126,12 +126,12 @@ function tsToDateTime(ts: number | null | undefined): CalendarDateTime | null {
 }
 function dateToTs(d: DateValue | undefined, time: string, base: number | null | undefined): number | null {
   if (!d) return null;
-  const [h, m] = (time || "00:00").split(":").map((n) => Number(n) || 0);
+  const [h, m] = (time || "18:00").split(":").map((n) => Number(n) || 0);
   const cd = new CalendarDateTime(d.year, d.month, d.day, h, m, 0, 0);
   return Math.floor(cd.toDate(tz()).getTime() / 1000);
 }
 const hhmm = (ts: number | null | undefined) => {
-  if (!ts) return "09:00";
+  if (!ts) return "18:00";
   const d = new Date(ts * 1000);
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 };

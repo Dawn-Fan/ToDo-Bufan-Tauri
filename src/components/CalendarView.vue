@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount } from "vue";
+import { Check, ChevronLeft, ChevronRight } from "@lucide/vue";
+import { Button } from "@/components/ui/button";
 import { store, actions, visibleTodos, hexOf, priColor, isOverdue } from "../store";
 import type { Todo } from "../types";
 
@@ -109,10 +111,10 @@ const fmtTime = (ts?: number | null) => {
   <div class="cal glass-strong">
     <header class="ch">
       <div class="navs">
-        <button class="nbtn" @click="shift(-1)">‹</button>
+        <Button variant="outline" size="icon-sm" class="nbtn" aria-label="上个月" @click="shift(-1)"><ChevronLeft :size="15" /></Button>
         <div class="mlabel">{{ monthLabel }}</div>
-        <button class="nbtn" @click="shift(1)">›</button>
-        <button class="today" @click="goToday">今天</button>
+        <Button variant="outline" size="icon-sm" class="nbtn" aria-label="下个月" @click="shift(1)"><ChevronRight :size="15" /></Button>
+        <Button variant="outline" size="sm" class="today" @click="goToday">今天</Button>
       </div>
       <div class="legend">
         <span class="lg"><i class="d" style="background:var(--hi)" />高</span>
@@ -153,7 +155,7 @@ const fmtTime = (ts?: number | null) => {
     <section v-if="agenda" class="agenda">
       <header class="ah">
         <div class="atitle">{{ agenda.label }} <span class="acnt">{{ agenda.items.length }} 项</span></div>
-        <button class="aclose" title="收起当日议程" @click="selectedKey = null">收起</button>
+        <Button variant="ghost" size="xs" class="aclose" title="收起当日议程" @click="selectedKey = null">收起</Button>
       </header>
       <div v-if="!agenda.items.length" class="aempty">这一天没有安排任务</div>
       <div v-else class="alist">
@@ -165,7 +167,7 @@ const fmtTime = (ts?: number | null) => {
           @click="actions.openTodo(t.id)"
         >
           <button class="acb" :class="{ on: t.completed }" :title="t.completed ? '标记未完成' : '标记完成'" @click.stop="actions.toggleTodo(t.id)">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 6" /></svg>
+            <Check :size="11" :stroke-width="3" />
           </button>
           <span class="adot" :style="{ background: priColor[t.priority] || listColor(t) }" />
           <span class="att">{{ t.title }}</span>
@@ -183,9 +185,9 @@ const fmtTime = (ts?: number | null) => {
 .ch { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
 .navs { display: flex; align-items: center; gap: 8px; }
 .mlabel { font-size: 17px; font-weight: 700; color: var(--text); min-width: 130px; text-align: center; }
-.nbtn { width: 30px; height: 30px; border-radius: 9px; border: 1px solid var(--border); background: var(--glass); color: var(--text-2); font-size: 18px; line-height: 1; }
-.nbtn:hover { background: var(--hover); color: var(--brand); }
-.today { border: none; background: var(--brand-soft); color: var(--brand); font-weight: 600; padding: 5px 12px; border-radius: 9px; font-size: 13px; }
+.nbtn { width: 30px; height: 30px; border-radius: 9px; color: var(--text-2); }
+.nbtn:hover { color: var(--brand); }
+.today { background: var(--brand-soft) !important; border-color: transparent !important; color: var(--brand) !important; font-weight: 600; border-radius: 9px; font-size: 13px; }
 .legend { display: flex; gap: 12px; }
 .lg { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text-3); }
 .d { width: 8px; height: 8px; border-radius: 50%; }

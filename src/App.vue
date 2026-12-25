@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, watch, computed } from "vue";
-import { NConfigProvider, darkTheme } from "naive-ui";
+import { Moon, Sun, Terminal } from "@lucide/vue";
 import { store, actions, filterCounts } from "./store";
+import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
 import { isTauri } from "./backend";
 import NavRail from "./components/NavRail.vue";
@@ -18,19 +19,6 @@ import TodoDetailDrawer from "./components/TodoDetailDrawer.vue";
 import RequirementDrawer from "./components/RequirementDrawer.vue";
 import CommandPalette from "./components/CommandPalette.vue";
 import { applyAutostart, registerGlobalHotkey, notifyDigest, localDayKey } from "./system";
-
-// PoC 阶段：需求抽屉 / 命令面板 / 开发任务输入仍用 Naive UI，这里先保留 Provider；
-// 全量迁移完成后再连同 Naive 依赖一起移除。
-const naiveTheme = computed(() => (store.data?.settings?.dark ? darkTheme : null));
-const themeOverrides = {
-  common: {
-    primaryColor: "#125fd6",
-    primaryColorHover: "#0e4fb5",
-    primaryColorPressed: "#0e4fb5",
-    borderRadius: "8px",
-    fontFamily: '"Microsoft YaHei UI", system-ui, sans-serif',
-  },
-};
 
 const VIEW_META: Record<string, { t: string; s: string }> = {
   tasks: { t: "任务", s: "按清单与智能视图管理你的待办" },
@@ -117,7 +105,6 @@ watch(() => store.data?.settings?.scrollbar_mode, applyScrollbarMode);
 </script>
 
 <template>
-  <NConfigProvider :theme="naiveTheme" :theme-overrides="themeOverrides">
   <div class="aura-bg"><i /><i /><i /></div>
   <div class="app">
     <NavRail />
@@ -128,13 +115,13 @@ watch(() => store.data?.settings?.scrollbar_mode, applyScrollbarMode);
           <span class="tb-sub">{{ subtitle }}</span>
         </div>
         <div class="tb-r">
-          <button class="tbtn" title="命令面板 · Ctrl+K" @click="store.paletteOpen = true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 3a3 3 0 00-3 3v1H6a3 3 0 000 6h12a3 3 0 010 6H7a3 3 0 01-3-3V6" /></svg>
-          </button>
-          <button class="tbtn" :title="store.data?.settings?.dark ? '切到浅色' : '切到深色'" @click="actions.setDark(!store.data?.settings?.dark)">
-            <svg v-if="store.data?.settings?.dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
-            <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" /></svg>
-          </button>
+          <Button variant="outline" size="icon-sm" class="tbtn" title="命令面板 · Ctrl+K" aria-label="命令面板" @click="store.paletteOpen = true">
+            <Terminal :size="16" />
+          </Button>
+          <Button variant="outline" size="icon-sm" class="tbtn" :title="store.data?.settings?.dark ? '切到浅色' : '切到深色'" :aria-label="store.data?.settings?.dark ? '切到浅色' : '切到深色'" @click="actions.setDark(!store.data?.settings?.dark)">
+            <Sun v-if="store.data?.settings?.dark" :size="16" />
+            <Moon v-else :size="16" />
+          </Button>
         </div>
       </header>
       <div class="body">
@@ -161,7 +148,6 @@ watch(() => store.data?.settings?.scrollbar_mode, applyScrollbarMode);
     <CommandPalette />
     <div class="envbadge" :class="{ tauri: isTauri }">{{ isTauri ? "Tauri 原生" : "预览 · mock" }}</div>
   </div>
-  </NConfigProvider>
   <Toaster position="bottom-right" :duration="2400" />
 </template>
 

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from "vue";
+import { ChevronLeft, ChevronRight } from "@lucide/vue";
+import { Button } from "@/components/ui/button";
 import { api } from "../backend";
 import { store, actions, todoById, hexOf } from "../store";
 import type { GanttData, GanttBar } from "../types";
@@ -114,9 +116,9 @@ function onBarUp() {
         <button v-for="z in zooms" :key="z.v" :class="{ on: zoom === z.v }" @click="zoom = z.v">{{ z.t }}</button>
       </div>
       <div class="nav">
-        <button class="btn icon sm" @click="pan(-1)">‹</button>
-        <button class="btn sm" @click="goToday">回到今天</button>
-        <button class="btn icon sm" @click="pan(1)">›</button>
+        <Button variant="outline" size="icon-sm" aria-label="向前" @click="pan(-1)"><ChevronLeft :size="15" /></Button>
+        <Button variant="outline" size="sm" @click="goToday">回到今天</Button>
+        <Button variant="outline" size="icon-sm" aria-label="向后" @click="pan(1)"><ChevronRight :size="15" /></Button>
       </div>
       <div v-if="gd" class="range muted">{{ gd.start }} → 共 {{ gd.days }} 天 · {{ gd.zoom_label }}档</div>
       <div class="spacer" />

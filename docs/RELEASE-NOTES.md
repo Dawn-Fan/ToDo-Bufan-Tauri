@@ -2,9 +2,24 @@
 
 本文件记录 [ToDo-Bufan-Tauri](https://github.com/Dawn-Fan/ToDo-Bufan-Tauri) 的正式发布历史，按版本倒序排列，采用「新增 / 变更 / 修复」分类，并标注对应的 [实现笔记](IMPLEMENTATION-NOTES.md) 小节与 [GitHub Releases](https://github.com/Dawn-Fan/ToDo-Bufan-Tauri/releases)。
 
-- **版本口径**：以 GitHub Release tag、`package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 为准，遵循 Semantic Versioning；当前版本 **v0.7.5**。
+- **版本口径**：以 GitHub Release tag、`package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 为准，遵循 Semantic Versioning；当前版本 **v0.7.6**。
 - **发布产物**：Windows x64 NSIS 安装包 `Todo-BuFan_<版本>_x64-setup.exe`（不提供 `.msi`）。安装包未做代码签名。
 - **数据兼容**：与 GPUI 原版 [ToDo-BuFan](https://github.com/Dawn-Fan/ToDo-BuFan) 共用 v11 本地数据（`%APPDATA%\todo-bufan\todos.json`），无需迁移。
+
+## v0.7.6
+
+**新增**
+- 控件层全面迁移至 shadcn-vue（Tailwind v4 + reka-ui + lucide + vue-sonner），生成源码落入 `src/components/ui/`；统一右下角操作反馈 toast、Sheet 抽屉、AlertDialog 危险操作两步确认与紧凑控件尺寸。
+- 设置页 / 任务详情抽屉 / 需求详情抽屉 / 命令面板 / 开发任务输入全部换用新控件；业务层内联 SVG 与手写输入控件清零，图标统一 `@lucide/vue`；附件选择改为多选。
+- `check_design_tokens.py` 新增 `--danger-solid` 白字对比度校验，门禁 30 → 32 项；新增 `html.dark` → `@custom-variant dark` 与 `@theme inline` 主题映射层。
+
+**变更**
+- 彻底移除 `naive-ui` 依赖、`NConfigProvider` 与 `.n-*` 覆盖；现有 hex token 保持唯一真源，业务层强定制结构（任务行 / 甘特条 / 月历格 / 导航栏）保留手写布局。
+- 主包体积由 v0.7.5 的 1,389.79 kB JS / 51.58 kB CSS 变为 1,156.6 kB JS / 97.5 kB CSS（去除 Naive 后净减约 233 kB JS）。
+
+**修复**
+- 预览种子数据的截止日期时间不再随启动时刻漂移（此前 `now() + N 天` 会出现凌晨 00:xx 的截止时间），统一落在本地 18:00；抽屉空值默认时间同步统一为 18:00，与自然语言解析口径一致。
+- 恢复备份改为「先选目录再确认」两步，未选目录时确认按钮禁用，避免误触。
 
 ## v0.7.5
 

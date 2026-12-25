@@ -188,7 +188,7 @@ h1, h2, h3 { margin: 0; font-weight: 700; letter-spacing: 0.1px; }
 button { font-family: inherit; cursor: pointer; }
 input, textarea { font-family: inherit; }
 :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
-.field:focus-visible, .n-input:focus-visible { outline-offset: 1px; }
+.field:focus-visible, [data-slot="input"]:focus-visible { outline-offset: 1px; }
 
 /* 滚动条三档：0 滚动时（仅滚动期间显现）/ 1 悬停（6px，指针在窗口内显现）/ 2 常驻（默认，10px） */
 ::-webkit-scrollbar { width: 10px; height: 10px; }
@@ -248,20 +248,6 @@ html.auto-scroll.scrolling ::-webkit-scrollbar-thumb { background: var(--border-
 
 .app { position: relative; z-index: 1; display: flex; overflow: hidden; }
 
-/* Naive UI 覆盖：统一实心面板与紧凑圆角，不加背景模糊 */
-.n-card { background: var(--panel) !important; border: 1px solid var(--border) !important; box-shadow: var(--sh-card) !important; border-radius: var(--r-card) !important; }
-.n-card-header { border-bottom: 1px solid var(--sep) !important; }
-.n-card__content { color: var(--text); }
-.n-drawer, .n-drawer-content { background: var(--panel) !important; }
-.n-drawer-content__header { border-bottom: 1px solid var(--sep) !important; }
-.n-base-close { color: var(--text-3) !important; }
-.n-modal { background: transparent !important; box-shadow: none !important; }
-.n-input, .n-input .n-input__input-el, .n-input__textarea-el { color: var(--text) !important; }
-.n-select .n-base-selection, .n-date-picker .n-input { background: var(--input) !important; }
-.n-divider:not(.n-divider--vertical) .n-divider__line { background-color: var(--sep) !important; }
-.n-empty__description { color: var(--text-3); }
-.n-tag { font-weight: 500; }
-
 /* ===================== 性能 & 对齐收敛（内容级不做背景模糊） ===================== */
 /* 结构层与内容层均使用实心背景；主内容区内所有表面禁用 backdrop-filter，
    避免大量独立合成层拖慢与吸顶处的透明渗漏错位。 */
@@ -288,9 +274,11 @@ html.auto-scroll.scrolling ::-webkit-scrollbar-thumb { background: var(--border-
 [data-slot="input"],
 [data-slot="textarea"],
 [data-slot="select-trigger"],
+[data-slot="native-select"],
 .td-tags {
   background-color: var(--input);
   color: var(--text);
+  border-color: var(--border);
 }
 [data-slot="textarea"]::placeholder,
 [data-slot="input"]::placeholder,
@@ -304,8 +292,15 @@ html.auto-scroll.scrolling ::-webkit-scrollbar-thumb { background: var(--border-
   box-shadow: var(--sh-pop);
 }
 [data-slot="sheet-overlay"],
-[data-slot="alert-dialog-overlay"] {
+[data-slot="alert-dialog-overlay"],
+[data-slot="dialog-overlay"] {
   background-color: rgba(15, 20, 35, 0.42);
+}
+[data-slot="dialog-content"] {
+  background-color: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  box-shadow: var(--sh-pop);
 }
 [data-slot="alert-dialog-content"] {
   background-color: var(--panel);
@@ -320,9 +315,9 @@ html.auto-scroll.scrolling ::-webkit-scrollbar-thumb { background: var(--border-
   border: 1px solid var(--border);
   box-shadow: var(--sh-pop);
 }
-/* 控件默认 36px 太高，统一收敛到本项目的紧凑行高（30 / 26px） */
-[data-slot="input"]:not(.td-time),
-[data-slot="select-trigger"] {
+/* 控件默认 36px 太高，统一收敛到本项目的紧凑行高（30px）。
+   用 :where() 压到 0 权重，保证组件 scoped 的类级覆盖（如 .pfi/.s-input）仍能生效。 */
+:where([data-slot="input"]:not(.td-time), [data-slot="select-trigger"], [data-slot="native-select"]) {
   height: 30px;
   font-size: var(--fs-base);
 }

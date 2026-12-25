@@ -4,6 +4,14 @@ import type { AppData } from "../types";
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 const now = () => Math.floor(Date.now() / 1000);
 const DAY = 86400;
+// 截止日期统一落在本地 18:00，与自然语言解析（nl_time / mockParseNatural）的默认时刻一致；
+// 若直接用 now() 按天偏移，截止时间会变成启动时刻（如凌晨 00:49），看起来像日期算错。
+const dueAt = (days: number) => {
+  const d = new Date();
+  d.setHours(18, 0, 0, 0);
+  d.setDate(d.getDate() + days);
+  return Math.floor(d.getTime() / 1000);
+};
 
 function seed(): AppData {
   const t = now();
@@ -34,15 +42,15 @@ function seed(): AppData {
       { id: 3, title: "数据看板需求", list_id: 4, priority: "Low", owner: "陈静", source: "运营", stage_id: 1, stage_log: [], created_at: t - 1 * DAY },
     ],
     todos: [
-      { id: 1, title: "梳理对账旧逻辑", completed: true, list_id: 2, priority: "High", owner: "张伟", due_at: t - 3 * DAY, created_at: t - 9 * DAY, requirement_id: 1, subtasks: [], deps: [], tags: ["后端"] },
-      { id: 2, title: "设计对账新表结构", completed: false, list_id: 2, priority: "High", owner: "张伟", due_at: t + 1 * DAY, created_at: t - 8 * DAY, requirement_id: 1, subtasks: [{ id: 1, title: "字段评审", completed: false }, { id: 2, title: "索引设计", completed: true }], deps: [1], tags: ["后端"] },
-      { id: 3, title: "写迁移脚本", completed: false, list_id: 2, priority: "Medium", owner: "王强", due_at: t + 3 * DAY, created_at: t - 4 * DAY, requirement_id: 1, subtasks: [], deps: [2], tags: ["后端"] },
-      { id: 4, title: "登录页视觉稿", completed: true, list_id: 3, priority: "Medium", owner: "李娜", due_at: t - 1 * DAY, created_at: t - 6 * DAY, requirement_id: 2, subtasks: [], deps: [], tags: ["设计", "前端"] },
-      { id: 5, title: "改版交互实现", completed: false, list_id: 3, priority: "Medium", owner: "李娜", due_at: t + 2 * DAY, created_at: t - 3 * DAY, requirement_id: 2, subtasks: [], deps: [], tags: ["前端"] },
-      { id: 6, title: "看板埋点方案", completed: false, list_id: 4, priority: "Low", owner: "陈静", due_at: t + 5 * DAY, created_at: t - 1 * DAY, requirement_id: 3, subtasks: [], deps: [], tags: [] },
-      { id: 7, title: "回复客户邮件", completed: false, list_id: 1, priority: "None", owner: "", due_at: t, created_at: t - 2 * DAY, subtasks: [], deps: [], tags: [] },
-      { id: 8, title: "整理季度 OKR", completed: false, list_id: 1, priority: "Low", owner: "", start_at: t + 1 * DAY, due_at: t + 7 * DAY, created_at: t - 1 * DAY, subtasks: [], deps: [], tags: [] },
-      { id: 9, title: "周会准备", completed: true, list_id: 1, priority: "None", owner: "张伟", due_at: t - 2 * DAY, created_at: t - 5 * DAY, subtasks: [], deps: [], tags: [] },
+      { id: 1, title: "梳理对账旧逻辑", completed: true, list_id: 2, priority: "High", owner: "张伟", due_at: dueAt(-3), created_at: t - 9 * DAY, requirement_id: 1, subtasks: [], deps: [], tags: ["后端"] },
+      { id: 2, title: "设计对账新表结构", completed: false, list_id: 2, priority: "High", owner: "张伟", due_at: dueAt(1), created_at: t - 8 * DAY, requirement_id: 1, subtasks: [{ id: 1, title: "字段评审", completed: false }, { id: 2, title: "索引设计", completed: true }], deps: [1], tags: ["后端"] },
+      { id: 3, title: "写迁移脚本", completed: false, list_id: 2, priority: "Medium", owner: "王强", due_at: dueAt(3), created_at: t - 4 * DAY, requirement_id: 1, subtasks: [], deps: [2], tags: ["后端"] },
+      { id: 4, title: "登录页视觉稿", completed: true, list_id: 3, priority: "Medium", owner: "李娜", due_at: dueAt(-1), created_at: t - 6 * DAY, requirement_id: 2, subtasks: [], deps: [], tags: ["设计", "前端"] },
+      { id: 5, title: "改版交互实现", completed: false, list_id: 3, priority: "Medium", owner: "李娜", due_at: dueAt(2), created_at: t - 3 * DAY, requirement_id: 2, subtasks: [], deps: [], tags: ["前端"] },
+      { id: 6, title: "看板埋点方案", completed: false, list_id: 4, priority: "Low", owner: "陈静", due_at: dueAt(5), created_at: t - 1 * DAY, requirement_id: 3, subtasks: [], deps: [], tags: [] },
+      { id: 7, title: "回复客户邮件", completed: false, list_id: 1, priority: "None", owner: "", due_at: dueAt(0), created_at: t - 2 * DAY, subtasks: [], deps: [], tags: [] },
+      { id: 8, title: "整理季度 OKR", completed: false, list_id: 1, priority: "Low", owner: "", start_at: dueAt(1), due_at: dueAt(7), created_at: t - 1 * DAY, subtasks: [], deps: [], tags: [] },
+      { id: 9, title: "周会准备", completed: true, list_id: 1, priority: "None", owner: "张伟", due_at: dueAt(-2), created_at: t - 5 * DAY, subtasks: [], deps: [], tags: [] },
       { id: 10, title: "归档历史需求", completed: false, list_id: 1, priority: "None", owner: "", deleted_at: t - 1 * DAY, created_at: t - 20 * DAY, subtasks: [], deps: [], tags: [] },
     ],
     owners: ["张伟", "李娜", "陈静", "王强"],

@@ -1,7 +1,7 @@
 # 页面框架地图 · UI-STRUCTURE（Tauri 版）
 
 > 面向「后续想调整某个页面」：先给顶层骨架，再逐视图列出分区、对应组件文件与常见改动落点。
-> 所有布局为 Vue 3 单文件组件 + `src/style.css` 的 B 方向设计 token；设计约束见 [DESIGN-TOKENS.md](DESIGN-TOKENS.md)、[IMPLEMENTATION-NOTES.md](IMPLEMENTATION-NOTES.md) §1、[REQUIREMENTS.md](REQUIREMENTS.md) §2。
+> 所有布局为 Vue 3 单文件组件 + `src/style.css` 的 B 方向设计 token；控件层为 shadcn-vue（生成源码在 `src/components/ui/`，Tailwind v4 + reka-ui + lucide + sonner），通过 `@theme inline` 映射到现有 hex token；设计约束见 [DESIGN-TOKENS.md](DESIGN-TOKENS.md)、[IMPLEMENTATION-NOTES.md](IMPLEMENTATION-NOTES.md) §1、[REQUIREMENTS.md](REQUIREMENTS.md) §2。
 
 ## 0. 窗口与关键常量
 
@@ -16,7 +16,7 @@
 ## 1. 顶层框架（`src/App.vue`）
 
 ```text
-NConfigProvider (Naive UI 主题 + themeOverrides)
+app 根 + Toaster (vue-sonner，右下角全局反馈)
 ├─ .aura-bg (<i/> ×3)                 历史光晕层元素，B 方向下 display:none 不渲染
 └─ .app (满高 flex 行)
    ├─ NavRail.vue                     左侧 68px 图标栏（.rail.glass）

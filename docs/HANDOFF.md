@@ -4,8 +4,8 @@
 
 ## 1. 三十秒了解这是什么
 
-- **是什么**：Todo不烦（工程名 `todo-bufan-tauri`），纯本地、离线、无账号、无遥测的 Windows 桌面待办与需求交付管理应用，当前版本 **v0.7.5**，GPL-3.0。
-- **技术栈**：Rust `todo-core`（UI 无关核心库）+ Tauri 2（Rust 后端与原生能力）+ Vue 3 / TypeScript / Vite（界面）+ Naive UI / ECharts / vue-draggable-plus。
+- **是什么**：Todo不烦（工程名 `todo-bufan-tauri`），纯本地、离线、无账号、无遥测的 Windows 桌面待办与需求交付管理应用，当前版本 **v0.7.6**，GPL-3.0。
+- **技术栈**：Rust `todo-core`（UI 无关核心库）+ Tauri 2（Rust 后端与原生能力）+ Vue 3 / TypeScript / Vite（界面）+ shadcn-vue（Tailwind v4 / reka-ui / lucide / sonner）/ ECharts / vue-draggable-plus。
 - **为什么重写**：GPUI 原版 [ToDo-BuFan](https://github.com/Dawn-Fan/ToDo-BuFan) 因滚动整树重建导致甘特卡顿、整窗重合成需「流畅模式」缓解、缺少 `backdrop-filter` / 原生阴影 / 托盘 API 导致界面表现受限；新界面层改用 WebView2 + CSS，核心逻辑抽成 `core/` 复用，保留 v11 数据格式与路径。
 - **当前规模**：8 个视图、56 条 `#[tauri::command]`、341 项核心单测、53 项运行时断言、仅 NSIS 安装包。
 - **数据**：`%APPDATA%\todo-bufan\todos.json`（`DATA_VERSION = 11`）与同级 `files/`；与原版共用，无需迁移。
@@ -79,5 +79,5 @@ npm run build
 - **无重复任务 / 周期任务功能**：文档与发布说明不得宣称支持。
 - **仅 NSIS 未签名**：无 `.msi`，无代码签名，SmartScreen 提示需用户手动放行（§5.2）。
 - **无云同步与账号体系**：按产品定位属于有意不做。
-- **`npm run type-check` 为 advisory**：Naive UI 插槽与 `vue-draggable-plus` 泛型有噪音，不作为 CI 硬门禁（§5.4）。
+- **`npm run type-check` 为 advisory**：`vue-draggable-plus` 泛型存在噪音，不作为 CI 硬门禁；本地 `vue-tsc --noEmit` 目前 0 错（§5.4）。
 - **核心单测与真实外壳的边界**：`src-tauri` 外壳由 CI `windows-latest` 真机构建兜底，本地离线环境通常只能跑 `core` 单测与浏览器预览（§5.5）。

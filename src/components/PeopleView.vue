@@ -1,5 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, onMounted } from "vue";
+import { Download, Pencil, Plus, X } from "@lucide/vue";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
 import { store, actions, allOwners } from "../store";
 import { api, isTauri } from "../backend";
 import type { FieldKind, Person, PersonField } from "../types";
@@ -150,21 +154,21 @@ onMounted(async () => {
         <span><b>{{ totals.done }}</b> 已完成</span>
       </div>
       <div class="hact">
-        <button class="btn sm" @click="addingField = !addingField">＋ 字段</button>
-        <button class="btn sm" @click="adding = !adding">＋ 成员</button>
-        <button class="btn primary sm" @click="exportCsv">⬇ 导出 CSV</button>
+        <Button variant="outline" size="sm" @click="addingField = !addingField"><Plus :size="14" />字段</Button>
+        <Button variant="outline" size="sm" @click="adding = !adding"><Plus :size="14" />成员</Button>
+        <Button size="sm" @click="exportCsv"><Download :size="14" />导出 CSV</Button>
       </div>
     </div>
     <div v-if="adding" class="addbox">
-      <input v-model="newName" class="field smf" placeholder="成员姓名，回车添加" @keyup.enter="createPerson" @keyup.esc="adding = false" />
-      <button class="btn sm primary" @click="createPerson">添加</button>
+      <Input v-model="newName" class="field smf" placeholder="成员姓名，回车添加" @keyup.enter="createPerson" @keyup.esc="adding = false" />
+      <Button size="sm" @click="createPerson">添加</Button>
     </div>
     <div v-if="addingField" class="addbox wide">
-      <input v-model="newFieldLabel" class="field smf" placeholder="新字段名，如：工位 / 银行卡号" @keyup.enter="createField" @keyup.esc="addingField = false" />
-      <select v-model="newFieldKind" class="field smf sel">
+      <Input v-model="newFieldLabel" class="field smf" placeholder="新字段名，如：工位 / 银行卡号" @keyup.enter="createField" @keyup.esc="addingField = false" />
+      <NativeSelect v-model="newFieldKind" class="field smf sel">
         <option v-for="k in KIND_OPTIONS" :key="k.v" :value="k.v">{{ k.t }}</option>
-      </select>
-      <button class="btn sm primary" @click="createField">添加字段</button>
+      </NativeSelect>
+      <Button size="sm" @click="createField">添加字段</Button>
       <span class="fhint">敏感字段在界面默认打码，且永远不会进入 CSV 导出</span>
     </div>
     <p v-if="fieldMsg" class="tip err">{{ fieldMsg }}</p>
@@ -177,7 +181,7 @@ onMounted(async () => {
           <div class="ring" :style="{ '--p': r.pct }"><span class="pv">{{ r.pct }}%</span></div>
         </div>
         <template v-if="editingId === r.p.id">
-          <input class="name-edit" v-model="editName" @keyup.enter="commitRename(r.p.id)" @blur="commitRename(r.p.id)" />
+          <Input class="name-edit" v-model="editName" @keyup.enter="commitRename(r.p.id)" @blur="commitRename(r.p.id)" />
         </template>
         <div v-else class="name" @click="focus(r.p.name)">{{ r.p.name || "未命名" }}</div>
         <div class="load"><div class="fill" :style="{ width: Math.min(100, r.active * 18) + '%' }" /></div>
@@ -191,35 +195,35 @@ onMounted(async () => {
           <div v-for="f in editFields" :key="f.key" class="pf">
             <span class="pfl" :title="f.label">{{ f.label }}</span>
             <template v-if="f.kind === 'Secret'">
-              <input
+              <Input
                 class="pfi secret"
                 :type="editingSecret === secKey(r.p, f) ? 'password' : 'text'"
                 :readonly="editingSecret !== secKey(r.p, f)"
-                :value="editingSecret === secKey(r.p, f) ? secretDraft : maskValue(f, valueOf(r.p, f.key))"
+                :model-value="editingSecret === secKey(r.p, f) ? secretDraft : maskValue(f, valueOf(r.p, f.key))"
                 :placeholder="editingSecret === secKey(r.p, f) ? '输入新值，失焦保存' : '未填写（点击输入）'"
                 autocomplete="off"
                 @focus="beginSecret(r.p, f)"
-                @input="(e: any) => (secretDraft = e.target.value)"
+                @update:model-value="(v) => (secretDraft = String(v))"
                 @keyup.enter="(e: any) => e.target.blur()"
                 @keyup.esc="cancelSecret"
                 @blur="commitSecret(r.p, f)"
               />
             </template>
             <template v-else-if="f.kind === 'Enum'">
-              <select class="pfi sel" :value="valueOf(r.p, f.key)" @change="(e: any) => commitField(r.p, f, e.target.value)">
+              <NativeSelect class="pfi sel" :model-value="valueOf(r.p, f.key)" @change="(e: any) => commitField(r.p, f, e.target.value)">
                 <option value="">未填写</option>
                 <option v-for="o in f.options ?? []" :key="o" :value="o">{{ o }}</option>
-              </select>
+              </NativeSelect>
             </template>
             <template v-else>
-              <input
+              <Input
                 class="pfi"
-                :value="valueOf(r.p, f.key)"
+                :model-value="valueOf(r.p, f.key)"
                 :placeholder="f.label"
                 @change="(e: any) => commitField(r.p, f, e.target.value)"
               />
             </template>
-            <button v-if="!f.builtin" class="fx" title="删除该自定义字段" @click="removeField(f)">✕</button>
+            <button v-if="!f.builtin" class="fx" title="删除该自定义字段" @click="removeField(f)"><X :size="12" /></button>
           </div>
           <div v-if="!editFields.length" class="free">还没有字段，点右上角「＋ 字段」添加</div>
         </div>
@@ -229,8 +233,10 @@ onMounted(async () => {
           <div v-if="!r.activeList.length" class="free">当前无进行中任务</div>
         </div>
         <div class="pacts">
-          <button class="mini" @click="startRename(r.p.id, r.p.name)">✎ 改名</button>
-          <button class="mini del" @click="confirmDel === r.p.id ? actions.removePerson(r.p.id) : (confirmDel = r.p.id)">{{ confirmDel === r.p.id ? '确认删除?' : '✕ 移除' }}</button>
+          <button class="mini" @click="startRename(r.p.id, r.p.name)"><Pencil :size="12" />改名</button>
+          <button class="mini del" @click="confirmDel === r.p.id ? actions.removePerson(r.p.id) : (confirmDel = r.p.id)">
+            <X :size="12" />{{ confirmDel === r.p.id ? '确认删除?' : '移除' }}
+          </button>
         </div>
       </div>
       <div v-if="rows.length === 0" class="empty">还没有成员，点「＋ 成员」添加</div>
@@ -261,7 +267,7 @@ onMounted(async () => {
 .ring .pv { width: 34px; height: 34px; border-radius: 50%; background: var(--panel); display: grid; place-items: center; font-size: 11px; font-weight: 800; color: var(--text); }
 .name { font-size: 17px; font-weight: 700; color: var(--text); margin: 12px 0 6px; cursor: pointer; }
 .name:hover { color: var(--brand); }
-.name-edit { font-size: 16px; font-weight: 700; margin: 12px 0 6px; border: 1px solid var(--brand); background: var(--input); color: var(--text); border-radius: 8px; padding: 3px 8px; width: 100%; outline: none; }
+.name-edit { height: 32px; font-size: 16px; font-weight: 700; margin: 12px 0 6px; border: 1px solid var(--brand); background: var(--input); color: var(--text); border-radius: 8px; padding: 3px 8px; width: 100%; outline: none; }
 .load { height: 6px; background: var(--chip); border-radius: 3px; overflow: hidden; margin-bottom: 12px; }
 .fill { height: 100%; background: var(--brand); border-radius: 3px; }
 .stats { display: flex; gap: 12px; font-size: 11px; color: var(--text-3); flex-wrap: wrap; }
@@ -270,11 +276,12 @@ onMounted(async () => {
 .pfields { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
 .pf { display: flex; align-items: center; gap: 6px; }
 .pfl { font-size: 11px; color: var(--text-3); width: 52px; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pfi { flex: 1; border: 1px solid var(--border); background: var(--input); color: var(--text); border-radius: 8px; padding: 4px 8px; font-size: 12px; outline: none; min-width: 0; height: 28px; }
-.pfi:focus { border-color: var(--brand); }
-.pfi.secret { color: var(--text-2); letter-spacing: 0.4px; }
-.pfi.secret:read-only { cursor: pointer; }
-.fx { border: none; background: transparent; color: var(--text-4); font-size: 11px; width: 20px; height: 22px; border-radius: 6px; flex: none; padding: 0; }
+.pfi { flex: 1; height: 28px; border: 1px solid var(--border); background: var(--input); color: var(--text); border-radius: 8px; padding: 3px 8px; font-size: 12px; outline: none; min-width: 0; box-shadow: none; }
+:deep(.pfi:focus) { border-color: var(--brand); }
+:deep(.pfi.secret) { color: var(--text-2); letter-spacing: 0.4px; }
+:deep(.pfi.secret:read-only) { cursor: pointer; }
+.sel { padding: 0 22px 0 8px; }
+.fx { border: none; background: transparent; color: var(--text-4); width: 20px; height: 22px; border-radius: 6px; flex: none; padding: 0; display: grid; place-items: center; }
 .fx:hover { color: var(--danger); background: var(--danger-soft); }
 .tasks { margin-top: 12px; border-top: 1px solid var(--sep); padding-top: 10px; display: flex; flex-direction: column; gap: 6px; }
 .tk { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -282,7 +289,7 @@ onMounted(async () => {
 .tdot.od { background: var(--danger); }
 .more, .free { font-size: 11px; color: var(--text-4); padding-left: 2px; }
 .pacts { display: flex; justify-content: space-between; margin-top: 10px; }
-.mini { border: none; background: transparent; color: var(--text-4); cursor: pointer; font-size: 12px; padding: 3px 8px; border-radius: 7px; }
+.mini { border: none; background: transparent; color: var(--text-4); cursor: pointer; font-size: 12px; padding: 3px 8px; border-radius: 7px; display: inline-flex; align-items: center; gap: 4px; }
 .mini:hover { color: var(--text); background: var(--hover); }
 .mini.del:hover { color: var(--danger); background: var(--danger-soft); }
 .empty { grid-column: 1 / -1; text-align: center; padding: 60px; color: var(--text-3); }

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch, nextTick } from "vue";
-import { NModal } from "naive-ui";
+import { Search, CornerDownLeft } from "@lucide/vue";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { store, actions, listName } from "../store";
 
 const open = computed({
@@ -89,7 +91,10 @@ const list = computed<Act[]>(() => {
   return [...taskHits, ...create, ...cmdHits];
 });
 watch(list, () => (active.value = 0));
-watch(open, (v) => { if (!v) q.value = ""; });
+watch(open, (v) => {
+  if (!v) q.value = "";
+  else nextTick(() => (document.querySelector(".cp-q") as HTMLInputElement | null)?.focus());
+});
 
 const catOrder = ["任务", "创建", "导航", "筛选", "外观"];
 const grouped = computed(() => {
@@ -121,52 +126,59 @@ function onKey(e: KeyboardEvent) {
 </script>
 
 <template>
-  <NModal :show="open" @update:show="(v) => (open = v)" :auto-focus="true" transform-origin="center">
-    <div class="panel glass-strong anim-up" style="margin-top: 14vh">
-      <div class="qbox">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7" /><path d="M21 21l-4-4" /></svg>
-        <input
-          class="q"
-          v-model="q"
-          placeholder="搜索任务、命令、视图、筛选，或直接输入文字新建任务…"
-          @keydown="onKey"
-          @keyup.esc="open = false"
-        />
-        <span class="kbd">Enter ↵</span>
+  <Dialog :open="open" @update:open="(v: boolean) => (open = v)">
+    <DialogContent
+      :show-close-button="false"
+      class="cp-dialog block p-0 gap-0 w-[580px] max-w-[92vw] rounded-[18px] border border-[var(--border)] bg-[var(--panel)] shadow-[var(--sh-pop)]"
+    >
+      <DialogTitle class="sr-only">命令面板</DialogTitle>
+      <div class="panel anim-up">
+        <div class="qbox">
+          <Search :size="18" class="cp-icon" />
+          <Input
+            v-model="q"
+            class="q"
+            placeholder="搜索任务、命令、视图、筛选，或直接输入文字新建任务…"
+            @keydown="onKey"
+            @keyup.esc="open = false"
+          />
+          <span class="kbd">Enter ↵</span>
+        </div>
+        <div class="list">
+          <template v-for="grp in grouped" :key="grp.cat">
+            <div class="cat">{{ grp.cat }}</div>
+            <div
+              v-for="it in grp.items"
+              :key="it.idx"
+              :id="'cp-' + it.idx"
+              class="row"
+              :class="{ on: active === it.idx }"
+              @mouseenter="active = it.idx"
+              @click="fire(it.idx)"
+            >
+              <span class="dot" />
+              <span class="lbl">{{ it.a.label }}</span>
+              <span v-if="it.a.hint" class="meta">{{ it.a.hint }}</span>
+              <CornerDownLeft v-if="active === it.idx" :size="13" class="hint" />
+            </div>
+          </template>
+          <div v-if="!list.length" class="nores">无匹配命令</div>
+        </div>
+        <div class="tip">
+          <span>↑↓ 选择</span><span>↵ 执行</span><span>Esc 关闭</span><span>Ctrl+K 开关</span>
+        </div>
       </div>
-      <div class="list">
-        <template v-for="grp in grouped" :key="grp.cat">
-          <div class="cat">{{ grp.cat }}</div>
-          <div
-            v-for="it in grp.items"
-            :key="it.idx"
-            :id="'cp-' + it.idx"
-            class="row"
-            :class="{ on: active === it.idx }"
-            @mouseenter="active = it.idx"
-            @click="fire(it.idx)"
-          >
-            <span class="dot" />
-            <span class="lbl">{{ it.a.label }}</span>
-            <span v-if="it.a.hint" class="meta">{{ it.a.hint }}</span>
-            <span v-if="active === it.idx" class="hint">↵</span>
-          </div>
-        </template>
-        <div v-if="!list.length" class="nores">无匹配命令</div>
-      </div>
-      <div class="tip">
-        <span>↑↓ 选择</span><span>↵ 执行</span><span>Esc 关闭</span><span>Ctrl+K 开关</span>
-      </div>
-    </div>
-  </NModal>
+    </DialogContent>
+  </Dialog>
 </template>
 
 <style scoped>
-.panel { width: 580px; max-width: 92vw; border-radius: 18px; padding: 14px; }
+.panel { padding: 14px; }
 .qbox { display: flex; align-items: center; gap: 10px; padding: 4px 12px; border-radius: 12px; background: var(--input); border: 1px solid var(--border); }
-.qbox svg { width: 18px; height: 18px; color: var(--text-3); }
-.q { flex: 1; border: none; background: transparent; outline: none; color: var(--text); font-size: 15px; height: 42px; min-width: 0; }
-.q::placeholder { color: var(--text-4); }
+.qbox .cp-icon { color: var(--text-3); flex: none; }
+.qbox .q { flex: 1; border: none; background: transparent; outline: none; box-shadow: none; color: var(--text); font-size: 15px; height: 42px; min-width: 0; padding: 0; }
+.qbox .q::placeholder { color: var(--text-4); }
+.qbox :deep(.q:focus-visible) { border: none; box-shadow: none; ring: 0; }
 .kbd { font-size: 11px; color: var(--text-3); background: var(--chip); padding: 3px 8px; border-radius: 7px; flex: none; }
 .list { margin-top: 10px; max-height: 360px; overflow-y: auto; }
 .cat { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-4); padding: 8px 10px 4px; }
@@ -176,7 +188,7 @@ function onKey(e: KeyboardEvent) {
 .lbl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .meta { font-size: 11px; color: var(--text-4); flex: none; }
 .row.on .meta { color: var(--brand); opacity: 0.8; }
-.hint { color: var(--brand); font-weight: 700; flex: none; }
+.hint { color: var(--brand); flex: none; }
 .nores { padding: 30px; text-align: center; color: var(--text-3); font-size: 13px; }
 .tip { display: flex; gap: 16px; font-size: 11px; color: var(--text-3); padding: 10px 6px 2px; border-top: 1px solid var(--sep); margin-top: 8px; }
 </style>

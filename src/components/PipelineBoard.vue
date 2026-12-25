@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { ref, watch, computed } from "vue";
+import { ChevronLeft, ChevronRight, Pencil, Plus, X } from "@lucide/vue";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { VueDraggable } from "vue-draggable-plus";
 import type { Requirement } from "../types";
 import { store, actions, sortedStages, activeRequirements, hexOf, readableOn } from "../store";
@@ -59,11 +62,11 @@ const total = computed(() => activeRequirements.value.length);
     <header class="hd">
       <div class="add glass-row">
         <span class="plus">＋</span>
-        <input v-model="newTitle" class="add-input" placeholder="新需求，回车创建" @keyup.enter="submitNew" />
-        <button class="btn primary sm" @click="submitNew">创建</button>
+        <Input v-model="newTitle" class="add-input" placeholder="新需求，回车创建" @keyup.enter="submitNew" />
+        <Button size="sm" @click="submitNew">创建</Button>
       </div>
-      <button class="btn sm" @click="addingStage = !addingStage">＋ 阶段</button>
-      <input
+      <Button variant="outline" size="sm" @click="addingStage = !addingStage"><Plus :size="14" />阶段</Button>
+      <Input
         v-if="addingStage"
         v-model="stageName"
         class="field smf"
@@ -80,16 +83,16 @@ const total = computed(() => activeRequirements.value.length);
         <div class="col-h">
           <span class="ch-dot" />
           <template v-if="editingStage === col.id">
-            <input v-model="editName" class="ch-rename" @keyup.enter="commitRename(col.id!)" @blur="commitRename(col.id!)" />
+            <Input v-model="editName" class="ch-rename" @keyup.enter="commitRename(col.id!)" @blur="commitRename(col.id!)" />
           </template>
           <span v-else class="ch-nm">{{ col.name }}</span>
           <span class="cnt" :style="{ background: col.color, color: readableOn(col.color) }">{{ col.reqs.length }}</span>
           <div v-if="col.id != null" class="ch-acts">
-            <button class="mini" title="左移" @click="actions.moveStage(col.id, -1)">‹</button>
-            <button class="mini" title="右移" @click="actions.moveStage(col.id, 1)">›</button>
-            <button class="mini" title="改名" @click="editingStage = col.id; editName = col.name">✎</button>
+            <button class="mini" title="左移" @click="actions.moveStage(col.id, -1)"><ChevronLeft :size="13" /></button>
+            <button class="mini" title="右移" @click="actions.moveStage(col.id, 1)"><ChevronRight :size="13" /></button>
+            <button class="mini" title="改名" @click="editingStage = col.id; editName = col.name"><Pencil :size="12" /></button>
             <button class="mini del" title="删除阶段" @click="confirmDel === col.id ? actions.removeStage(col.id) : (confirmDel = col.id)">
-              {{ confirmDel === col.id ? '确认?' : '✕' }}
+              <template v-if="confirmDel === col.id">确认?</template><X v-else :size="12" />
             </button>
           </div>
         </div>
@@ -123,7 +126,8 @@ const total = computed(() => activeRequirements.value.length);
 .hint { font-size: 12px; color: var(--text-3); }
 .glass-row { display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 14px; border-radius: var(--r-card); background: var(--panel); border: 1px solid var(--border); box-shadow: var(--sh-card); flex: 1; max-width: 420px; }
 .plus { font-size: 18px; color: var(--brand); font-weight: 700; }
-.add-input { flex: 1; border: none; background: transparent; outline: none; color: var(--text); font-size: 14px; }
+.add-input { flex: 1; height: 30px; border: none; background: transparent; outline: none; box-shadow: none; color: var(--text); font-size: 14px; padding: 0; }
+:deep(.add-input:focus-visible) { outline: none; box-shadow: none; }
 .add-input::placeholder { color: var(--text-4); }
 .smf { height: 30px; }
 .board { display: flex; gap: 12px; align-items: stretch; overflow-x: auto; flex: 1; min-height: 0; padding-bottom: 10px; }
@@ -131,11 +135,11 @@ const total = computed(() => activeRequirements.value.length);
 .col-h { display: flex; align-items: center; gap: 6px; padding: 10px 10px; font-weight: 700; font-size: 13px; border-bottom: 1px solid var(--sep); }
 .ch-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); flex: none; }
 .ch-nm { flex: 1; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ch-rename { flex: 1; border: 1px solid var(--brand); background: var(--input); color: var(--text); border-radius: 7px; padding: 2px 6px; font-size: 13px; outline: none; min-width: 0; }
+.ch-rename { flex: 1; height: 26px; border: 1px solid var(--brand); background: var(--input); color: var(--text); border-radius: 7px; padding: 2px 6px; font-size: 13px; outline: none; min-width: 0; box-shadow: none; }
 .cnt { border-radius: 10px; padding: 1px 8px; font-size: 12px; font-weight: 700; }
 .ch-acts { display: none; gap: 1px; }
 .col:hover .ch-acts { display: inline-flex; }
-.mini { border: none; background: transparent; color: var(--text-4); cursor: pointer; font-size: 12px; padding: 2px 4px; border-radius: 5px; white-space: nowrap; }
+.mini { border: none; background: transparent; color: var(--text-4); cursor: pointer; font-size: 12px; padding: 2px 4px; border-radius: 5px; white-space: nowrap; display: inline-flex; align-items: center; }
 .mini:hover { color: var(--text); background: var(--hover); }
 .mini.del:hover { color: var(--danger); }
 .col-body { flex: 1; min-height: 70px; padding: 10px; overflow-y: auto; display: flex; flex-direction: column; gap: 9px; }
