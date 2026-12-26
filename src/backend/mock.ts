@@ -453,9 +453,9 @@ export function mockInvoke(cmd: string, a: Record<string, unknown>): AppData {
       let span: number;
       let startD: Date;
       if (zoom === 0) {
-        // 日档：今天前后各 2 天
-        span = 5;
-        startD = new Date(n.getFullYear(), n.getMonth(), n.getDate() - 2);
+        // 日档：与 core 对齐——窗口仅锚点当天，底部为 24 小时刻度
+        span = 1;
+        startD = new Date(n.getFullYear(), n.getMonth(), n.getDate());
       } else if (zoom === 1) {
         span = 14;
         startD = new Date(n.getFullYear(), n.getMonth(), n.getDate() - 3);
@@ -469,6 +469,13 @@ export function mockInvoke(cmd: string, a: Record<string, unknown>): AppData {
       const startTs = Math.floor(startD.getTime() / 1000);
       const dow = ["日", "一", "二", "三", "四", "五", "六"];
       const bottom: unknown[] = [];
+      if (zoom === 0) {
+        // 日档：24 小时刻度（与 core 日档窗口=1 天对齐）
+        const hourW = pxPerDay / 24;
+        const isoDay = `${startD.getFullYear()}-${String(startD.getMonth() + 1).padStart(2, "0")}-${String(startD.getDate()).padStart(2, "0")}`;
+        for (let h = 0; h < 24; h++)
+          bottom.push({ label: String(h).padStart(2, "0"), sub: "", x: h * hourW, width: hourW, is_weekend: false, date: isoDay });
+      } else
       for (let i = 0; i < span; i++) {
         const d = new Date(startD);
         d.setDate(startD.getDate() + i);

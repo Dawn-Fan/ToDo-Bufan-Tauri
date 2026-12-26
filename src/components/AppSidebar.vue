@@ -3,7 +3,7 @@ import { ref, computed, type Component } from "vue";
 import {
   Archive, ArchiveRestore, ArrowDown, ArrowUp, CalendarDays, CircleCheck,
   ChevronDown, ChevronRight, Clock, Inbox, ListFilter, Pencil, Plus,
-  Trash2, TriangleAlert, X,
+  Trash2, TriangleAlert, X, Tag,
 } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -55,6 +55,22 @@ function onListClick(id: number) {
   if (store.filter === "trash") store.filter = "all";
   actions.setList(id);
 }
+
+// 标签单独筛选：侧栏「清单」下直接按标签过滤任务（与行内标签点选共用 store.tagFilter）
+const tagRows = computed(() => {
+  const defs = (store.data?.tags as { name: string; color: number }[] | undefined) ?? [];
+  const todos = store.data?.todos ?? [];
+  return defs
+    .map((d) => ({
+      name: d.name,
+      color: hexOf(d.color),
+      count: todos.filter((t) => !t.deleted_at && !t.completed && (t.tags ?? []).includes(d.name)).length,
+    }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "zh-CN"));
+});
+function toggleTagFilter(name: string) {
+  store.tagFilter = store.tagFilter === name ? null : name;
+}
 </script>
 
 <template>
@@ -65,7 +81,7 @@ function onListClick(id: number) {
         v-for="s in smart"
         :key="s.key"
         class="item"
-        :class="{ on: store.filter === s.key && store.activeList === null && store.activeView === 'tasks' }"
+        :class="{ on: store.filter === s.key && store.activeList === null }"
         @click="actions.setFilter(s.key)"
       >
         <span class="ic"><component :is="s.icon" :size="17" :stroke-width="1.9" /></span>

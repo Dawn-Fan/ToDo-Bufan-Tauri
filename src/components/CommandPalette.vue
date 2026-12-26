@@ -24,7 +24,7 @@ const FILTERS: { f: "all" | "today" | "scheduled" | "overdue" | "done" | "inbox"
 ];
 const all: Act[] = [
   ...VIEWS.map((v) => ({ label: `视图 · ${v.t}`, cat: "导航", run: () => actions.setView(v.v) })),
-  ...FILTERS.map((f) => ({ label: `筛选 · ${f.t}`, cat: "筛选", run: () => actions.setFilter(f.f) })),
+  ...FILTERS.map((f) => ({ label: `筛选 · ${f.t}`, cat: "筛选", run: () => { actions.setView("tasks"); actions.setFilter(f.f); } })),
   { label: "切换深色 / 浅色主题", cat: "外观", run: () => actions.setDark(!store.data?.settings?.dark) },
   { label: "流畅模式开关", cat: "外观", run: () => actions.setSettings({ smooth_mode: !store.data?.settings?.smooth_mode }) },
   { label: "默认视图 · 任务", cat: "外观", run: () => actions.setSettings({ default_view: 0 }) },
@@ -78,6 +78,7 @@ const list = computed<Act[]>(() => {
       hint: listName(t.list_id) + (t.completed ? " · 已完成" : ""),
       run: () => {
         store.showCompleted = true;
+        actions.setView("tasks");
         actions.setFilter("all");
         actions.openTodo(t.id);
       },

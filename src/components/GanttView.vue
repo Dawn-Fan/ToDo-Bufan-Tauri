@@ -92,19 +92,22 @@ function onBarMove(e: PointerEvent) {
 function onBarUp() {
   const d = drag.value;
   drag.value = null;
-  if (!d) return;
-  const pxD = gd.value?.px_per_day || 1;
-  const deltaDays = Math.round(d.dx / pxD);
-  if (!deltaDays) return;
+  if (!d || !gd.value) return;
+  const pxD = gd.value.px_per_day || 1;
   const t = todoById(d.id);
   if (!t) return;
   const DAY = 86400;
+  // 与 core drag_delta_secs 语义对齐：日档按小时量化（窗口仅一天，按天取整会把任何拖动归零），周/月档按天量化
+  let delta: number;
+  if (gd.value.zoom === 0) delta = Math.round(d.dx / (pxD / 24)) * 3600;
+  else delta = Math.round(d.dx / pxD) * DAY;
+  if (!delta) return;
   const hasStart = !!t.start_at;
   const hasDue = !!t.due_at;
   if (!hasStart && !hasDue) return;
   const patch: Record<string, unknown> = {};
-  if (hasStart) patch.start_at = (t.start_at as number) + deltaDays * DAY;
-  if (hasDue) patch.due_at = (t.due_at as number) + deltaDays * DAY;
+  if (hasStart) patch.start_at = (t.start_at as number) + delta;
+  if (hasDue) patch.due_at = (t.due_at as number) + delta;
   actions.updateTodo(d.id, patch);
 }
 </script>

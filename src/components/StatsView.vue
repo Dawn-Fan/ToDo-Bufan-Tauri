@@ -44,6 +44,8 @@ const statCards = computed(() => [
 
 const byList = computed(() => {
   const m = new Map<number, number>();
+  // 先把所有未归档清单计入（空清单为 0），保证「按清单分布」数据完整
+  for (const l of store.data?.lists ?? []) if (!l.archived) m.set(l.id, 0);
   for (const t of activeTodos()) m.set(t.list_id, (m.get(t.list_id) ?? 0) + 1);
   return [...m.entries()].map(([id, value]) => ({
     name: store.data?.lists.find((l) => l.id === id)?.name ?? "?",
@@ -52,13 +54,22 @@ const byList = computed(() => {
   }));
 });
 
+const listCountOf = (name: string) => byList.value.find((x) => x.name === name)?.value ?? 0;
+
 const pieOption = computed(() => ({
-  tooltip: { trigger: "item", backgroundColor: tipBg.value, textStyle: { color: axisText.value }, borderColor: "transparent" },
+  tooltip: { trigger: "item", formatter: "{b}：{c} 项 ({d}%)", backgroundColor: tipBg.value, textStyle: { color: axisText.value }, borderColor: "transparent" },
+  legend: {
+    type: "scroll", orient: "vertical", right: 2, top: "middle",
+    itemWidth: 9, itemHeight: 9, itemGap: 8, icon: "circle",
+    textStyle: { color: axisText.value, fontSize: 11 },
+    formatter: (name: string) => `${name}  ${listCountOf(name)}`,
+  },
   series: [{
-    type: "pie", radius: ["52%", "78%"], center: ["50%", "50%"], avoidLabelOverlap: true,
+    type: "pie", radius: ["46%", "72%"], center: ["34%", "50%"], avoidLabelOverlap: true,
     itemStyle: { borderColor: tipBg.value, borderWidth: 3, borderRadius: 6 },
     label: { show: true, formatter: "{b}\n{d}%", color: axisText.value, fontSize: 11 },
-    labelLine: { length: 8, length2: 8 },
+    labelLine: { length: 6, length2: 6 },
+    emphasis: { label: { show: true } },
     data: byList.value,
   }],
 }));

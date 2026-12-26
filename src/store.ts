@@ -91,7 +91,7 @@ const nav = {
     // 进入智能视图时清空“按清单”过滤，避免双重过滤造成空列表
     if (f === "inbox") store.activeList = 1;
     else if (f !== "trash") store.activeList = null;
-    if (store.activeView !== "tasks") store.activeView = "tasks";
+    // 注意：只更新筛选状态，不劫持当前视图（修：日历/甘特等视图点筛选会误跳任务清单）
   },
   setQuery: (q: string) => {
     store.query = q;
