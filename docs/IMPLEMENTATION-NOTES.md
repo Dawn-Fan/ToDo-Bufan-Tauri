@@ -186,7 +186,7 @@ mock 的 `gantt_data` 只给「按天刻度 + 起止算条」的近似（预览�
 触发点两处：① `App.vue::maybeDailyDigest()` 在启动加载数据后执行，仅当 `settings.daily_digest` 开启、当天未尝试过
 （`localStorage` 键 `todo-bufan.digest.YYYY-MM-DD`）、且摘要（逾期 / 待验收 / 被阻塞）大于 0 时推送一次；
 ② `RemindersView.vue` 的「推送今日摘要」按钮随时手动触发并反馈结果。
-边界：没有后台常驻定时器，应用未运行不会提醒；核心 `AppData.last_digest` 尚无命令写入，去重在前端本地存储完成。
+边界：没有后台常驻定时器，应用未运行不会提醒；发送成功后经 `mark_digest` 命令把当天日期落盘到 `AppData.last_digest`，`maybeDailyDigest` 先比对该字段、再叠加前端 `localStorage` 按日 key，构成双重去重（详见 [HANDOFF.md](HANDOFF.md) §8.2）。
 文档与发布说明只能写「启动每日一次 / 手动推送，需系统通知授权」，不得写成「后台定时推送 / 必定弹出」。
 
 ### 8.2 人员 CSV 的敏感列过滤在生成层（决策）
