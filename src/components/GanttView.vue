@@ -56,6 +56,9 @@ watch(savedZoom, (z) => {
   if (z !== zoom.value) zoom.value = z;
 });
 
+function setZoom(z: number) {
+  zoom.value = z;
+}
 function pan(dir: number) {
   offset.value += dir * (zoom.value === 0 ? 1 : zoom.value === 1 ? 14 : 1);
 }
@@ -130,7 +133,14 @@ function onBarUp() {
 
     <div ref="wrap" class="gantt glass-strong">
       <p v-if="loading" class="ld">计算排程…</p>
-      <div v-else-if="!gd || !gd.bars.length" class="empty">暂无带起止日期的任务</div>
+      <div v-else-if="!gd || !gd.bars.length" class="empty">
+        {{ gd && gd.zoom === 0 ? "日视图只显示落在当天的任务——今天没有带日期的任务" : "暂无带起止日期的任务" }}
+        <template v-if="gd && gd.zoom === 0">
+          ，可切到
+          <button class="lnk" @click="setZoom(1)">周视图</button>
+          查看前后安排
+        </template>
+      </div>
       <div v-else ref="scrollEl" class="scroll" @pointermove="onBarMove" @pointerup="onBarUp">
         <div class="inner" :style="{ width: NAME_W + gd.total_width + 'px' }">
           <!-- 表头 -->
@@ -198,6 +208,7 @@ function onBarUp() {
 .hint { font-size: 12px; }
 .gantt { border-radius: var(--r-card); overflow: hidden; flex: 1; min-height: 0; position: relative; }
 .ld, .empty { padding: 50px; text-align: center; color: var(--text-3); font-size: 13px; }
+.empty .lnk { border: none; background: none; color: var(--brand-solid); font: inherit; cursor: pointer; text-decoration: underline; padding: 0; }
 .scroll { overflow: auto; height: 100%; touch-action: none; }
 .inner { position: relative; }
 .hrow { display: flex; position: sticky; top: 0; z-index: 4; background: var(--solid); }
