@@ -57,7 +57,7 @@ watch(savedZoom, (z) => {
 });
 
 function pan(dir: number) {
-  offset.value += dir * (zoom.value === 0 ? 5 : zoom.value === 1 ? 14 : 1);
+  offset.value += dir * (zoom.value === 0 ? 1 : zoom.value === 1 ? 14 : 1);
 }
 function goToday() {
   offset.value = 0;

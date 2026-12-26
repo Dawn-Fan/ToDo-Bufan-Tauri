@@ -489,7 +489,7 @@ export function mockInvoke(cmd: string, a: Record<string, unknown>): AppData {
           date: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`,
         });
       }
-      const top = [{ label: `${startD.getFullYear()} 年 ${startD.getMonth() + 1} 月`, x: 0, width: span * pxPerDay }];
+      const top = [{ label: zoom === 0 ? `${startD.getMonth() + 1} 月 ${startD.getDate()} 日` : `${startD.getFullYear()} 年 ${startD.getMonth() + 1} 月`, x: 0, width: span * pxPerDay }];
       const todayTs = new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime() / 1000;
       const todayIdx = Math.round((todayTs - startTs) / 86400);
       const now = Math.floor(Date.now() / 1000);
@@ -520,7 +520,7 @@ export function mockInvoke(cmd: string, a: Record<string, unknown>): AppData {
         zoom_label: zoom === 0 ? "日" : zoom === 1 ? "周" : "月",
         start: startD.toISOString().slice(0, 10),
         end: "",
-        today_x: todayIdx >= 0 && todayIdx < span ? todayIdx * pxPerDay : null,
+        today_x: zoom === 0 ? (todayIdx === 0 ? ((now - startTs) / 86400) * pxPerDay : null) : todayIdx >= 0 && todayIdx < span ? todayIdx * pxPerDay : null,
         top,
         bottom,
         bars,
