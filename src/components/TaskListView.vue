@@ -55,6 +55,10 @@ const sortOpts: { k: SortKey; t: string }[] = [
 const tagLimit = computed(() => Math.max(1, store.data?.settings?.tags_per_row ?? 3));
 const shownTags = (t: Todo) => (t.tags ?? []).slice(0, tagLimit.value);
 const hiddenTags = (t: Todo) => (t.tags ?? []).slice(tagLimit.value);
+// 标签单独筛选：点击行内标签只看带该标签的任务，再点一次取消
+function toggleTag(tag: string) {
+  store.tagFilter = store.tagFilter === tag ? null : tag;
+}
 const groupOpts: { k: GroupKey; t: string }[] = [
   { k: "none", t: "不分组" }, { k: "priority", t: "按优先级" }, { k: "list", t: "按清单" }, { k: "semantic", t: "按语义" },
 ];
@@ -132,6 +136,13 @@ function act(fn: () => void) {
           <Search :size="16" />
           <Input v-model="store.query" class="s-input" placeholder="搜索任务 / 负责人 / 标签…" />
         </div>
+        <button
+          v-if="store.tagFilter"
+          class="chip tag on"
+          :style="{ background: tagColor(store.tagFilter), color: readableOn(tagColor(store.tagFilter)) }"
+          :title="'点击取消标签筛选：' + store.tagFilter"
+          @click="toggleTag(store.tagFilter)"
+        >{{ store.tagFilter }} ✕</button>
         <div class="seg">
           <button v-for="o in sortOpts" :key="o.k" :class="{ on: store.sortBy === o.k }" @click="actions.setSort(o.k)">{{ o.t }}</button>
         </div>
@@ -229,7 +240,10 @@ function act(fn: () => void) {
                   v-for="tag in shownTags(t)"
                   :key="tag"
                   class="chip tag"
+                  :class="{ on: store.tagFilter === tag }"
                   :style="{ background: tagColor(tag), color: readableOn(tagColor(tag)) }"
+                  :title="'点击只看该标签的任务'"
+                  @click.stop="toggleTag(tag)"
                 >{{ tag }}</span>
                 <span
                   v-if="hiddenTags(t).length"
@@ -333,7 +347,8 @@ function act(fn: () => void) {
 .chip.req { background: var(--brand-soft); color: var(--brand); }
 .chip.dep { background: var(--warn-soft); color: var(--warn); font-weight: 600; }
 .chip.blocked { background: var(--danger-soft); color: var(--danger); font-weight: 600; }
-.chip.tag { color: #fff; }
+.chip.tag { color: #fff; cursor: pointer; }
+.chip.tag.on { box-shadow: 0 0 0 2px var(--brand-solid), 0 0 0 4px color-mix(in srgb, var(--brand-solid) 25%, transparent); }
 .chip.tag.more { background: var(--chip); color: var(--text-2); cursor: help; }
 .right { display: flex; align-items: center; gap: 10px; }
 .due { font-size: 12px; padding: 3px 9px; border-radius: 10px; background: var(--chip); color: var(--text-2); white-space: nowrap; }

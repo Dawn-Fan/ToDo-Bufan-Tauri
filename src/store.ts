@@ -36,6 +36,8 @@ interface State {
   // 任务视图：智能筛选 / 搜索 / 排序 / 分组 / 显示已完成
   filter: SmartFilter;
   query: string;
+  // 标签单独筛选：点任务行上的标签即只看带该标签的任务；null 表示未启用
+  tagFilter: string | null;
   sortBy: SortKey;
   groupBy: GroupKey;
   showCompleted: boolean;
@@ -54,6 +56,7 @@ export const store = reactive<State>({
   paletteOpen: false,
   filter: "all",
   query: "",
+  tagFilter: null,
   sortBy: "smart",
   groupBy: "none",
   showCompleted: true,
@@ -361,6 +364,8 @@ export function taskViewTodos(): Todo[] {
   if (store.filter === "all" && !store.showCompleted) arr = arr.filter((t) => !t.completed);
   if (store.activeList != null && store.filter !== "inbox")
     arr = arr.filter((t) => t.list_id === store.activeList);
+  if (store.tagFilter)
+    arr = arr.filter((t) => (t.tags ?? []).includes(store.tagFilter as string));
   if (q)
     arr = arr.filter(
       (t) =>
@@ -473,7 +478,8 @@ export function tagColor(name: string): string {
 }
 export function relDue(ts?: number | null): { text: string; tone: "over" | "today" | "soon" | "normal" } | null {
   if (!ts) return null;
-  const diff = dayStart(ts) - dayStart(nowTs());
+  // dayStart 返回的是本地零点的 Unix 秒，差值需换算成天数再展示
+  const diff = Math.round((dayStart(ts) - dayStart(nowTs())) / DAY);
   if (diff < 0) return { text: `逾期 ${-diff} 天`, tone: "over" };
   if (diff === 0) return { text: "今天", tone: "today" };
   if (diff === 1) return { text: "明天", tone: "soon" };
