@@ -2,9 +2,15 @@
 
 本文件记录 [ToDo-Bufan-Tauri](https://github.com/Dawn-Fan/ToDo-Bufan-Tauri) 的正式发布历史，按版本倒序排列，采用「新增 / 变更 / 修复」分类，并标注对应的 [实现笔记](IMPLEMENTATION-NOTES.md) 小节与 [GitHub Releases](https://github.com/Dawn-Fan/ToDo-Bufan-Tauri/releases)。
 
-- **版本口径**：以 GitHub Release tag、`package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 为准，遵循 Semantic Versioning；当前版本 **v0.7.9**。
+- **版本口径**：以 GitHub Release tag、`package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 为准，遵循 Semantic Versioning；当前版本 **v0.7.10**。
 - **发布产物**：Windows x64 NSIS 安装包 `Todo-BuFan_<版本>_x64-setup.exe`（不提供 `.msi`）。安装包未做代码签名。
 - **数据兼容**：与 GPUI 原版 [ToDo-BuFan](https://github.com/Dawn-Fan/ToDo-BuFan) 共用 v11 本地数据（`%APPDATA%\todo-bufan\todos.json`），无需迁移。
+
+## v0.7.10
+
+**修复**
+- 统计视图三张图表高度塌缩/自增回环：`:deep(div)` 全局规则把 echarts 内部容器 `height:auto !important` 化导致画布 0 高（真机上图表区域空白，「按清单分布纳入空清单」无从谈起）；改为图表行固定 280px + 仅直接子元素参与布局，画布尺寸稳定可读（`StatsView.vue`）。
+- 甘特日视图无可拖对象时的引导：当日窗口内没有任务时原提示「暂无带起止日期的任务」有误导（任务在窗外而非无日期）；现按档位区分文案并提供「周视图」快捷切换（`GanttView.vue`）。
 
 ## v0.7.9
 
