@@ -18,9 +18,9 @@
 
 ## 下载与安装
 
-当前最新版本：**v0.7.8**（详见 [Releases](https://github.com/Dawn-Fan/ToDo-Bufan-Tauri/releases/latest) 与 [发布记](docs/RELEASE-NOTES.md)）。
+当前最新版本：**v0.7.9**（详见 [Releases](https://github.com/Dawn-Fan/ToDo-Bufan-Tauri/releases/latest) 与 [发布记](docs/RELEASE-NOTES.md)）。
 
-1. 下载 Release 附件中的 `Todo-BuFan_0.7.8_x64-setup.exe`（Windows x64 NSIS 安装程序）；
+1. 下载 Release 附件中的 `Todo-BuFan_0.7.9_x64-setup.exe`（Windows x64 NSIS 安装程序）；
 2. 双击安装并启动。
 
 > 当前仅发布 **NSIS `.exe` 安装包**，不提供 `.msi`。安装包未做代码签名，首次运行若出现 Windows SmartScreen 提示「已保护你的电脑」，请选择「更多信息」→「仍要运行」。
@@ -132,7 +132,7 @@ python scripts/check_design_tokens.py # 设计 token 对比度静态校验（32 
 | [docs/RELEASE-PROCESS.md](docs/RELEASE-PROCESS.md) | 版本号、发布流程与编码 / 打包规范 |
 | [docs/MIGRATION.md](docs/MIGRATION.md) | 换机使用、版本切换与数据目录迁移指南 |
 | [docs/HANDOFF.md](docs/HANDOFF.md) | 接手指引：速览、硬约束与防坑索引 |
-| [docs/RELEASE-NOTES.md](docs/RELEASE-NOTES.md) | 版本发布记（v0.3.0 – v0.7.8） |
+| [docs/RELEASE-NOTES.md](docs/RELEASE-NOTES.md) | 版本发布记（v0.3.0 – v0.7.9） |
 | [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) | 提交规范、变更铁律与验收流程 |
 
 ## 许可证

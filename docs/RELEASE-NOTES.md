@@ -2,9 +2,17 @@
 
 本文件记录 [ToDo-Bufan-Tauri](https://github.com/Dawn-Fan/ToDo-Bufan-Tauri) 的正式发布历史，按版本倒序排列，采用「新增 / 变更 / 修复」分类，并标注对应的 [实现笔记](IMPLEMENTATION-NOTES.md) 小节与 [GitHub Releases](https://github.com/Dawn-Fan/ToDo-Bufan-Tauri/releases)。
 
-- **版本口径**：以 GitHub Release tag、`package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 为准，遵循 Semantic Versioning；当前版本 **v0.7.8**。
+- **版本口径**：以 GitHub Release tag、`package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 为准，遵循 Semantic Versioning；当前版本 **v0.7.9**。
 - **发布产物**：Windows x64 NSIS 安装包 `Todo-BuFan_<版本>_x64-setup.exe`（不提供 `.msi`）。安装包未做代码签名。
 - **数据兼容**：与 GPUI 原版 [ToDo-BuFan](https://github.com/Dawn-Fan/ToDo-BuFan) 共用 v11 本地数据（`%APPDATA%\todo-bufan\todos.json`），无需迁移。
+
+## v0.7.9
+
+**修复**
+- 统计视图「按清单分布」数据不全：饼图此前仅纳入含任务的清单，空清单/归档外未派任务的清单缺失；现在所有未归档清单全部计入（空清单显示 0），并新增图例逐项展示计数（`StatsView.vue`）。
+- 清单（分组）视图无标签筛选入口：侧栏「清单」区下方新增「标签」筛选组，列出全部标签及在办计数，点击即按标签过滤（与任务行内标签点选共用 `store.tagFilter`）；分组视图经由 `taskViewTodos` 过滤链确认标签筛选在按清单分组态同样生效（`AppSidebar.vue`）。
+- 日历等其他视图点「今日」等智能筛选被强制跳转到任务清单：`setFilter` 不再劫持当前视图，仅更新筛选状态；命令面板的筛选/打开任务命令改为显式 `setView("tasks")`，行为不变（`store.ts` / `CommandPalette.vue` / `AppSidebar.vue` 高亮不再限定任务视图）。
+- 甘特图日视图无法拖拽改时间：日档窗口为 1 天、`px_per_day` 即整窗宽，前端按天取整使任何拖动被归零；现与 core `drag_delta_secs` 语义对齐——日档按小时（3600s）量化、周/月按天量化（`GanttView.vue`），并将浏览器 mock 日档对齐 Rust（1 天窗口 + 24 小时刻度，`mock.ts`）。
 
 ## v0.7.8
 
