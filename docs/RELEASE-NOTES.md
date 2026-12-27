@@ -2,9 +2,15 @@
 
 本文件记录 [ToDo-Bufan-Tauri](https://github.com/Dawn-Fan/ToDo-Bufan-Tauri) 的正式发布历史，按版本倒序排列，采用「新增 / 变更 / 修复」分类，并标注对应的 [实现笔记](IMPLEMENTATION-NOTES.md) 小节与 [GitHub Releases](https://github.com/Dawn-Fan/ToDo-Bufan-Tauri/releases)。
 
-- **版本口径**：以 GitHub Release tag、`package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 为准，遵循 Semantic Versioning；当前版本 **v0.7.11**。
+- **版本口径**：以 GitHub Release tag、`package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 为准，遵循 Semantic Versioning；当前版本 **v0.7.12**。
 - **发布产物**：Windows x64 NSIS 安装包 `Todo-BuFan_<版本>_x64-setup.exe`（不提供 `.msi`）。安装包未做代码签名。
 - **数据兼容**：与 GPUI 原版 [ToDo-BuFan](https://github.com/Dawn-Fan/ToDo-BuFan) 共用 v11 本地数据（`%APPDATA%\todo-bufan\todos.json`），无需迁移。
+
+## v0.7.12
+
+**改进 / 修复**
+- 甘特图支持边缘拖拽单独调整起止：拖条形左缘只改开始时间、右缘只改截止时间（带 ew-resize 光标提示、起止不交叉钳制），拖中部仍为整体平移；日档按小时、周/月按天量化（`GanttView.vue`）。
+- 最小化后托盘/任务栏无法唤回：最小化窗口的 `is_visible()` 仍为 true，托盘单击误走 hide 分支导致任务栏按钮消失且 `show()` 不解除最小化，窗口再也点不回来；现先判 `is_minimized()` 并 `unminimize()+show()+set_focus()`，托盘菜单「显示主窗口」同样补 `unminimize()`（`main.rs`）。
 
 ## v0.7.11
 
