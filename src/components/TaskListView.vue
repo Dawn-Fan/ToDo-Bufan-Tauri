@@ -358,13 +358,15 @@ function act(fn: () => void) {
 .g-hd { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: var(--text-3); margin: 4px 6px 8px; text-transform: uppercase; letter-spacing: 0.4px; }
 .g-dot { width: 10px; height: 10px; border-radius: 3px; }
 .g-cnt { background: var(--chip); border-radius: 10px; padding: 0 8px; font-size: 11px; color: var(--text-2); }
-.rows { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.rows { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0; background: var(--panel); border-radius: var(--r-card); box-shadow: var(--sh-card); overflow: hidden; }
 
 .row {
   display: flex; align-items: center; gap: 12px; padding: 0 14px; min-height: 56px;
-  animation: fadeUp 0.3s both; transition: border-color 0.14s, box-shadow 0.16s, background 0.14s; cursor: pointer;
+  animation: fadeUp 0.3s both; transition: background 0.14s; cursor: pointer;
+  border: none; border-radius: 0; box-shadow: none; border-bottom: 0.5px solid var(--separator);
 }
-.row:hover { border-color: var(--border-strong); box-shadow: var(--sh-panel); }
+.rows > .row:last-child { border-bottom: none; }
+.row:hover { background: var(--fill-2); }
 .row.done { opacity: 0.6; }
 .row.over .flag { background: var(--danger) !important; }
 .cb {
