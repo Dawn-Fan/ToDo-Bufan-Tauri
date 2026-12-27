@@ -473,10 +473,10 @@ export function readableOn(hex: string): string {
   return onWhite >= onDark ? "#ffffff" : "#1c2032";
 }
 export const priColor: Record<string, string> = {
-  High: "#c8402a",
+  High: "#d70015",
   Medium: "#9a5b00",
-  Low: "#2b6cb0",
-  None: "#636b88",
+  Low: "#0062ce",
+  None: "#6d6d72",
 };
 export function tagColor(name: string): string {
   const tg = (store.data?.tags as { name: string; color: number }[] | undefined)?.find(

@@ -1,6 +1,6 @@
-/* ===================== Todo不烦 · 专业工具感设计系统（B 方向） ===================== */
-/* 原则：低饱和中性底 + 单一品牌蓝强调 + 高信息密度；无光斑 / 无背景模糊 / 无装饰渐变。
-   文本与语义色按 WCAG AA 校准（正文 ≥4.5:1，非文本 ≥3:1），见 docs/DESIGN-TOKENS.md。 */
+/* ===================== Todo不烦 · Apple HIG 设计系统（apple-design-skill 对齐） ===================== */
+/* 原则：Apple 语义色令牌（label/separator/systemGray）+ SF 字号 + 克制强调色 + 分组内嵌表面；
+   文本对比按 WCAG AA / Apple 4.5:1 校准。令牌值取自 references/tokens.md（2026-12-22）。 */
 @import "tailwindcss";
 @import "tw-animate-css";
 
@@ -9,122 +9,122 @@
 
 :root {
   /* 品牌：--brand 用于文字 / 边框 / 选中态，--brand-solid 用于承载白字的实心按钮与徽章 */
-  --brand: #125fd6;
-  --brand-solid: #125fd6;
-  --brand-2: #3b7ae8;
-  --brand-hover: #0e4fb5;
-  --brand-soft: rgba(18, 95, 214, 0.10);
+  --brand: #0062ce;         /* Apple accent 文本态（蓝底/白底上 ≥4.5:1） */
+  --brand-solid: #0071ec;   /* Apple accent-fill：白字实心按钮 ≥4.5:1 */
+  --brand-2: #0a84ff;
+  --brand-hover: #0058b8;
+  --brand-soft: rgba(0, 122, 255, 0.12);
 
   /* 语义色：文字色与色条色分离，保证对比度 */
-  --danger: #c8402a;
-  --danger-solid: #c8402a; /* 承载白字的危险实心色，白字 4.97:1 */
-  --danger-soft: rgba(200, 64, 42, 0.10);
-  --success: #147a57;
-  --success-soft: rgba(20, 122, 87, 0.12);
+  --danger: #d70015;        /* Apple red 文本态 */
+  --danger-solid: #de332a;  /* red-fill，白字 ≥4.5:1 */
+  --danger-soft: rgba(255, 59, 48, 0.12);
+  --success: #1f7a3d;       /* Apple green 文本态 */
+  --success-soft: rgba(52, 199, 89, 0.14);
   --warn: #9a5b00;
-  --warn-soft: rgba(154, 91, 0, 0.11);
-  --info: #2b6cb0;
-  --violet: #6d4fd0;
-  --violet-soft: rgba(109, 79, 208, 0.10);
-  --hi: #c8402a;
+  --warn-soft: rgba(255, 149, 0, 0.14);
+  --info: #0062ce;
+  --violet: #5856d6;
+  --violet-soft: rgba(88, 86, 214, 0.12);
+  --hi: #d70015;
   --mid: #c97814; /* 仅作色条 / 图标，文字请用 --warn */
-  --lo: #2b6cb0;
-  --none: #636b88;
+  --lo: #0062ce;
+  --none: #6d6d72;
 
-  /* 文本 4 级：16.13 / 7.8 / 5.26 / 3.09（对白） */
-  --text: #1c2032;
-  --text-2: #4a516e;
-  --text-3: #636b88;
-  --text-4: #8a92ac;
+  /* 文本 4 级：对齐 Apple label / secondaryLabel / tertiaryLabel */
+  --text: #1d1d1f;
+  --text-2: #606266;
+  --text-3: #6d6d72;
+  --text-4: #8e8e93;
 
-  /* 中性表面：近实心，不使用背景模糊 */
-  --bg: #f5f6fa;
-  --bg-grad: linear-gradient(180deg, #f8f9fc 0%, #f3f5f9 100%);
+  /* 中性表面：Apple systemGroupedBackground / secondarySystemGroupedBackground */
+  --bg: #f2f2f7;
+  --bg-grad: #f2f2f7;
   --glass: #ffffff;
   --glass-2: #ffffff;
   --panel: #ffffff;
-  --solid: #eef0f6;
-  --chip: #eef0f6;
-  --input: #f8f9fc;
-  --border: #dfe3ee;
-  --border-strong: #c7cee0;
-  --sep: #e9ecf4;
-  --hover: rgba(18, 95, 214, 0.07);
-  --selected: rgba(18, 95, 214, 0.12);
+  --solid: #e9e9ee;
+  --chip: #ececf0;
+  --input: #f7f7fa;
+  --border: #e3e3e8;
+  --border-strong: #c6c6cb;
+  --sep: #ececf0;
+  --hover: rgba(120, 120, 128, 0.10);
+  --selected: rgba(0, 122, 255, 0.14);
 
-  /* 阴影 2 档 + 弹层 1 档 */
-  --sh-card: 0 1px 2px rgba(20, 28, 56, 0.05), 0 4px 12px -6px rgba(20, 28, 56, 0.10);
-  --sh-panel: 0 8px 24px -10px rgba(20, 28, 56, 0.18);
-  --sh-pop: 0 14px 36px -10px rgba(20, 28, 56, 0.24);
+  /* 阴影 2 档 + 弹层 1 档（Apple 极轻投影） */
+  --sh-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 0 0 0.5px rgba(0, 0, 0, 0.05);
+  --sh-panel: 0 8px 24px -10px rgba(0, 0, 0, 0.14);
+  --sh-pop: 0 16px 40px -12px rgba(0, 0, 0, 0.22);
   --sh-inset: none;
 
-  /* 圆角 3 档 + 紧凑行高 */
-  --r-card: 10px;
-  --r-ctrl: 8px;
-  --r-row: 6px;
-  --r-chip: 6px;
+  /* 圆角：Apple 建议 10 / 14 / 22 + 控件 10 */
+  --r-card: 14px;
+  --r-ctrl: 10px;
+  --r-row: 8px;
+  --r-chip: 8px;
   --r-hair: 3px;
   --row-h: 36px;
 
-  /* 字号 5 档 */
+  /* 字号：macOS 默认 13，向上对齐 SF 尺度 */
   --fs-xs: 11px;
   --fs-sm: 12px;
   --fs-base: 13px;
   --fs-md: 15px;
-  --fs-lg: 20px;
+  --fs-lg: 22px;
 
   /* 动效 token */
   --dur-fast: 0.12s;
   --dur-base: 0.2s;
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out: cubic-bezier(0.32, 0.72, 0, 1);
 
   color-scheme: light;
 }
 
 html.dark {
-  --brand: #6aa8f5;       /* 对暗面板 6.5:1，用于文字 / 边框 / 选中态 */
-  --brand-solid: #2a68d9; /* 白字 5.15:1，用于实心按钮与徽章 */
-  --brand-2: #8ab4fa;
-  --brand-hover: #3a7ae8;
-  --brand-soft: rgba(106, 168, 245, 0.16);
+  --brand: #3f9eff;        /* Apple accent-text（暗底蓝 ≥4.5:1） */
+  --brand-solid: #0974df;  /* accent-fill，白字 ≥4.5:1 */
+  --brand-2: #64a9ff;
+  --brand-hover: #2a80f0;
+  --brand-soft: rgba(10, 132, 255, 0.20);
 
-  --danger: #f0715c;
-  --danger-solid: #c04a35; /* 白字 4.92:1；比 --danger 深，专门给实心按钮 / 徽章用 */
-  --danger-soft: rgba(240, 113, 92, 0.16);
-  --success: #3cc48e;
-  --success-soft: rgba(60, 196, 142, 0.16);
-  --warn: #e5a94c;
-  --warn-soft: rgba(229, 169, 76, 0.16);
-  --info: #6aa8f5;
+  --danger: #ff6961;
+  --danger-solid: #d83b31; /* red-fill，白字 ≥4.5:1 */
+  --danger-soft: rgba(255, 69, 58, 0.20);
+  --success: #30d158;
+  --success-soft: rgba(48, 209, 88, 0.20);
+  --warn: #ff9f0a;
+  --warn-soft: rgba(255, 159, 10, 0.20);
+  --info: #0a84ff;
   --violet: #a48cf5;
-  --violet-soft: rgba(164, 140, 245, 0.16);
-  --hi: #f0715c;
-  --mid: #e5a94c;
-  --lo: #6aa8f5;
-  --none: #8c92b5;
+  --violet-soft: rgba(94, 92, 230, 0.22);
+  --hi: #ff453a;
+  --mid: #ff9f0a;
+  --lo: #0a84ff;
+  --none: #98989f;
 
-  --text: #eceef8;
-  --text-2: #b8bcd6;
-  --text-3: #8c92b5;
-  --text-4: #767c9c;
+  --text: #ffffff;
+  --text-2: #c7c7cc;
+  --text-3: #98989f;
+  --text-4: #7c7c82;
 
-  --bg: #151824;
-  --bg-grad: linear-gradient(180deg, #171b29 0%, #141722 100%);
-  --glass: #1d2130;
-  --glass-2: #1d2130;
-  --panel: #1d2130;
-  --solid: #24293b;
-  --chip: #272c3f;
-  --input: #222739;
-  --border: #323950;
-  --border-strong: #4a5370;
-  --sep: #2a3044;
-  --hover: rgba(106, 168, 245, 0.10);
-  --selected: rgba(106, 168, 245, 0.18);
+  --bg: #000000;
+  --bg-grad: #000000;
+  --glass: #1c1c1e;
+  --glass-2: #1c1c1e;
+  --panel: #1c1c1e;
+  --solid: #2c2c2e;
+  --chip: #2c2c2e;
+  --input: #1c1c1e;
+  --border: #38383a;
+  --border-strong: #48484a;
+  --sep: #2c2c2e;
+  --hover: rgba(120, 120, 128, 0.24);
+  --selected: rgba(10, 132, 255, 0.24);
 
-  --sh-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 4px 12px -6px rgba(0, 0, 0, 0.45);
+  --sh-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 0 0 0.5px rgba(255, 255, 255, 0.06);
   --sh-panel: 0 8px 24px -10px rgba(0, 0, 0, 0.6);
-  --sh-pop: 0 14px 36px -10px rgba(0, 0, 0, 0.7);
+  --sh-pop: 0 16px 40px -12px rgba(0, 0, 0, 0.7);
   --sh-inset: none;
 
   color-scheme: dark;
@@ -135,7 +135,7 @@ html.dark {
    @theme inline 把 shadcn 语义名直接映射过去，亮暗切换由 :root / html.dark 自动驱动。
    注意：这里只做映射，不新增颜色值，避免出现第二套配色。 */
 @theme inline {
-  --font-sans: "Microsoft YaHei UI", -apple-system, "Segoe UI", system-ui, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, "Microsoft YaHei UI", sans-serif;
   --color-background: var(--bg);
   --color-foreground: var(--text);
   --color-card: var(--panel);
@@ -166,7 +166,7 @@ html.dark {
 * { box-sizing: border-box; }
 html, body, #app { height: 100%; margin: 0; }
 body {
-  font-family: "Microsoft YaHei UI", -apple-system, "Segoe UI", system-ui, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, "Microsoft YaHei UI", sans-serif;
   color: var(--text);
   background: var(--bg-grad);
   background-attachment: fixed;

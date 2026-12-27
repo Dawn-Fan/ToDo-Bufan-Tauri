@@ -15,14 +15,14 @@ pub const VIEW_COUNT: u8 = 6;
 
 /// 内联的纯色值常量（原 `theme.rs` 中与 GPUI 无关的部分）。
 pub mod theme_consts {
-    pub const BRAND: u32 = 0x125FD6;
-    pub const BRAND_HOVER: u32 = 0x0E4FB5;
-    pub const FLAG_HIGH: u32 = 0xC8402A;
+    pub const BRAND: u32 = 0x0062CE;
+    pub const BRAND_HOVER: u32 = 0x0058B8;
+    pub const FLAG_HIGH: u32 = 0xD70015;
     pub const FLAG_MEDIUM: u32 = 0x9A5B00;
-    pub const FLAG_LOW: u32 = 0x2B6CB0;
+    pub const FLAG_LOW: u32 = 0x0062CE;
     /// 清单配色（8 色，与原版顺序一致）。
     pub const LIST_COLORS: [u32; 8] = [
-        0x125FD6, 0x147A57, 0xE0942F, 0xC8402A, 0x8B5CF6, 0x0EA5E9, 0xC9A227, 0x636B88,
+        0x0062CE, 0x1F7A3D, 0xE0942F, 0xD70015, 0x8B5CF6, 0x0EA5E9, 0xC9A227, 0x6D6D72,
     ];
 }
 
