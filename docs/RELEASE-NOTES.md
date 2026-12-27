@@ -2,9 +2,17 @@
 
 本文件记录 [ToDo-Bufan-Tauri](https://github.com/Dawn-Fan/ToDo-Bufan-Tauri) 的正式发布历史，按版本倒序排列，采用「新增 / 变更 / 修复」分类，并标注对应的 [实现笔记](IMPLEMENTATION-NOTES.md) 小节与 [GitHub Releases](https://github.com/Dawn-Fan/ToDo-Bufan-Tauri/releases)。
 
-- **版本口径**：以 GitHub Release tag、`package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 为准，遵循 Semantic Versioning；当前版本 **v0.7.12**。
+- **版本口径**：以 GitHub Release tag、`package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 为准，遵循 Semantic Versioning；当前版本 **v0.7.13**。
 - **发布产物**：Windows x64 NSIS 安装包 `Todo-BuFan_<版本>_x64-setup.exe`（不提供 `.msi`）。安装包未做代码签名。
 - **数据兼容**：与 GPUI 原版 [ToDo-BuFan](https://github.com/Dawn-Fan/ToDo-BuFan) 共用 v11 本地数据（`%APPDATA%\todo-bufan\todos.json`），无需迁移。
+
+## v0.7.13
+
+**修复 / 新增**
+- 托盘左键点击无反应、右键菜单缺失：旧实现监听 `TrayIconEvent::Click` 做显隐切换，Windows 上该事件因左右键 + 按下/抬起多次触发导致 toggle 相互抵消（点了没反应），且右键弹菜单时也被误触发。改为左键/右键都直接弹出「显示主界面 / 退出」菜单（`main.rs`）。
+- 任务列新增人员、标签筛选下拉：工具栏增加「全部人员 / 全部标签」两个筛选器，与既有行内标签点选、`store.tagFilter` 共用状态；新增 `store.ownerFilter` 并接入 `taskViewTodos` 过滤链（`TaskListView.vue` / `store.ts`）。
+- 点击不同清单后新建任务未进入对应清单：`setList` 仅改 `activeList` 而 `filter` 仍停在 inbox，视图被锁在收集箱导致新任务“看不见”。现选中具体清单时切到 all 视图让 `activeList` 过滤生效（`store.ts`）。
+- 清单改名不流畅：改名输入框进入时自动聚焦并全选，编辑态隐藏行内计数与操作按钮避免宽度跳动，并新增 Esc 取消（`AppSidebar.vue`）。
 
 ## v0.7.12
 
