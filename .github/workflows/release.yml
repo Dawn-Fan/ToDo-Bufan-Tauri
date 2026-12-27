@@ -43,6 +43,7 @@ jobs:
         run: npx @tauri-apps/cli icon src-tauri/app-icon.png
 
       - name: Compose release notes
+        id: notes
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -54,8 +55,9 @@ jobs:
           if ($m.Success) { $section = $m.Value.Trim() } else { $section = "## $tag" }
           $footer = "`n---`nWindows x64 NSIS 安装包见附件 Todo-BuFan_${ver}_x64-setup.exe（未做代码签名，首次运行如遇 Windows SmartScreen 提示，请选择「更多信息」→「仍要运行」）。完整版本历史见 docs/RELEASE-NOTES.md。"
           $body = "$section$footer"
-          $path = Join-Path $env:GITHUB_WORKSPACE "release-body.md"
-          [System.IO.File]::WriteAllText($path, $body, (New-Object System.Text.UTF8Encoding($false)))
+          "body<<QWEOF" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          $body | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "QWEOF" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           Write-Host "release body chars: $($body.Length)"
 
       - name: Build & Release
@@ -66,7 +68,7 @@ jobs:
           # 仅在 tag 触发时创建正式 Release；手动触发走草稿/构建产物
           tagName: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
           releaseName: ${{ startsWith(github.ref, 'refs/tags/v') && format('Todo不烦 (Tauri) {0}', github.ref_name) || '' }}
-          releaseBodyPath: release-body.md
+          releaseBody: ${{ steps.notes.outputs.body }}
           releaseDraft: false
           prerelease: false
           args: --target x86_64-pc-windows-msvc
