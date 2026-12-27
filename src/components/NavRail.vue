@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Component } from "vue";
 import {
-  Bell, CalendarDays, ChartColumn, ChartGantt, Check, CheckSquare,
+  Bell, CalendarDays, ChartColumn, ChartGantt, CheckSquare,
   Columns3, Settings, Users,
 } from "@lucide/vue";
 import { store, actions, type ViewKey } from "../store";
@@ -20,7 +20,6 @@ const items: NavItem[] = [
 
 <template>
   <nav class="rail glass">
-    <div class="logo" title="Todo不烦"><Check :size="24" :stroke-width="3" /></div>
     <div class="grp">
       <button
         v-for="it in items"
