@@ -47,6 +47,7 @@ fn main() {
                     "quit" => app.exit(0),
                     "show" => {
                         if let Some(w) = app.get_webview_window("main") {
+                            let _ = w.unminimize();
                             let _ = w.show();
                             let _ = w.set_focus();
                         }
@@ -56,7 +57,13 @@ fn main() {
                 .on_tray_icon_event(|tray, event| {
                     if let TrayIconEvent::Click { .. } = event {
                         if let Some(w) = tray.app_handle().get_webview_window("main") {
-                            if w.is_visible().unwrap_or(false) {
+                            // 最小化的窗口 is_visible() 仍为 true：若直接 hide()，任务栏按钮消失，
+                            // 之后 show() 又不会解除最小化，窗口将“点不回来”。先判最小化并还原。
+                            if w.is_minimized().unwrap_or(false) {
+                                let _ = w.unminimize();
+                                let _ = w.show();
+                                let _ = w.set_focus();
+                            } else if w.is_visible().unwrap_or(false) {
                                 let _ = w.hide();
                             } else {
                                 let _ = w.show();
