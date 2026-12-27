@@ -7,7 +7,7 @@ mod commands;
 use commands::AppState;
 use tauri::{
     menu::{Menu, MenuItem},
-    tray::{TrayIconBuilder, TrayIconEvent},
+    tray::TrayIconBuilder,
     Manager, WindowEvent,
 };
 
@@ -35,13 +35,15 @@ fn main() {
                 data: std::sync::Mutex::new(data),
             });
 
-            // 系统托盘：显示/隐藏 + 退出
-            let show = MenuItem::with_id(app, "show", "显示主窗口", true, None::<&str>)?;
+            // 系统托盘：左键/右键都弹出「显示主界面 / 退出」菜单。
+            // 旧实现监听 Click 事件做显隐切换，但 Windows 上 Click 会因左右键 + 按下/抬起多次触发，
+            // 多次 toggle 相互抵消导致“点了没反应”，且右键弹菜单时也被误触发。改为直接弹菜单最稳。
+            let show = MenuItem::with_id(app, "show", "显示主界面", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "退出", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&show, &quit])?;
             let mut tray = TrayIconBuilder::new()
                 .menu(&menu)
-                .show_menu_on_left_click(false)
+                .show_menu_on_left_click(true)
                 .tooltip("Todo不烦")
                 .on_menu_event(|app, event| match event.id.as_ref() {
                     "quit" => app.exit(0),
@@ -53,24 +55,6 @@ fn main() {
                         }
                     }
                     _ => {}
-                })
-                .on_tray_icon_event(|tray, event| {
-                    if let TrayIconEvent::Click { .. } = event {
-                        if let Some(w) = tray.app_handle().get_webview_window("main") {
-                            // 最小化的窗口 is_visible() 仍为 true：若直接 hide()，任务栏按钮消失，
-                            // 之后 show() 又不会解除最小化，窗口将“点不回来”。先判最小化并还原。
-                            if w.is_minimized().unwrap_or(false) {
-                                let _ = w.unminimize();
-                                let _ = w.show();
-                                let _ = w.set_focus();
-                            } else if w.is_visible().unwrap_or(false) {
-                                let _ = w.hide();
-                            } else {
-                                let _ = w.show();
-                                let _ = w.set_focus();
-                            }
-                        }
-                    }
                 });
             if let Some(icon) = app.default_window_icon() {
                 tray = tray.icon(icon.clone());
