@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { toast } from "vue-sonner";
-import { Check, ClipboardList, FileText, FolderOpen, Plus, RotateCcw, X } from "@lucide/vue";
+import { Check, ChevronDown, ClipboardList, FileText, FolderOpen, Plus, RotateCcw, X } from "@lucide/vue";
 import { CalendarDateTime, fromDate, getLocalTimeZone, type DateValue } from "@internationalized/date";
 import { store, actions, todoById, allOwners, activeTodos, listName, relDue, hexOf, handState, handKindLabel } from "../store";
 import { isTauri, api } from "../backend";
@@ -126,23 +126,23 @@ function tsToDateTime(ts: number | null | undefined): CalendarDateTime | null {
 }
 function dateToTs(d: DateValue | undefined, time: string, base: number | null | undefined): number | null {
   if (!d) return null;
-  const [h, m] = (time || "18:00").split(":").map((n) => Number(n) || 0);
-  const cd = new CalendarDateTime(d.year, d.month, d.day, h, m, 0, 0);
+  const [h, m, s] = (time || "18:00:00").split(":").map((n) => Number(n) || 0);
+  const cd = new CalendarDateTime(d.year, d.month, d.day, h, m, s || 0, 0);
   return Math.floor(cd.toDate(tz()).getTime() / 1000);
 }
-const hhmm = (ts: number | null | undefined) => {
-  if (!ts) return "18:00";
+const hhmmss = (ts: number | null | undefined) => {
+  if (!ts) return "18:00:00";
   const d = new Date(ts * 1000);
-  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}:${String(d.getSeconds()).padStart(2, "0")}`;
 };
 
 function setStart(v: DateValue | undefined) {
   const t = todo.value; if (!t) return;
-  actions.updateTodo(t.id, { start_at: dateToTs(v, hhmm(t.start_at), t.start_at) });
+  actions.updateTodo(t.id, { start_at: dateToTs(v, hhmmss(t.start_at), t.start_at) });
 }
 function setDue(v: DateValue | undefined) {
   const t = todo.value; if (!t) return;
-  actions.updateTodo(t.id, { due_at: dateToTs(v, hhmm(t.due_at), t.due_at) });
+  actions.updateTodo(t.id, { due_at: dateToTs(v, hhmmss(t.due_at), t.due_at) });
 }
 function setStartTime(v: string | number) {
   const t = todo.value; if (!t) return;
@@ -244,7 +244,8 @@ function onDelete() {
               <Popover>
                 <PopoverTrigger as-child>
                   <Button variant="outline" size="sm" class="justify-start font-normal flex-1 min-w-0">
-                    {{ fmtDay(tsToDateTime(todo.start_at)) }}
+                    <span class="truncate">{{ fmtDay(tsToDateTime(todo.start_at)) }}</span>
+                    <ChevronDown :size="14" class="ml-auto shrink-0 opacity-50" />
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent class="w-auto p-0" align="start">
@@ -257,8 +258,9 @@ function onDelete() {
               </Popover>
               <Input
                 type="time"
+                step="1"
                 class="td-time"
-                :model-value="hhmm(todo.start_at)"
+                :model-value="hhmmss(todo.start_at)"
                 :disabled="!todo.start_at"
                 @update:model-value="setStartTime"
               />
@@ -269,7 +271,8 @@ function onDelete() {
               <Popover>
                 <PopoverTrigger as-child>
                   <Button variant="outline" size="sm" class="justify-start font-normal flex-1 min-w-0">
-                    {{ fmtDay(tsToDateTime(todo.due_at)) }}
+                    <span class="truncate">{{ fmtDay(tsToDateTime(todo.due_at)) }}</span>
+                    <ChevronDown :size="14" class="ml-auto shrink-0 opacity-50" />
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent class="w-auto p-0" align="start">
@@ -282,8 +285,9 @@ function onDelete() {
               </Popover>
               <Input
                 type="time"
+                step="1"
                 class="td-time"
-                :model-value="hhmm(todo.due_at)"
+                :model-value="hhmmss(todo.due_at)"
                 :disabled="!todo.due_at"
                 @update:model-value="setDueTime"
               />
@@ -452,7 +456,7 @@ function onDelete() {
 .dh-t { font-size: 15px; font-weight: 700; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .td-body { flex: 1; overflow-y: auto; padding: 16px 20px 20px; }
 .td-textarea { min-height: 40px; resize: none; }
-.td-time { width: 96px; flex: none; }
+.td-time { width: 112px; flex: none; }
 .quick { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
 .fld { margin-bottom: 15px; min-width: 0; }
 .fld > label, .fld :deep([data-slot="label"]) { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-3); margin-bottom: 6px; font-weight: 600; }
