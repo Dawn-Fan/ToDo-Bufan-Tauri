@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, type Component } from "vue";
+import { ref, computed, nextTick, type Component } from "vue";
 import {
   Archive, ArchiveRestore, ArrowDown, ArrowUp, CalendarDays, CircleCheck,
   ChevronDown, ChevronRight, Clock, Inbox, ListFilter, Pencil, Plus,
@@ -42,9 +42,18 @@ function createList() {
 
 const editing = ref<number | null>(null);
 const editName = ref("");
+const renameRef = ref<HTMLInputElement | null>(null);
 function startRename(id: number, name: string) {
   editing.value = id;
   editName.value = name;
+  // 进入改名即聚焦并全选，避免“点铅笔后还要再点一下输入框”的迟滞感
+  nextTick(() => {
+    const el = renameRef.value;
+    if (el) {
+      el.focus();
+      el.select();
+    }
+  });
 }
 function commitRename() {
   if (editing.value != null && editName.value.trim())
@@ -116,16 +125,18 @@ function toggleTagFilter(name: string) {
         <span class="dot" :style="{ background: hexOf(l.color) }" />
         <template v-if="editing === l.id">
           <Input
+            ref="renameRef"
             v-model="editName"
             class="rename"
             @click.stop
             @keyup.enter.stop="commitRename"
+            @keyup.esc.stop="editing = null"
             @blur="commitRename"
           />
         </template>
         <span v-else class="nm">{{ l.name }}</span>
-        <span v-if="listActiveCount(l.id)" class="cnt">{{ listActiveCount(l.id) }}</span>
-        <span class="acts">
+        <span v-if="editing !== l.id && listActiveCount(l.id)" class="cnt">{{ listActiveCount(l.id) }}</span>
+        <span v-if="editing !== l.id" class="acts">
           <Button variant="ghost" size="icon-xs" class="mini" title="上移" aria-label="上移" @click.stop="actions.moveList(l.id, -1)"><ArrowUp :size="12" /></Button>
           <Button variant="ghost" size="icon-xs" class="mini" title="下移" aria-label="下移" @click.stop="actions.moveList(l.id, 1)"><ArrowDown :size="12" /></Button>
           <Button variant="ghost" size="icon-xs" class="mini" title="改名" aria-label="改名" @click.stop="startRename(l.id, l.name)"><Pencil :size="12" /></Button>

@@ -38,6 +38,8 @@ interface State {
   query: string;
   // 标签单独筛选：点任务行上的标签即只看带该标签的任务；null 表示未启用
   tagFilter: string | null;
+  // 人员单独筛选：只看某负责人（owner）的任务；null 表示未启用
+  ownerFilter: string | null;
   sortBy: SortKey;
   groupBy: GroupKey;
   showCompleted: boolean;
@@ -57,6 +59,7 @@ export const store = reactive<State>({
   filter: "all",
   query: "",
   tagFilter: null,
+  ownerFilter: null,
   sortBy: "smart",
   groupBy: "none",
   showCompleted: true,
@@ -70,6 +73,9 @@ const nav = {
   },
   setList: (id: number | null) => {
     store.activeList = id;
+    // 选中具体清单时切到 all 视图，让 activeList 过滤生效（否则 inbox 分支会把视图锁在收集箱，
+    // 表现为“点不同清单新建的任务没进到对应清单”）
+    if (id != null) store.filter = "all";
   },
   openReq: (id: number | null) => {
     store.selectedReqId = id;
@@ -366,6 +372,8 @@ export function taskViewTodos(): Todo[] {
     arr = arr.filter((t) => t.list_id === store.activeList);
   if (store.tagFilter)
     arr = arr.filter((t) => (t.tags ?? []).includes(store.tagFilter as string));
+  if (store.ownerFilter)
+    arr = arr.filter((t) => t.owner === store.ownerFilter);
   if (q)
     arr = arr.filter(
       (t) =>

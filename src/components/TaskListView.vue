@@ -59,6 +59,18 @@ const hiddenTags = (t: Todo) => (t.tags ?? []).slice(tagLimit.value);
 function toggleTag(tag: string) {
   store.tagFilter = store.tagFilter === tag ? null : tag;
 }
+// 人员/标签筛选下拉选项：取自当前清单范围内的实际数据
+const ownerOpts = computed(() => {
+  const set = new Set<string>();
+  for (const t of store.data?.todos ?? []) if (!t.deleted_at && t.owner) set.add(t.owner);
+  return [...set].sort((a, b) => a.localeCompare(b, "zh"));
+});
+const tagOpts = computed(() => {
+  const defs = (store.data?.tags as { name: string }[] | undefined) ?? [];
+  const set = new Set<string>(defs.map((d) => d.name));
+  for (const t of store.data?.todos ?? []) if (!t.deleted_at) (t.tags ?? []).forEach((g) => set.add(g));
+  return [...set].sort((a, b) => a.localeCompare(b, "zh"));
+});
 const groupOpts: { k: GroupKey; t: string }[] = [
   { k: "none", t: "不分组" }, { k: "priority", t: "按优先级" }, { k: "list", t: "按清单" }, { k: "semantic", t: "按语义" },
 ];
@@ -143,6 +155,26 @@ function act(fn: () => void) {
           :title="'点击取消标签筛选：' + store.tagFilter"
           @click="toggleTag(store.tagFilter)"
         >{{ store.tagFilter }} ✕</button>
+        <select
+          class="flt"
+          :class="{ on: store.ownerFilter }"
+          :value="store.ownerFilter ?? ''"
+          title="按负责人筛选"
+          @change="store.ownerFilter = ($event.target as HTMLSelectElement).value || null"
+        >
+          <option value="">全部人员</option>
+          <option v-for="o in ownerOpts" :key="o" :value="o">{{ o }}</option>
+        </select>
+        <select
+          class="flt"
+          :class="{ on: store.tagFilter }"
+          :value="store.tagFilter ?? ''"
+          title="按标签筛选"
+          @change="store.tagFilter = ($event.target as HTMLSelectElement).value || null"
+        >
+          <option value="">全部标签</option>
+          <option v-for="tg in tagOpts" :key="tg" :value="tg">{{ tg }}</option>
+        </select>
         <div class="seg">
           <button v-for="o in sortOpts" :key="o.k" :class="{ on: store.sortBy === o.k }" @click="actions.setSort(o.k)">{{ o.t }}</button>
         </div>
@@ -308,6 +340,8 @@ function act(fn: () => void) {
 .search { display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px; border-radius: var(--r-ctrl); border: 1px solid var(--border); background: var(--input); width: 200px; transition: width 0.2s, box-shadow 0.15s; }
 .search:focus-within { width: 240px; box-shadow: 0 0 0 3px var(--brand-soft); border-color: var(--brand); }
 .search > svg { color: var(--text-3); flex: none; }
+.flt { height: 34px; padding: 0 8px; border-radius: var(--r-ctrl); border: 1px solid var(--border); background: var(--input); color: var(--text-2); font-size: 13px; cursor: pointer; max-width: 120px; }
+.flt.on { border-color: var(--brand); color: var(--text); background: var(--brand-soft); font-weight: 600; }
 .s-input { height: 32px; border: none; background: transparent; outline: none; box-shadow: none; color: var(--text); font-size: 13px; width: 100%; padding: 0; }
 :deep(.s-input:focus-visible) { outline: none; box-shadow: none; }
 .pri-soft { background: var(--brand-soft) !important; color: var(--brand) !important; border-color: transparent !important; }
