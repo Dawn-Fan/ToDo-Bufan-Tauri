@@ -2,9 +2,16 @@
 
 本文件记录 [ToDo-Bufan-Tauri](https://github.com/Dawn-Fan/ToDo-Bufan-Tauri) 的正式发布历史，按版本倒序排列，采用「新增 / 变更 / 修复」分类，并标注对应的 [实现笔记](IMPLEMENTATION-NOTES.md) 小节与 [GitHub Releases](https://github.com/Dawn-Fan/ToDo-Bufan-Tauri/releases)。
 
-- **版本口径**：以 GitHub Release tag、`package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 为准，遵循 Semantic Versioning；当前版本 **v0.7.18**。
+- **版本口径**：以 GitHub Release tag、`package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 为准，遵循 Semantic Versioning；当前版本 **v0.7.19**。
 - **发布产物**：Windows x64 NSIS 安装包 `Todo-BuFan_<版本>_x64-setup.exe`（不提供 `.msi`）。安装包未做代码签名。
 - **数据兼容**：与 GPUI 原版 [ToDo-BuFan](https://github.com/Dawn-Fan/ToDo-BuFan) 共用 v11 本地数据（`%APPDATA%\todo-bufan\todos.json`），无需迁移。
+
+## v0.7.19
+
+**任务视图打磨**
+- 日期选择器加宽：开始/截止两栏改为单列布局，日期按钮不再被截断成「2026..」，可完整显示「2026-12-24」（`TodoDetailDrawer.vue`）。
+- 人员 / 标签筛选改用 shadcn-vue `Select`（原生描边触发器 + 弹出面板），替换此前不够 Apple 感的原生 `<select>`（`TaskListView.vue`）。
+- 新增「详细新建」：快速添加行右侧「详细新建」可展开完整表单（标题 / 清单 / 负责人 / 优先级分段 / 开始 / 截止 / 标签 / 备注），一次创建带全部字段的任务；沿用 shadcn Select 与 datetime 输入（`TaskListView.vue`）。
 
 ## v0.7.18
 
