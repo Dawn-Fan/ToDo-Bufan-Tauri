@@ -2,9 +2,15 @@
 
 本文件记录 [ToDo-Bufan-Tauri](https://github.com/Dawn-Fan/ToDo-Bufan-Tauri) 的正式发布历史，按版本倒序排列，采用「新增 / 变更 / 修复」分类，并标注对应的 [实现笔记](IMPLEMENTATION-NOTES.md) 小节与 [GitHub Releases](https://github.com/Dawn-Fan/ToDo-Bufan-Tauri/releases)。
 
-- **版本口径**：以 GitHub Release tag、`package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 为准，遵循 Semantic Versioning；当前版本 **v0.7.14**。
+- **版本口径**：以 GitHub Release tag、`package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 为准，遵循 Semantic Versioning；当前版本 **v0.7.15**。
 - **发布产物**：Windows x64 NSIS 安装包 `Todo-BuFan_<版本>_x64-setup.exe`（不提供 `.msi`）。安装包未做代码签名。
 - **数据兼容**：与 GPUI 原版 [ToDo-BuFan](https://github.com/Dawn-Fan/ToDo-BuFan) 共用 v11 本地数据（`%APPDATA%\todo-bufan\todos.json`），无需迁移。
+
+## v0.7.15
+
+**改动**
+- 自定义无边框标题栏：隐藏系统标题栏（`decorations:false`），App 顶部自绘一条居中显示「Todo不烦」的标题栏，右侧保留最小化/最大化(还原)/关闭按钮，整条可拖拽、双击最大化/还原；补齐窗口控制所需 capabilities 权限（`TitleBar.vue` / `App.vue` / `tauri.conf.json` / `capabilities/default.json`）。
+- 任务详情时间选择器美化：开始/截止改为「日期描边按钮 + 时间输入框」并排、统一浅描边（去掉深浅不一与蓝色调），时间改回 `HH:MM`（不再带秒），日历弹层不再与时间框视觉打架（`TodoDetailDrawer.vue`）。
 
 ## v0.7.14
 
