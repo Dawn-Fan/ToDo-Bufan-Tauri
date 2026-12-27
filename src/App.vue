@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
 import { isTauri } from "./backend";
 import NavRail from "./components/NavRail.vue";
+import TitleBar from "./components/TitleBar.vue";
 import AppSidebar from "./components/AppSidebar.vue";
 import PipelineBoard from "./components/PipelineBoard.vue";
 import TaskListView from "./components/TaskListView.vue";
@@ -113,6 +114,8 @@ watch(() => store.data?.settings?.scrollbar_mode, applyScrollbarMode);
 <template>
   <div class="aura-bg"><i /><i /><i /></div>
   <div class="app">
+    <TitleBar />
+    <div class="app-row">
     <NavRail />
     <div class="mid">
       <header class="topbar">
@@ -148,6 +151,7 @@ watch(() => store.data?.settings?.scrollbar_mode, applyScrollbarMode);
         </main>
       </div>
     </div>
+    </div>
 
     <TodoDetailDrawer />
     <RequirementDrawer />
@@ -168,7 +172,8 @@ watch(() => store.data?.settings?.scrollbar_mode, applyScrollbarMode);
 .envbadge.tauri { background: var(--success); }
 
 /* 外壳：满高 + 只在主区滚动，杜绝 body 级滚动条导致的横向抖动 */
-.app { height: 100vh; height: 100dvh; overflow: hidden; }
+.app { height: 100vh; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
+.app-row { flex: 1; display: flex; min-height: 0; min-width: 0; }
 .mid { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .topbar {
   height: 54px; flex: none; display: flex; align-items: center; justify-content: space-between;
