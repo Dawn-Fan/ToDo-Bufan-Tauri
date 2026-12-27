@@ -2,9 +2,17 @@
 
 本文件记录 [ToDo-Bufan-Tauri](https://github.com/Dawn-Fan/ToDo-Bufan-Tauri) 的正式发布历史，按版本倒序排列，采用「新增 / 变更 / 修复」分类，并标注对应的 [实现笔记](IMPLEMENTATION-NOTES.md) 小节与 [GitHub Releases](https://github.com/Dawn-Fan/ToDo-Bufan-Tauri/releases)。
 
-- **版本口径**：以 GitHub Release tag、`package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 为准，遵循 Semantic Versioning；当前版本 **v0.7.17**。
+- **版本口径**：以 GitHub Release tag、`package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 为准，遵循 Semantic Versioning；当前版本 **v0.7.18**。
 - **发布产物**：Windows x64 NSIS 安装包 `Todo-BuFan_<版本>_x64-setup.exe`（不提供 `.msi`）。安装包未做代码签名。
 - **数据兼容**：与 GPUI 原版 [ToDo-BuFan](https://github.com/Dawn-Fan/ToDo-BuFan) 共用 v11 本地数据（`%APPDATA%\todo-bufan\todos.json`），无需迁移。
+
+## v0.7.18
+
+**界面 / 发布**
+- macOS 风格统一工具栏：无边框窗口自绘顶栏，左侧红绿灯窗口按钮（关闭/最小化/最大化，hover 显符号）、居中「Todo不烦」、右侧命令面板与主题切换，整条可拖拽、双击缩放；原「标题栏 + 视图工具栏」双行合并为「统一工具栏 + 内容级视图标题」（`TitleBar.vue` / `App.vue`）。
+- 任务列表对齐 Apple HIG 原型：分组内嵌卡片（`.rows` 为一张圆角卡，行间发丝分隔、首尾无多余边框、hover 仅换底色不位移）（`TaskListView.vue`）。
+- GitHub Release 发布说明修复：`release.yml` 原先把发布正文写死为 v0.7.7，现改为新增「Compose release notes」步骤，按 tag 从 `docs/RELEASE-NOTES.md` 动态抽取对应版本段落注入 Release 正文（`releaseBodyPath`）。
+- 设计规范沉淀：新增 `docs/DESIGN-SPEC.md`（macOS 工具栏 / 分组内嵌列表 / 控件 / 可访问性约定），并同步 `README.md` 视觉章节与文档地图至 Apple HIG 口径。
 
 ## v0.7.17
 
