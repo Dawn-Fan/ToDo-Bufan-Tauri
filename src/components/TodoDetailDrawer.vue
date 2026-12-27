@@ -238,7 +238,7 @@ function onDelete() {
           </div>
         </div>
 
-        <div class="grid2">
+        <div class="grid2 grid-dates">
           <div class="fld"><Label>开始</Label>
             <div class="dtrow">
               <Popover>
@@ -462,6 +462,7 @@ function onDelete() {
 .fld { margin-bottom: 15px; min-width: 0; }
 .fld > label, .fld :deep([data-slot="label"]) { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-3); margin-bottom: 6px; font-weight: 600; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.grid-dates { grid-template-columns: 1fr; gap: 12px; }
 .static { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--text); padding: 6px 0; }
 .ldot { width: 9px; height: 9px; border-radius: 50%; }
 .due-tag { font-size: 11px; padding: 1px 7px; border-radius: 9px; background: var(--chip); margin-left: auto; font-weight: 600; }

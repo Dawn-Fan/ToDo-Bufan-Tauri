@@ -4,6 +4,7 @@ import { Check, ListChecks, RotateCcw, Search, Trash2 } from "@lucide/vue";
 import { toast } from "vue-sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   store,
   actions,
@@ -44,6 +45,45 @@ function submitQuick() {
     actions.addTodoNl(lid, v);
     quick.value = "";
   }
+}
+
+// 详细新建：展开表单，一次填齐清单 / 负责人 / 优先级 / 起止 / 标签 / 备注
+const showDetail = ref(false);
+const dform = reactive({
+  title: "",
+  listId: (store.activeList ?? 1) as number,
+  owner: "",
+  priority: "None",
+  start: "",
+  due: "",
+  tags: "",
+  notes: "",
+});
+const listOpts = computed(() =>
+  (store.data?.lists ?? []).filter((l) => !l.archived).map((l) => ({ id: l.id, name: l.name })),
+);
+async function createDetailed() {
+  const title = dform.title.trim();
+  if (!title) {
+    toast("请输入任务标题");
+    return;
+  }
+  const before = new Set((store.data?.todos ?? []).map((t) => t.id));
+  await actions.addTodo(title, dform.listId);
+  const created = (store.data?.todos ?? []).find((t) => !before.has(t.id));
+  if (created) {
+    const patch: Record<string, unknown> = {};
+    if (dform.owner.trim()) patch.owner = dform.owner.trim();
+    if (dform.priority && dform.priority !== "None") patch.priority = dform.priority;
+    if (dform.start) patch.start_at = Math.floor(new Date(dform.start).getTime() / 1000);
+    if (dform.due) patch.due_at = Math.floor(new Date(dform.due).getTime() / 1000);
+    if (dform.tags.trim()) patch.tags = dform.tags.split(/[,，]/).map((s) => s.trim()).filter(Boolean);
+    if (dform.notes.trim()) patch.notes = dform.notes.trim();
+    if (Object.keys(patch).length) await actions.updateTodo(created.id, patch);
+  }
+  Object.assign(dform, { title: "", owner: "", priority: "None", start: "", due: "", tags: "", notes: "" });
+  showDetail.value = false;
+  toast("已创建任务");
 }
 
 const sortOpts: { k: SortKey; t: string }[] = [
@@ -155,26 +195,24 @@ function act(fn: () => void) {
           :title="'点击取消标签筛选：' + store.tagFilter"
           @click="toggleTag(store.tagFilter)"
         >{{ store.tagFilter }} ✕</button>
-        <select
-          class="flt"
-          :class="{ on: store.ownerFilter }"
-          :value="store.ownerFilter ?? ''"
-          title="按负责人筛选"
-          @change="store.ownerFilter = ($event.target as HTMLSelectElement).value || null"
-        >
-          <option value="">全部人员</option>
-          <option v-for="o in ownerOpts" :key="o" :value="o">{{ o }}</option>
-        </select>
-        <select
-          class="flt"
-          :class="{ on: store.tagFilter }"
-          :value="store.tagFilter ?? ''"
-          title="按标签筛选"
-          @change="store.tagFilter = ($event.target as HTMLSelectElement).value || null"
-        >
-          <option value="">全部标签</option>
-          <option v-for="tg in tagOpts" :key="tg" :value="tg">{{ tg }}</option>
-        </select>
+        <Select :model-value="store.ownerFilter ?? ''" @update:model-value="(v: any) => (store.ownerFilter = v || null)">
+          <SelectTrigger class="flt2" :class="{ on: store.ownerFilter }" title="按负责人筛选">
+            <SelectValue placeholder="全部人员" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="">全部人员</SelectItem>
+            <SelectItem v-for="o in ownerOpts" :key="o" :value="o">{{ o }}</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select :model-value="store.tagFilter ?? ''" @update:model-value="(v: any) => (store.tagFilter = v || null)">
+          <SelectTrigger class="flt2" :class="{ on: store.tagFilter }" title="按标签筛选">
+            <SelectValue placeholder="全部标签" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="">全部标签</SelectItem>
+            <SelectItem v-for="tg in tagOpts" :key="tg" :value="tg">{{ tg }}</SelectItem>
+          </SelectContent>
+        </Select>
         <div class="seg">
           <button v-for="o in sortOpts" :key="o.k" :class="{ on: store.sortBy === o.k }" @click="actions.setSort(o.k)">{{ o.t }}</button>
         </div>
@@ -207,6 +245,38 @@ function act(fn: () => void) {
         @keyup.enter="submitQuick"
       />
       <Button size="sm" @click="submitQuick">添加</Button>
+      <Button size="sm" variant="ghost" @click="showDetail = !showDetail">
+        详细新建 {{ showDetail ? "⌃" : "⌄" }}
+      </Button>
+    </div>
+
+    <!-- 详细新建表单 -->
+    <div v-if="showDetail" class="detail-form glass-row anim-up">
+      <div class="df-grid">
+        <label class="df-f"><span>标题</span><Input v-model="dform.title" placeholder="任务标题（必填）" /></label>
+        <label class="df-f"><span>清单</span>
+          <Select :model-value="String(dform.listId)" @update:model-value="(v: any) => (dform.listId = Number(v))">
+            <SelectTrigger class="df-ctl"><SelectValue placeholder="选择清单" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem v-for="l in listOpts" :key="l.id" :value="String(l.id)">{{ l.name }}</SelectItem>
+            </SelectContent>
+          </Select>
+        </label>
+        <label class="df-f"><span>负责人</span><Input v-model="dform.owner" placeholder="可选" /></label>
+        <label class="df-f"><span>优先级</span>
+          <div class="seg">
+            <button v-for="p in ['None','Low','Medium','High']" :key="p" :class="{ on: dform.priority === p }" @click="dform.priority = p">{{ p === 'None' ? '无' : p === 'Low' ? '低' : p === 'Medium' ? '中' : '高' }}</button>
+          </div>
+        </label>
+        <label class="df-f"><span>开始</span><input type="datetime-local" class="df-dt" v-model="dform.start" /></label>
+        <label class="df-f"><span>截止</span><input type="datetime-local" class="df-dt" v-model="dform.due" /></label>
+        <label class="df-f"><span>标签</span><Input v-model="dform.tags" placeholder="逗号分隔，如 工作,重要" /></label>
+        <label class="df-f df-wide"><span>备注</span><textarea class="df-area" v-model="dform.notes" placeholder="可选" rows="2" /></label>
+      </div>
+      <div class="df-actions">
+        <Button variant="ghost" size="sm" @click="showDetail = false">取消</Button>
+        <Button size="sm" @click="createDetailed">创建任务</Button>
+      </div>
     </div>
 
     <!-- 列表 -->
@@ -340,13 +410,23 @@ function act(fn: () => void) {
 .search { display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px; border-radius: var(--r-ctrl); border: 1px solid var(--border); background: var(--input); width: 200px; transition: width 0.2s, box-shadow 0.15s; }
 .search:focus-within { width: 240px; box-shadow: 0 0 0 3px var(--brand-soft); border-color: var(--brand); }
 .search > svg { color: var(--text-3); flex: none; }
-.flt { height: 34px; padding: 0 8px; border-radius: var(--r-ctrl); border: 1px solid var(--border); background: var(--input); color: var(--text-2); font-size: 13px; cursor: pointer; max-width: 120px; }
-.flt.on { border-color: var(--brand); color: var(--text); background: var(--brand-soft); font-weight: 600; }
+.flt2 { height: 34px; width: 120px; border-radius: var(--r-ctrl); border: 1px solid var(--border); background: var(--input); color: var(--text); font-size: 13px; }
+.flt2.on { border-color: var(--brand); color: var(--brand); background: var(--brand-soft); font-weight: 600; }
+.flt2[data-slot="select-trigger"] svg { color: var(--text-3); }
 .s-input { height: 32px; border: none; background: transparent; outline: none; box-shadow: none; color: var(--text); font-size: 13px; width: 100%; padding: 0; }
 :deep(.s-input:focus-visible) { outline: none; box-shadow: none; }
 .pri-soft { background: var(--brand-soft) !important; color: var(--brand) !important; border-color: transparent !important; }
 
 .add { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border-radius: var(--r-card); }
+.detail-form { margin-top: 10px; padding: 14px; border-radius: var(--r-card); }
+.df-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+.df-f { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--text-3); }
+.df-f > span { font-weight: 600; }
+.df-wide { grid-column: 1 / -1; }
+.df-ctl { height: 32px; }
+.df-dt { height: 32px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--r-ctrl); background: var(--input); color: var(--text); font: inherit; font-size: 13px; }
+.df-area { padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--r-ctrl); background: var(--input); color: var(--text); font: inherit; font-size: 13px; resize: vertical; }
+.df-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
 .plus { font-size: 20px; color: var(--brand); font-weight: 700; }
 .add-input { flex: 1; height: 30px; border: none; background: transparent; outline: none; box-shadow: none; color: var(--text); font-size: 14px; padding: 0; }
 :deep(.add-input:focus-visible) { outline: none; box-shadow: none; }
