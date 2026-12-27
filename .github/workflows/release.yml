@@ -49,18 +49,14 @@ jobs:
           $tag = "${{ github.ref_name }}"
           $ver = $tag.TrimStart('v')
           $notes = Get-Content docs/RELEASE-NOTES.md -Raw -Encoding UTF8
-          # 抓取 "## v<ver>" 到下一个 "## v" 或文件末尾之间的段落
           $rx = [regex]('(?ms)^\s*##\s+v' + [regex]::Escape($ver) + '\b.*?(?=^\s*##\s+v|\z)')
           $m = $rx.Match($notes)
           if ($m.Success) { $section = $m.Value.Trim() } else { $section = "## $tag" }
-          $footer = @"
-
----
-Windows x64 NSIS 安装包见附件 ``Todo-BuFan_${ver}_x64-setup.exe``（未做代码签名，首次运行如遇 Windows SmartScreen 提示，请选择「更多信息」→「仍要运行」）。完整版本历史见 docs/RELEASE-NOTES.md。
-"@
-          $body = "$section`n$footer"
-          [System.IO.File]::WriteAllText("$env:GITHUB_WORKSPACE/release-body.md", $body, (New-Object System.Text.UTF8Encoding($false)))
-          Write-Host "release body preview:`n$($body.Substring(0,[Math]::Min(400,$body.Length)))"
+          $footer = "`n---`nWindows x64 NSIS 安装包见附件 Todo-BuFan_${ver}_x64-setup.exe（未做代码签名，首次运行如遇 Windows SmartScreen 提示，请选择「更多信息」→「仍要运行」）。完整版本历史见 docs/RELEASE-NOTES.md。"
+          $body = "$section$footer"
+          $path = Join-Path $env:GITHUB_WORKSPACE "release-body.md"
+          [System.IO.File]::WriteAllText($path, $body, (New-Object System.Text.UTF8Encoding($false)))
+          Write-Host "release body chars: $($body.Length)"
 
       - name: Build & Release
         uses: tauri-apps/tauri-action@v0
