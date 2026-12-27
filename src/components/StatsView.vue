@@ -68,6 +68,7 @@ const pieOption = computed(() => ({
     type: "pie", radius: ["46%", "72%"], center: ["34%", "50%"], avoidLabelOverlap: true,
     itemStyle: { borderColor: tipBg.value, borderWidth: 3, borderRadius: 6 },
     label: { show: true, formatter: "{b}\n{d}%", color: axisText.value, fontSize: 11 },
+    labelLayout: { hideOverlap: true },
     labelLine: { length: 6, length2: 6 },
     emphasis: { label: { show: true } },
     data: byList.value,

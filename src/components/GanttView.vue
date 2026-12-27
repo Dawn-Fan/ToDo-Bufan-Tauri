@@ -81,16 +81,29 @@ const barColor = (b: GanttBar): string => {
 
 // 拖动改期
 const drag = ref<{ id: number; x0: number; dx: number } | null>(null);
+// 真实拖动结束后浏览器还会补发一次 click；用位移阈值抑制，避免拖完误开详情抽屉
+let dragMoved = false;
 function onBarDown(e: PointerEvent, b: GanttBar) {
   try {
     (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
   } catch {
     /* 无活动指针（如程序化事件）时忽略，不影响后续拖动状态 */
   }
+  dragMoved = false;
   drag.value = { id: b.todo_id, x0: e.clientX, dx: 0 };
 }
 function onBarMove(e: PointerEvent) {
-  if (drag.value) drag.value.dx = e.clientX - drag.value.x0;
+  if (drag.value) {
+    drag.value.dx = e.clientX - drag.value.x0;
+    if (Math.abs(drag.value.dx) > 4) dragMoved = true;
+  }
+}
+function onBarClick(id: number) {
+  if (dragMoved) {
+    dragMoved = false;
+    return;
+  }
+  actions.openTodo(id);
 }
 function onBarUp() {
   const d = drag.value;
@@ -185,7 +198,7 @@ function onBarUp() {
                     background: barColor(b),
                   }"
                   @pointerdown.stop="onBarDown($event, b)"
-                  @click.stop="actions.openTodo(b.todo_id)"
+                  @click.stop="onBarClick(b.todo_id)"
                 >
                   <div class="fill" :style="{ width: b.progress + '%' }" />
                   <span class="bt">{{ b.title }}</span>
