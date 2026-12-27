@@ -71,7 +71,7 @@ Tauri 插件提供单实例、系统托盘（显示 / 隐藏 / 退出，关闭�
 
 ### 视觉与性能
 
-采用 **B · 专业工具感**视觉体系：低饱和中性底 + 单一品牌蓝（`#125FD6`）+ 高信息密度，浅 / 深两套 CSS token 统一定义在 `src/style.css`，文本与语义色按 WCAG AA 校准（`python scripts/check_design_tokens.py` 校验 30 项全过）；无光斑、无背景模糊与装饰渐变。「流畅模式」关闭阴影与过渡动效降低 GPU 开销。布局采用满高容器（`.app { height: 100dvh; overflow: hidden }`），仅主内容区滚动，避免滚动条显隐导致的横向抖动与底部空白。详见 [docs/DESIGN-TOKENS.md](docs/DESIGN-TOKENS.md)。
+采用 **Apple HIG / macOS** 视觉体系（依 [apple-design-skill](https://github.com/dickwu/apple-design-skill) 语义色令牌）：浅灰分组背景 + 白色内嵌卡片 + 发丝分隔线 + 克制强调蓝（`--brand #0062ce` / 实心 `--brand-solid #0071ec`），浅 / 深两套 CSS token 统一定义在 `src/style.css`，文本与语义色按 WCAG AA 校准（`python scripts/check_design_tokens.py` 校验全过）；统一工具栏（红绿灯 + 居中标题）、分组内嵌列表、SF 系统字体栈。无装饰渐变；内容层禁用背景模糊以保性能与可读。「流畅模式」关闭阴影与过渡动效。布局采用满高容器（`.app { height: 100dvh; overflow: hidden }`），仅主内容区滚动。详见 [docs/DESIGN-SPEC.md](docs/DESIGN-SPEC.md) 与 [docs/DESIGN-TOKENS.md](docs/DESIGN-TOKENS.md)。
 
 ## 目录结构
 
@@ -125,7 +125,8 @@ python scripts/check_design_tokens.py # 设计 token 对比度静态校验（32 
 | 文档 | 内容 |
 |---|---|
 | [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) | 需求规格：与实现解耦的功能与非功能要求 |
-| [docs/DESIGN-TOKENS.md](docs/DESIGN-TOKENS.md) | 设计 token 与视觉规范（B · 专业工具感、WCAG AA 对比度基线） |
+| [docs/DESIGN-TOKENS.md](docs/DESIGN-TOKENS.md) | 设计 token 与视觉规范（Apple HIG 语义色、WCAG AA 对比度基线） |
+| [docs/DESIGN-SPEC.md](docs/DESIGN-SPEC.md) | 设计规范（macOS 统一工具栏 / 分组内嵌列表 / 控件与可访问性约定） |
 | [docs/IMPLEMENTATION-NOTES.md](docs/IMPLEMENTATION-NOTES.md) | 移植实现笔记：关键决策、踩坑与漂移防线 |
 | [docs/UI-STRUCTURE.md](docs/UI-STRUCTURE.md) | 页面框架地图与常见改动落点 |
 | [docs/TEST-CASES.md](docs/TEST-CASES.md) | 自动化覆盖、手动用例与已知回归点 |
