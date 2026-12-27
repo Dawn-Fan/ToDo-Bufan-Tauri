@@ -79,18 +79,19 @@ const barColor = (b: GanttBar): string => {
   return m[b.priority] || m.None;
 };
 
-// 拖动改期
-const drag = ref<{ id: number; x0: number; dx: number } | null>(null);
+// 拖动改期：move=整体平移；start/end=只调开始或截止时间（拖条的左右边缘）
+type DragMode = "move" | "start" | "end";
+const drag = ref<{ id: number; mode: DragMode; x0: number; dx: number } | null>(null);
 // 真实拖动结束后浏览器还会补发一次 click；用位移阈值抑制，避免拖完误开详情抽屉
 let dragMoved = false;
-function onBarDown(e: PointerEvent, b: GanttBar) {
+function onBarDown(e: PointerEvent, b: GanttBar, mode: DragMode = "move") {
   try {
     (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
   } catch {
     /* 无活动指针（如程序化事件）时忽略，不影响后续拖动状态 */
   }
   dragMoved = false;
-  drag.value = { id: b.todo_id, x0: e.clientX, dx: 0 };
+  drag.value = { id: b.todo_id, mode, x0: e.clientX, dx: 0 };
 }
 function onBarMove(e: PointerEvent) {
   if (drag.value) {
@@ -98,12 +99,21 @@ function onBarMove(e: PointerEvent) {
     if (Math.abs(drag.value.dx) > 4) dragMoved = true;
   }
 }
-function onBarClick(id: number) {
-  if (dragMoved) {
-    dragMoved = false;
-    return;
+function barStyle(b: GanttBar) {
+  let left = b.x;
+  let width = b.width;
+  const d = drag.value && drag.value.id === b.todo_id ? drag.value : null;
+  if (d) {
+    if (d.mode === "move") left = b.x + d.dx;
+    else if (d.mode === "start") {
+      const dx = Math.min(d.dx, b.width - 24);
+      left = b.x + dx;
+      width = b.width - dx;
+    } else {
+      width = Math.max(24, b.width + d.dx);
+    }
   }
-  actions.openTodo(id);
+  return { left: left + "px", width: width + "px", background: barColor(b) };
 }
 function onBarUp() {
   const d = drag.value;
@@ -118,13 +128,36 @@ function onBarUp() {
   if (gd.value.zoom === 0) delta = Math.round(d.dx / (pxD / 24)) * 3600;
   else delta = Math.round(d.dx / pxD) * DAY;
   if (!delta) return;
-  const hasStart = !!t.start_at;
-  const hasDue = !!t.due_at;
-  if (!hasStart && !hasDue) return;
   const patch: Record<string, unknown> = {};
-  if (hasStart) patch.start_at = (t.start_at as number) + delta;
-  if (hasDue) patch.due_at = (t.due_at as number) + delta;
+  if (d.mode === "move") {
+    const hasStart = !!t.start_at;
+    const hasDue = !!t.due_at;
+    if (!hasStart && !hasDue) return;
+    if (hasStart) patch.start_at = (t.start_at as number) + delta;
+    if (hasDue) patch.due_at = (t.due_at as number) + delta;
+  } else if (d.mode === "start") {
+    if (!t.due_at && !t.start_at) return;
+    const bar = gd.value.bars.find((x) => x.todo_id === d.id);
+    const spanSecs = bar ? Math.round((bar.width / pxD) * DAY) : 3600;
+    const effStart = t.start_at ?? (t.due_at as number) - spanSecs;
+    let ns = effStart + delta;
+    if (t.due_at) ns = Math.min(ns, (t.due_at as number) - 3600);
+    patch.start_at = ns;
+  } else {
+    if (!t.due_at && !t.start_at) return;
+    const effDue = t.due_at ?? (t.start_at as number);
+    let nd = effDue + delta;
+    if (t.start_at) nd = Math.max(nd, (t.start_at as number) + 3600);
+    patch.due_at = nd;
+  }
   actions.updateTodo(d.id, patch);
+}
+function onBarClick(id: number) {
+  if (dragMoved) {
+    dragMoved = false;
+    return;
+  }
+  actions.openTodo(id);
 }
 </script>
 
@@ -192,16 +225,14 @@ function onBarUp() {
                 <div
                   class="bar"
                   :class="{ dragging: drag?.id === b.todo_id }"
-                  :style="{
-                    left: (b.x + (drag?.id === b.todo_id ? drag.dx : 0)) + 'px',
-                    width: b.width + 'px',
-                    background: barColor(b),
-                  }"
-                  @pointerdown.stop="onBarDown($event, b)"
+                  :style="barStyle(b)"
+                  @pointerdown.stop="onBarDown($event, b, 'move')"
                   @click.stop="onBarClick(b.todo_id)"
                 >
                   <div class="fill" :style="{ width: b.progress + '%' }" />
                   <span class="bt">{{ b.title }}</span>
+                  <div class="hnd l" @pointerdown.stop="onBarDown($event, b, 'start')" />
+                  <div class="hnd r" @pointerdown.stop="onBarDown($event, b, 'end')" />
                 </div>
               </div>
             </div>
@@ -249,4 +280,8 @@ function onBarUp() {
 .bar.dragging { cursor: grabbing; z-index: 5; box-shadow: var(--sh-pop); transform: scale(1.02); }
 .bar .fill { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(255, 255, 255, 0.22); }
 .bt { position: relative; overflow: hidden; text-overflow: ellipsis; z-index: 1; }
+.bar .hnd { position: absolute; top: 0; bottom: 0; width: 9px; z-index: 3; cursor: ew-resize; }
+.bar .hnd.l { left: 0; border-radius: 7px 0 0 7px; }
+.bar .hnd.r { right: 0; border-radius: 0 7px 7px 0; }
+.bar .hnd:hover { background: rgba(255, 255, 255, 0.28); }
 </style>
