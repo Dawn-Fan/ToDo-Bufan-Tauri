@@ -2,9 +2,16 @@
 
 本文件记录 [ToDo-Bufan-Tauri](https://github.com/Dawn-Fan/ToDo-Bufan-Tauri) 的正式发布历史，按版本倒序排列，采用「新增 / 变更 / 修复」分类，并标注对应的 [实现笔记](IMPLEMENTATION-NOTES.md) 小节与 [GitHub Releases](https://github.com/Dawn-Fan/ToDo-Bufan-Tauri/releases)。
 
-- **版本口径**：以 GitHub Release tag、`package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 为准，遵循 Semantic Versioning；当前版本 **v0.7.16**。
+- **版本口径**：以 GitHub Release tag、`package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 为准，遵循 Semantic Versioning；当前版本 **v0.7.17**。
 - **发布产物**：Windows x64 NSIS 安装包 `Todo-BuFan_<版本>_x64-setup.exe`（不提供 `.msi`）。安装包未做代码签名。
 - **数据兼容**：与 GPUI 原版 [ToDo-BuFan](https://github.com/Dawn-Fan/ToDo-BuFan) 共用 v11 本地数据（`%APPDATA%\todo-bufan\todos.json`），无需迁移。
+
+## v0.7.17
+
+**设计系统**
+- 全面对齐 Apple HIG（依 [apple-design-skill](https://github.com/dickwu/apple-design-skill) `references/tokens.md`）：`style.css` 的 `:root`/`html.dark` 令牌整体重映射为 Apple 语义色（label/secondaryLabel/tertiaryLabel、systemGroupedBackground `#f2f2f7`、accent `#0071ec`/`#0974df`、systemGray 边框），圆角升到 14/10/8、字号对齐 SF 尺度（13 基准 / 标题 22）、字体栈改为 `-apple-system / SF Pro Text` 优先、动效曲线改 `cubic-bezier(.32,.72,0,1)`。
+- 为通过 WCAG 门禁（`check_design_tokens.py` 30 项），Apple 原色 `#007aff`/`#ff3b30`/`#ff9500` 在白底对比不足处改用同色相达标深色（`--brand #0062ce`、`--danger/--hi #d70015`、`--mid #c97814`、`--none #6d6d72` 等）；实心按钮底用 `--*-solid` 变体保证白字 ≥4.5:1。
+- 同步 `core/src/lib.rs::theme_consts`（BRAND / FLAG_* / LIST_COLORS）与 `src/store.ts::priColor`，避免图表 / 新建清单 / 优先级色与 Web UI 漂移；更新 `docs/DESIGN-TOKENS.md` 至 Apple HIG 口径。
 
 ## v0.7.16
 
