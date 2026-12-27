@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, watch, computed } from "vue";
-import { Moon, Sun, Terminal } from "@lucide/vue";
 import { store, actions, filterCounts } from "./store";
-import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
 import { isTauri } from "./backend";
 import NavRail from "./components/NavRail.vue";
@@ -118,21 +116,10 @@ watch(() => store.data?.settings?.scrollbar_mode, applyScrollbarMode);
     <div class="app-row">
     <NavRail />
     <div class="mid">
-      <header class="topbar">
-        <div class="tb-l">
-          <h1 class="tb-title">{{ meta.t }}</h1>
-          <span class="tb-sub">{{ subtitle }}</span>
-        </div>
-        <div class="tb-r">
-          <Button variant="outline" size="icon-sm" class="tbtn" title="命令面板 · Ctrl+K" aria-label="命令面板" @click="store.paletteOpen = true">
-            <Terminal :size="16" />
-          </Button>
-          <Button variant="outline" size="icon-sm" class="tbtn" :title="store.data?.settings?.dark ? '切到浅色' : '切到深色'" :aria-label="store.data?.settings?.dark ? '切到浅色' : '切到深色'" @click="actions.setDark(!store.data?.settings?.dark)">
-            <Sun v-if="store.data?.settings?.dark" :size="16" />
-            <Moon v-else :size="16" />
-          </Button>
-        </div>
-      </header>
+      <div class="viewhead">
+        <h1 class="vh-title">{{ meta.t }}</h1>
+        <span class="vh-sub">{{ subtitle }}</span>
+      </div>
       <div class="body">
         <AppSidebar />
         <main class="main">
@@ -175,20 +162,9 @@ watch(() => store.data?.settings?.scrollbar_mode, applyScrollbarMode);
 .app { height: 100vh; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
 .app-row { flex: 1; display: flex; min-height: 0; min-width: 0; }
 .mid { flex: 1; display: flex; flex-direction: column; min-width: 0; }
-.topbar {
-  height: 54px; flex: none; display: flex; align-items: center; justify-content: space-between;
-  padding: 0 20px; background: var(--glass); border-bottom: 1px solid var(--border);
-}
-.tb-l { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
-.tb-title { font-size: 18px; color: var(--text); }
-.tb-sub { font-size: 12.5px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tb-r { display: flex; align-items: center; gap: 8px; }
-.tbtn {
-  width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--border);
-  background: var(--panel); color: var(--text-2); display: grid; place-items: center; transition: all 0.14s;
-}
-.tbtn:hover { color: var(--brand); border-color: var(--brand); }
-.tbtn svg { width: 18px; height: 18px; }
+.viewhead { flex: none; display: flex; align-items: baseline; gap: 12px; padding: 16px 24px 10px; }
+.vh-title { font-size: 26px; font-weight: 700; color: var(--text); letter-spacing: -0.015em; margin: 0; }
+.vh-sub { font-size: 13px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .body { flex: 1; display: flex; min-height: 0; }
 .main { flex: 1; overflow: auto; scrollbar-gutter: stable; padding: 16px 20px; min-width: 0; }
 </style>

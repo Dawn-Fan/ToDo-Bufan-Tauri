@@ -42,6 +42,26 @@ jobs:
       - name: Generate app icons
         run: npx @tauri-apps/cli icon src-tauri/app-icon.png
 
+      - name: Compose release notes
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = "${{ github.ref_name }}"
+          $ver = $tag.TrimStart('v')
+          $notes = Get-Content docs/RELEASE-NOTES.md -Raw -Encoding UTF8
+          # 抓取 "## v<ver>" 到下一个 "## v" 或文件末尾之间的段落
+          $rx = [regex]('(?ms)^\s*##\s+v' + [regex]::Escape($ver) + '\b.*?(?=^\s*##\s+v|\z)')
+          $m = $rx.Match($notes)
+          if ($m.Success) { $section = $m.Value.Trim() } else { $section = "## $tag" }
+          $footer = @"
+
+---
+Windows x64 NSIS 安装包见附件 ``Todo-BuFan_${ver}_x64-setup.exe``（未做代码签名，首次运行如遇 Windows SmartScreen 提示，请选择「更多信息」→「仍要运行」）。完整版本历史见 docs/RELEASE-NOTES.md。
+"@
+          $body = "$section`n$footer"
+          [System.IO.File]::WriteAllText("$env:GITHUB_WORKSPACE/release-body.md", $body, (New-Object System.Text.UTF8Encoding($false)))
+          Write-Host "release body preview:`n$($body.Substring(0,[Math]::Min(400,$body.Length)))"
+
       - name: Build & Release
         uses: tauri-apps/tauri-action@v0
         env:
@@ -50,32 +70,7 @@ jobs:
           # 仅在 tag 触发时创建正式 Release；手动触发走草稿/构建产物
           tagName: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
           releaseName: ${{ startsWith(github.ref, 'refs/tags/v') && format('Todo不烦 (Tauri) {0}', github.ref_name) || '' }}
-          releaseBody: |
-            ## Todo不烦 v0.7.7（Tauri + Vue 3 重构版）
-
-            Windows x64 NSIS 安装包见附件 `Todo-BuFan_*_x64-setup.exe`（未提供 `.msi`；安装包未做代码签名，首次运行若出现 Windows SmartScreen 提示，请选择「更多信息」→「仍要运行」）。
-
-            ### v0.7.7 更新
-
-            **新增 / 接通**
-            - 回收站自动清理正式接线：启动加载与调整保留天数 / 条数时按核心 `prune_trash` 清理超期、超量条目，回收站新增「清理过期」手动入口。
-            - 已软删需求可在回收站查看并一键恢复；回收站计数同步包含需求。
-            - 人员列显示名可点击改名（内置列与自定义列均可，key 与已有数据不变）；人员改名同步更新需求负责人与任务负责人。
-            - 清单支持归档 / 取消归档，侧栏折叠展示「已归档清单」，收集箱受保护不可归档。
-            - 命令面板支持直接搜索需求并打开详情；每日摘要去重日期 `last_digest` 落盘到数据文件，清缓存 / 换会话也不会一天弹两次。
-            - CI 前端 `vue-tsc` 类型检查升级为硬门禁。
-
-            **变更**
-            - `#autotest` 扩至 62 项运行时断言；v0.7.6 已完成控件层向 shadcn-vue 全量迁移并移除 `naive-ui`。
-
-
-            ### 当前功能
-            - **数据与隐私**：纯本地离线、无账号、无遥测；沿用 v11 数据格式（`%APPDATA%\todo-bufan\todos.json`），与 GPUI 原版 [ToDo-BuFan](https://github.com/Dawn-Fan/ToDo-BuFan) 共用数据目录，无需迁移。人员敏感字段默认脱敏，导出 CSV 时永久排除敏感列。
-            - **功能覆盖**：任务与智能视图、中文自然语言时间、子任务、前置依赖与阻塞态、附件、委派交接台账、日历（日议程）、甘特图（拖动改期）、流水线需求看板（阶段管理）、统计、人员花名册与 CSV 导出、提醒与每日摘要、全局标签管理、清单排序、语义分组、团队负载、设置与备份、深浅主题、系统托盘、单实例、开机自启与全局快捷键（`CmdOrCtrl+Alt+T`）。
-
-            ### 说明
-            - 系统通知仅在「每日摘要」开启后每天首次启动时汇总推送一次，或点击提醒页「推送今日摘要」触发，需授权；应用未运行时不会提醒。
-            - 详见 [README](https://github.com/Dawn-Fan/ToDo-Bufan-Tauri#readme) 与 [发布记](https://github.com/Dawn-Fan/ToDo-Bufan-Tauri/blob/main/docs/RELEASE-NOTES.md)。
+          releaseBodyPath: release-body.md
           releaseDraft: false
           prerelease: false
           args: --target x86_64-pc-windows-msvc

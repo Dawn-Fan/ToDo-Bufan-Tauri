@@ -40,6 +40,7 @@
   /* 中性表面：Apple systemGroupedBackground / secondarySystemGroupedBackground */
   --bg: #f2f2f7;
   --bg-grad: #f2f2f7;
+  --toolbar: rgba(246, 246, 250, 0.82);
   --glass: #ffffff;
   --glass-2: #ffffff;
   --panel: #ffffff;
@@ -110,6 +111,7 @@ html.dark {
 
   --bg: #000000;
   --bg-grad: #000000;
+  --toolbar: rgba(40, 40, 44, 0.82);
   --glass: #1c1c1e;
   --glass-2: #1c1c1e;
   --panel: #1c1c1e;
