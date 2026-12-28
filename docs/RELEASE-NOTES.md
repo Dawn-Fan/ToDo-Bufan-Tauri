@@ -2,14 +2,19 @@
 
 本文件记录 [ToDo-Bufan-Tauri](https://github.com/Dawn-Fan/ToDo-Bufan-Tauri) 的正式发布历史，按版本倒序排列，采用「新增 / 变更 / 修复」分类，并标注对应的 [实现笔记](IMPLEMENTATION-NOTES.md) 小节与 [GitHub Releases](https://github.com/Dawn-Fan/ToDo-Bufan-Tauri/releases)。
 
-- **版本口径**：以 GitHub Release tag、`package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 为准，遵循 Semantic Versioning；当前版本 **v0.7.23**。
+- **版本口径**：以 GitHub Release tag、`package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 为准，遵循 Semantic Versioning；当前版本 **v0.7.24**。
 - **发布产物**：Windows x64 NSIS 安装包 `Todo-BuFan_<版本>_x64-setup.exe`（不提供 `.msi`）。安装包未做代码签名。
 - **数据兼容**：与 GPUI 原版 [ToDo-BuFan](https://github.com/Dawn-Fan/ToDo-BuFan) 共用 v11 本地数据（`%APPDATA%\todo-bufan\todos.json`），无需迁移。
+
+## v0.7.24
+
+**修复**
+- 甘特月视图收尾：真机验证发现 v0.7.23 的月档保底格宽 28px 偏大——典型窗口下时间轴约 750px，÷31≈24px 小于 28px 会被保底顶起，月末 28–31 号仍溢出、需再拖一点。现将保底降到 22px，典型窗口整月完全铺满、无横向滚动；同时把浏览器 mock 的三档列宽算法与 `core::day_width_for` 精确对齐（日 720 / 周 96 / 月 22 保底）。
 
 ## v0.7.23
 
 **修复**
-- 甘特月视图「横向要拖很久 / 同一天任务堆成一块」：核心 `day_width_for` 月档此前按当月**最长标题**撑宽每一格（上限 `MONTH_MAX_DAY_W = 160px`），一条长标题就能把整月拉成近 5000px，横向滚动极久，且同一天的多条任务在超宽格里竖排成一大块色条，看着像堆叠。现改为**按可用宽度铺满整月**（`px_per_day = avail_w / 窗口实际天数`，保底 28px，窄窗口才退化横向滚动），与浏览器 mock 早已采用的算法对齐；条形标题改由左侧名称列承载。移除 `month_day_width` 与 `MONTH_MAX_DAY_W`，新增「月档铺满视口」「窄窗口保底」两条单测（`core/src/gantt.rs`）。
+- 甘特月视图「横向要拖很久 / 同一天任务堆成一块」：核心 `day_width_for` 月档此前按当月**最长标题**撑宽每一格（上限 `MONTH_MAX_DAY_W = 160px`），一条长标题就能把整月拉成近 5000px，横向滚动极久，且同一天的多条任务在超宽格里竖排成一大块色条，看着像堆叠。现改为**按可用宽度铺满整月**（`px_per_day = avail_w / 窗口实际天数`，保底 22px，窄窗口才退化横向滚动），与浏览器 mock 早已采用的算法对齐；条形标题改由左侧名称列承载。移除 `month_day_width` 与 `MONTH_MAX_DAY_W`，新增「月档铺满视口」「窄窗口保底」两条单测（`core/src/gantt.rs`）。
 
 ## v0.7.22
 

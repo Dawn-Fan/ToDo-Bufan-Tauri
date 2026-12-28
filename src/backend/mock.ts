@@ -468,7 +468,12 @@ export function mockInvoke(cmd: string, a: Record<string, unknown>): AppData {
         startD = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
         span = new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0).getDate();
       }
-      const pxPerDay = Math.max(28, avail / span);
+      // 与 core::day_width_for 对齐：日档整窗保底 720，周档 7 格保底 96，月档按实际天数铺满保底 22
+      const pxPerDay = zoom === 0
+        ? Math.max(avail, 720)
+        : zoom === 1
+          ? Math.max(avail / 7, 96)
+          : Math.max(avail / span, 22);
       const startTs = Math.floor(startD.getTime() / 1000);
       const dow = ["日", "一", "二", "三", "四", "五", "六"];
       const bottom: unknown[] = [];
