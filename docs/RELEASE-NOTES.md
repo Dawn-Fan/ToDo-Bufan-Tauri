@@ -2,9 +2,15 @@
 
 本文件记录 [ToDo-Bufan-Tauri](https://github.com/Dawn-Fan/ToDo-Bufan-Tauri) 的正式发布历史，按版本倒序排列，采用「新增 / 变更 / 修复」分类，并标注对应的 [实现笔记](IMPLEMENTATION-NOTES.md) 小节与 [GitHub Releases](https://github.com/Dawn-Fan/ToDo-Bufan-Tauri/releases)。
 
-- **版本口径**：以 GitHub Release tag、`package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 为准，遵循 Semantic Versioning；当前版本 **v0.7.25**。
+- **版本口径**：以 GitHub Release tag、`package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 为准，遵循 Semantic Versioning；当前版本 **v0.7.26**。
 - **发布产物**：Windows x64 NSIS 安装包 `Todo-BuFan_<版本>_x64-setup.exe`（不提供 `.msi`）。安装包未做代码签名。
 - **数据兼容**：与 GPUI 原版 [ToDo-BuFan](https://github.com/Dawn-Fan/ToDo-BuFan) 共用 v11 本地数据（`%APPDATA%\todo-bufan\todos.json`），无需迁移。
+
+## v0.7.26
+
+**修复（真正的根因）**
+- 甘特图任务行被横向并排摆放、内容宽达 7758px：`App.vue` 的全局（非 scoped）样式 `.body { flex:1; display:flex; min-height:0 }` 命中了 `GanttView` 里的 `.body` 容器，把本应垂直堆叠的任务行排成了一行横排——这正是真机「横向滚动条要滑很久」和「任务看起来堆叠/只剩一条」的根因（v0.7.23/24 的列宽修复只是缓解）。已把甘特容器类名 `.body` 改为 `.gbody` 消除全局污染。DOM 实测：修复前 9 行 top 全为 292、内容宽 7758px；修复后行距 42px 垂直堆叠、内容宽 1030px。
+- 移除 v0.7.25 的临时诊断徽标（`.dbg`）。
 
 ## v0.7.25
 
