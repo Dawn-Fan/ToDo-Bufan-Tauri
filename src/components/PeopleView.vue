@@ -35,8 +35,10 @@ const editingSecret = ref<string | null>(null);
 const secretDraft = ref("");
 const secKey = (p: Person, f: PersonField) => `${p.id}:${f.key}`;
 function beginSecret(p: Person, f: PersonField) {
-  editingSecret.value = secKey(p, f);
-  secretDraft.value = "";
+  const k = secKey(p, f);
+  editingSecret.value = k;
+  // 已点眼睛（明文态）→ 预填真实值，可直接编辑修改；未点眼睛 → 空草稿 + 密码点，输入即覆盖新值。
+  secretDraft.value = revealed.value[k] ? valueOf(p, f.key) : "";
 }
 function commitSecret(p: Person, f: PersonField) {
   const v = secretDraft.value.trim();
@@ -241,10 +243,10 @@ onMounted(async () => {
               <div class="sec-wrap">
                 <Input
                   class="pfi secret"
-                  :type="editingSecret === secKey(r.p, f) ? 'password' : 'text'"
+                  :type="editingSecret === secKey(r.p, f) && !isRevealed(r.p, f) ? 'password' : 'text'"
                   :readonly="editingSecret !== secKey(r.p, f)"
                   :model-value="secretDisplay(r.p, f)"
-                  :placeholder="editingSecret === secKey(r.p, f) ? '输入新值，失焦保存' : '未填写（点击输入）'"
+                  :placeholder="editingSecret === secKey(r.p, f) ? (isRevealed(r.p, f) ? '编辑后失焦保存' : '输入新值，失焦保存') : '未填写（点击输入）'"
                   autocomplete="off"
                   @focus="beginSecret(r.p, f)"
                   @update:model-value="(v) => (secretDraft = String(v))"
