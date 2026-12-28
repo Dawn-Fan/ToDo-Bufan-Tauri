@@ -478,11 +478,18 @@ export const priColor: Record<string, string> = {
   Low: "#0062ce",
   None: "#6d6d72",
 };
+// 未显式配色的标签，按名称哈希稳定映射到 Apple 系统色板，避免一律灰色
+const TAG_PALETTE = [
+  0x007aff, 0x34c759, 0xff9500, 0xff3b30, 0x5856d6, 0xff2d55, 0x00c7be, 0xac7f5e, 0x5ac8fa, 0xaf52de,
+];
 export function tagColor(name: string): string {
   const tg = (store.data?.tags as { name: string; color: number }[] | undefined)?.find(
     (x) => x.name === name,
   );
-  return tg ? hexOf(tg.color) : "#8a91a2";
+  if (tg) return hexOf(tg.color);
+  let h = 0;
+  for (const ch of name) h = (h * 31 + ch.codePointAt(0)!) >>> 0;
+  return hexOf(TAG_PALETTE[h % TAG_PALETTE.length]);
 }
 export function relDue(ts?: number | null): { text: string; tone: "over" | "today" | "soon" | "normal" } | null {
   if (!ts) return null;

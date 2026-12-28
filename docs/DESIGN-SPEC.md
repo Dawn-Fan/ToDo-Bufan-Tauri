@@ -52,8 +52,19 @@
 ## 8. 各页面一致性
 
 - 日历 / 甘特 / 流水线 / 统计 / 人员 / 提醒 / 设置 均复用上述令牌与卡片语言；新增视图请引用 `var(--token)` 并沿用「分组内嵌卡片 + 发丝分隔 + 圆角控件」范式，保持全局一致。
+- **甘特**：左侧任务名列与时间轴统一 `--panel` 底色 + `0.5px --separator` 发丝分隔；行 hover 仅换 `--fill-2` 底色、不位移；条形圆角 8px、轻阴影、可抓握边缘把手。
+- **标签**：每条任务的标签为彩色胶囊（非统一灰）。用户显式配色优先；未配色时按名称哈希稳定映射到 Apple 系统色板（`store.ts::TAG_PALETTE`），文字色经 `readableOn` 择优。
+- **可编辑字段**：任务详情的「清单 / 负责人 / 优先级 / 起止 / 标签 / 备注」均用 shadcn 控件且**任何状态（含已完成）都可修改**；改所属清单走 `update_todo(list_id)`（Rust 侧校验目标清单存在）。
 
-## 9. 维护
+## 9. 完全遵守 Apple HIG（硬约束）
+
+1. 一切颜色 / 字号 / 圆角 / 间距 / 动效必须来自 `style.css` 令牌，禁止组件内裸色值（ECharts canvas 例外，取同名令牌值并注明）。
+2. 视觉以 macOS 桌面惯例为准：统一工具栏（红绿灯 + 居中标题 + 拖拽）、侧栏导航、分组内嵌列表、发丝分隔、圆角胶囊控件、SF 字体。
+3. 可访问性优先：正文 ≥4.5:1、主文本 ≥7:1、命中区 ≥28px、`prefers-reduced-motion` 与流畅模式必须降级动画；由 `check_design_tokens.py` 门禁把关。
+4. 克制用色：强调色只用于主操作 / 选中 / 焦点 / 今日线；内容层禁用背景模糊。
+5. 新增或改动任一界面，先对照本规范与 `DESIGN-TOKENS.md`，不一致即视为缺陷。
+
+## 10. 维护
 
 - 改设计令牌 → 同步 `style.css`、`core/lib.rs::theme_consts`、`store.ts::priColor`、`DESIGN-TOKENS.md`，并跑 `check_design_tokens.py`。
 - 发布说明由各版本 `RELEASE-NOTES.md` 段落自动注入 GitHub Release（见 `.github/workflows/release.yml` 的 Compose release notes 步骤）。

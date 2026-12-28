@@ -255,8 +255,8 @@ function onBarClick(id: number) {
 .empty .lnk { border: none; background: none; color: var(--brand-solid); font: inherit; cursor: pointer; text-decoration: underline; padding: 0; }
 .scroll { overflow: auto; height: 100%; touch-action: none; }
 .inner { position: relative; }
-.hrow { display: flex; position: sticky; top: 0; z-index: 4; background: var(--solid); }
-.hname { flex: none; display: flex; align-items: center; padding: 6px 12px; font-size: 12px; font-weight: 700; color: var(--text-3); border-right: 1px solid var(--sep); position: sticky; left: 0; background: var(--solid); }
+.hrow { display: flex; position: sticky; top: 0; z-index: 4; background: var(--toolbar); border-bottom: 0.5px solid var(--separator); }
+.hname { flex: none; display: flex; align-items: center; padding: 6px 14px; font-size: 12px; font-weight: 700; color: var(--text-3); border-right: 0.5px solid var(--separator); position: sticky; left: 0; background: var(--toolbar); }
 .hright { position: relative; }
 .htop { height: 24px; position: relative; border-bottom: 1px solid var(--sep); }
 .topc { position: absolute; top: 0; height: 24px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: var(--text-2); border-right: 1px solid var(--sep); overflow: hidden; white-space: nowrap; }
@@ -270,10 +270,12 @@ function onBarClick(id: number) {
 .gridlines { position: absolute; top: 0; bottom: 0; z-index: 0; }
 .gl { position: absolute; top: 0; bottom: 0; border-right: 1px solid var(--sep); }
 .gl.wkg { background: color-mix(in srgb, var(--chip) 34%, transparent); }
-.grow { display: flex; height: 40px; align-items: center; border-top: 1px solid var(--sep); position: relative; z-index: 1; }
-.gname { flex: none; display: flex; align-items: center; padding: 0 12px; position: sticky; left: 0; background: var(--solid); z-index: 2; cursor: pointer; }
+.grow { display: flex; height: 42px; align-items: center; border-top: 0.5px solid var(--separator); position: relative; z-index: 1; transition: background 0.12s; }
+.grow:hover { background: var(--fill-2); }
+.grow:hover .gname { background: var(--fill-2); }
+.gname { flex: none; display: flex; align-items: center; padding: 0 14px; position: sticky; left: 0; background: var(--panel); z-index: 2; cursor: pointer; border-right: 0.5px solid var(--separator); }
 .gname:hover .gnm { color: var(--brand); }
-.gnm { font-size: 13px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gnm { font-size: 13px; font-weight: 500; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gtrack { position: relative; height: 100%; }
 .bar { position: absolute; top: 8px; height: 24px; border-radius: 7px; display: flex; align-items: center; padding: 0 8px; color: #fff; font-size: 11px; white-space: nowrap; overflow: hidden; box-shadow: var(--sh-card); cursor: grab; touch-action: none; transition: filter 0.14s, transform 0.08s; }
 .bar:hover { filter: brightness(1.08); }

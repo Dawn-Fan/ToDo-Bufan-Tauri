@@ -3,7 +3,7 @@ import { computed, ref, watch } from "vue";
 import { toast } from "vue-sonner";
 import { Check, ChevronDown, ClipboardList, FileText, FolderOpen, Plus, RotateCcw, X } from "@lucide/vue";
 import { CalendarDateTime, fromDate, getLocalTimeZone, type DateValue } from "@internationalized/date";
-import { store, actions, todoById, allOwners, activeTodos, listName, relDue, hexOf, handState, handKindLabel } from "../store";
+import { store, actions, todoById, allOwners, activeTodos, relDue, hexOf, handState, handKindLabel } from "../store";
 import { isTauri, api } from "../backend";
 import type { Priority, Attachment, AttachmentChild, HandEvent } from "../types";
 import {
@@ -223,7 +223,15 @@ function onDelete() {
 
         <div class="grid2">
           <div class="fld"><Label>清单</Label>
-            <div class="static"><span class="ldot" :style="{ background: hexOf((store.data?.lists.find((l) => l.id === todo!.list_id)?.color ?? 0x125fd6) as number) }" />{{ listName(todo.list_id) }}</div>
+            <Select :model-value="String(todo.list_id)" @update:model-value="(v: any) => actions.updateTodo(todo!.id, { list_id: Number(v) })">
+              <SelectTrigger size="sm" class="w-full">
+                <span class="ldot" :style="{ background: hexOf((store.data?.lists.find((l) => l.id === todo!.list_id)?.color ?? 0x0062ce) as number) }" />
+                <SelectValue placeholder="选择清单" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem v-for="l in (store.data?.lists ?? []).filter((x) => !x.archived)" :key="l.id" :value="String(l.id)">{{ l.name }}</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
           <div class="fld"><Label>负责人</Label>
             <Select :model-value="todo.owner || ''" @update:model-value="(v: any) => actions.updateTodo(todo!.id, { owner: String(v ?? '') })">

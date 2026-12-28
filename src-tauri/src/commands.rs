@@ -220,6 +220,7 @@ pub fn update_todo(
     due_at: Option<Option<i64>>,
     notes: Option<String>,
     tags: Option<Vec<String>>,
+    list_id: Option<u64>,
 ) -> AppData {
     let mut data = state.data.lock().unwrap();
     if let Some(t) = data.todos.iter_mut().find(|t| t.id == id) {
@@ -246,6 +247,12 @@ pub fn update_todo(
         }
         if let Some(v) = tags {
             t.tags = v;
+        }
+        if let Some(v) = list_id {
+            // 仅当目标清单存在才改所属，避免指向失效清单
+            if data.lists.iter().any(|l| l.id == v) {
+                t.list_id = v;
+            }
         }
     }
     commit(&mut data);

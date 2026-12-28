@@ -205,6 +205,7 @@ export function mockInvoke(cmd: string, a: Record<string, unknown>): AppData {
         if (a.due_at !== undefined) t.due_at = (a.due_at as number | null) ?? null;
         if (a.notes !== undefined) t.notes = String(a.notes);
         if (a.tags !== undefined) t.tags = a.tags as string[];
+        if (a.list_id !== undefined) t.list_id = Number(a.list_id);
       }
       return ret();
     }
