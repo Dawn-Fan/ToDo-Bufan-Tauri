@@ -188,28 +188,21 @@ function act(fn: () => void) {
           <Search :size="16" />
           <Input v-model="store.query" class="s-input" placeholder="搜索任务 / 负责人 / 标签…" />
         </div>
-        <button
-          v-if="store.tagFilter"
-          class="chip tag on"
-          :style="{ background: tagColor(store.tagFilter), color: readableOn(tagColor(store.tagFilter)) }"
-          :title="'点击取消标签筛选：' + store.tagFilter"
-          @click="toggleTag(store.tagFilter)"
-        >{{ store.tagFilter }} ✕</button>
-        <Select :model-value="store.ownerFilter ?? ''" @update:model-value="(v: any) => (store.ownerFilter = v || null)">
+        <Select :model-value="store.ownerFilter ?? '__all__'" @update:model-value="(v: any) => (store.ownerFilter = !v || v === '__all__' ? null : v)">
           <SelectTrigger class="flt2" :class="{ on: store.ownerFilter }" title="按负责人筛选">
             <SelectValue placeholder="全部人员" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="">全部人员</SelectItem>
+            <SelectItem value="__all__">全部人员</SelectItem>
             <SelectItem v-for="o in ownerOpts" :key="o" :value="o">{{ o }}</SelectItem>
           </SelectContent>
         </Select>
-        <Select :model-value="store.tagFilter ?? ''" @update:model-value="(v: any) => (store.tagFilter = v || null)">
+        <Select :model-value="store.tagFilter ?? '__all__'" @update:model-value="(v: any) => (store.tagFilter = !v || v === '__all__' ? null : v)">
           <SelectTrigger class="flt2" :class="{ on: store.tagFilter }" title="按标签筛选">
             <SelectValue placeholder="全部标签" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="">全部标签</SelectItem>
+            <SelectItem value="__all__">全部标签</SelectItem>
             <SelectItem v-for="tg in tagOpts" :key="tg" :value="tg">{{ tg }}</SelectItem>
           </SelectContent>
         </Select>

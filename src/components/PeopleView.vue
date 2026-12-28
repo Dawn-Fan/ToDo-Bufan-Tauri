@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, onMounted } from "vue";
-import { Download, Pencil, Plus, X } from "@lucide/vue";
+import { Download, Pencil, Plus, X, Eye, EyeOff } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -47,6 +47,19 @@ function commitSecret(p: Person, f: PersonField) {
 function cancelSecret() {
   secretDraft.value = "";
   editingSecret.value = null;
+}
+// 小眼睛：切换某个敏感字段是否明文显示真实值（仅查看，不改动数据）。
+const revealed = ref<Record<string, boolean>>({});
+const isRevealed = (p: Person, f: PersonField) => !!revealed.value[secKey(p, f)];
+function toggleReveal(p: Person, f: PersonField) {
+  const k = secKey(p, f);
+  revealed.value = { ...revealed.value, [k]: !revealed.value[k] };
+}
+// 敏感字段的显示值：编辑态=草稿；已点眼睛=真实值；否则=脱敏值。
+function secretDisplay(p: Person, f: PersonField): string {
+  if (editingSecret.value === secKey(p, f)) return secretDraft.value;
+  if (revealed.value[secKey(p, f)]) return valueOf(p, f.key);
+  return maskValue(f, valueOf(p, f.key));
 }
 function commitField(p: Person, f: PersonField, v: string) {
   const cur = valueOf(p, f.key);
@@ -225,19 +238,31 @@ onMounted(async () => {
             />
             <button v-else class="pfl" title="点击改名" @click="startFieldRename(f)">{{ f.label }}</button>
             <template v-if="f.kind === 'Secret'">
-              <Input
-                class="pfi secret"
-                :type="editingSecret === secKey(r.p, f) ? 'password' : 'text'"
-                :readonly="editingSecret !== secKey(r.p, f)"
-                :model-value="editingSecret === secKey(r.p, f) ? secretDraft : maskValue(f, valueOf(r.p, f.key))"
-                :placeholder="editingSecret === secKey(r.p, f) ? '输入新值，失焦保存' : '未填写（点击输入）'"
-                autocomplete="off"
-                @focus="beginSecret(r.p, f)"
-                @update:model-value="(v) => (secretDraft = String(v))"
-                @keyup.enter="(e: any) => e.target.blur()"
-                @keyup.esc="cancelSecret"
-                @blur="commitSecret(r.p, f)"
-              />
+              <div class="sec-wrap">
+                <Input
+                  class="pfi secret"
+                  :type="editingSecret === secKey(r.p, f) ? 'password' : 'text'"
+                  :readonly="editingSecret !== secKey(r.p, f)"
+                  :model-value="secretDisplay(r.p, f)"
+                  :placeholder="editingSecret === secKey(r.p, f) ? '输入新值，失焦保存' : '未填写（点击输入）'"
+                  autocomplete="off"
+                  @focus="beginSecret(r.p, f)"
+                  @update:model-value="(v) => (secretDraft = String(v))"
+                  @keyup.enter="(e: any) => e.target.blur()"
+                  @keyup.esc="cancelSecret"
+                  @blur="commitSecret(r.p, f)"
+                />
+                <button
+                  v-if="valueOf(r.p, f.key)"
+                  type="button"
+                  class="eye"
+                  :title="isRevealed(r.p, f) ? '隐藏' : '查看'"
+                  @mousedown.prevent="toggleReveal(r.p, f)"
+                >
+                  <EyeOff v-if="isRevealed(r.p, f)" :size="14" />
+                  <Eye v-else :size="14" />
+                </button>
+              </div>
             </template>
             <template v-else-if="f.kind === 'Enum'">
               <Select :model-value="valueOf(r.p, f.key)" @update:model-value="(v: any) => commitField(r.p, f, String(v ?? ''))">
@@ -313,8 +338,12 @@ onMounted(async () => {
 .pfl-edit { width: 62px; flex: none; height: 24px; font-size: 11px; padding: 2px 4px; border: 1px solid var(--brand); background: var(--input); color: var(--text); border-radius: 6px; outline: none; box-shadow: none; }
 .pfi { flex: 1; height: 28px; border: 1px solid var(--border); background: var(--input); color: var(--text); border-radius: 8px; padding: 3px 8px; font-size: 12px; outline: none; min-width: 0; box-shadow: none; }
 :deep(.pfi:focus) { border-color: var(--brand); }
-:deep(.pfi.secret) { color: var(--text-2); letter-spacing: 0.4px; }
+:deep(.pfi.secret) { color: var(--text-2); letter-spacing: 0.4px; padding-right: 30px; }
 :deep(.pfi.secret:read-only) { cursor: pointer; }
+.sec-wrap { position: relative; flex: 1; min-width: 0; display: flex; }
+.sec-wrap .pfi { flex: 1; }
+.eye { position: absolute; right: 5px; top: 50%; transform: translateY(-50%); border: none; background: transparent; color: var(--text-4); width: 20px; height: 20px; border-radius: 5px; padding: 0; display: grid; place-items: center; cursor: pointer; }
+.eye:hover { color: var(--brand); background: var(--brand-soft); }
 .sel { padding: 0 22px 0 8px; }
 .fx { border: none; background: transparent; color: var(--text-4); width: 20px; height: 22px; border-radius: 6px; flex: none; padding: 0; display: grid; place-items: center; }
 .fx:hover { color: var(--danger); background: var(--danger-soft); }

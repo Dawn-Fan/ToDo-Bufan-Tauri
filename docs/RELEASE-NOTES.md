@@ -2,9 +2,16 @@
 
 本文件记录 [ToDo-Bufan-Tauri](https://github.com/Dawn-Fan/ToDo-Bufan-Tauri) 的正式发布历史，按版本倒序排列，采用「新增 / 变更 / 修复」分类，并标注对应的 [实现笔记](IMPLEMENTATION-NOTES.md) 小节与 [GitHub Releases](https://github.com/Dawn-Fan/ToDo-Bufan-Tauri/releases)。
 
-- **版本口径**：以 GitHub Release tag、`package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 为准，遵循 Semantic Versioning；当前版本 **v0.7.27**。
+- **版本口径**：以 GitHub Release tag、`package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 为准，遵循 Semantic Versioning；当前版本 **v0.7.28**。
 - **发布产物**：Windows x64 NSIS 安装包 `Todo-BuFan_<版本>_x64-setup.exe`（不提供 `.msi`）。安装包未做代码签名。
 - **数据兼容**：与 GPUI 原版 [ToDo-BuFan](https://github.com/Dawn-Fan/ToDo-BuFan) 共用 v11 本地数据（`%APPDATA%\todo-bufan\todos.json`），无需迁移。
+
+## v0.7.28
+
+**修复 / 优化**
+- 负责人筛选选了某人后无法切回「全部人员」：根因是 shadcn/Radix Select **不接受空字符串作为选项值**，`value=""` 的「全部」项选不中。改用哨兵值 `__all__` 并在回调里映射回 `null`（负责人、标签两个下拉都修）。
+- 人员管理密码（敏感）字段无法查看：新增**小眼睛**按钮，可在「脱敏显示 ↔ 明文显示」间切换（仅查看，不改数据）；有值字段才显示眼睛。预览实测 `3301**********1234` → 明文 `330102199001011234`。
+- 标签筛选视图：移除筛选栏里**多余的彩色标签 chip**，标签筛选现在与负责人筛选一致，仅一个下拉框（选中态由下拉自身呈现）。
 
 ## v0.7.27
 
