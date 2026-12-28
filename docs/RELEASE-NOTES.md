@@ -2,9 +2,16 @@
 
 本文件记录 [ToDo-Bufan-Tauri](https://github.com/Dawn-Fan/ToDo-Bufan-Tauri) 的正式发布历史，按版本倒序排列，采用「新增 / 变更 / 修复」分类，并标注对应的 [实现笔记](IMPLEMENTATION-NOTES.md) 小节与 [GitHub Releases](https://github.com/Dawn-Fan/ToDo-Bufan-Tauri/releases)。
 
-- **版本口径**：以 GitHub Release tag、`package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 为准，遵循 Semantic Versioning；当前版本 **v0.7.21**。
+- **版本口径**：以 GitHub Release tag、`package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 为准，遵循 Semantic Versioning；当前版本 **v0.7.22**。
 - **发布产物**：Windows x64 NSIS 安装包 `Todo-BuFan_<版本>_x64-setup.exe`（不提供 `.msi`）。安装包未做代码签名。
 - **数据兼容**：与 GPUI 原版 [ToDo-BuFan](https://github.com/Dawn-Fan/ToDo-BuFan) 共用 v11 本地数据（`%APPDATA%\todo-bufan\todos.json`），无需迁移。
+
+## v0.7.22
+
+**修复 / 改进**
+- 甘特月视图翻页不能跳到下月：前端 `pan()` 月档步长误用 1 天（核心会吸附到当月 1 号，故点了还在本月）；现对齐核心 `nav_step`（日 1 / 周 7 / 月 31 天），浏览器 mock 也改为「offset 按天推进再吸附到窗口起点」，与真机核心一致（`GanttView.vue` / `mock.ts`）。
+- 甘特任务本就自上而下每任务一行（`v-for` 每 bar 一个 `.grow`），确认非"挤在一行"；若某视图只见少量行，是该窗口内相交任务少，属正常。
+- 人员管理页 Apple 化：新增字段类型、枚举字段两处原生 `NativeSelect` 改为 shadcn `Select`（描边触发器 + 弹出面板），与全局一致（`PeopleView.vue`）。
 
 ## v0.7.21
 
