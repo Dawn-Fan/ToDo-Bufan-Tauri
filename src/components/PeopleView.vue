@@ -3,7 +3,7 @@ import { computed, ref, onMounted } from "vue";
 import { Download, Pencil, Plus, X } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { NativeSelect } from "@/components/ui/native-select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { store, actions, allOwners } from "../store";
 import { api, isTauri } from "../backend";
 import type { FieldKind, Person, PersonField } from "../types";
@@ -184,9 +184,12 @@ onMounted(async () => {
     </div>
     <div v-if="addingField" class="addbox wide">
       <Input v-model="newFieldLabel" class="field smf" placeholder="新字段名，如：工位 / 银行卡号" @keyup.enter="createField" @keyup.esc="addingField = false" />
-      <NativeSelect v-model="newFieldKind" class="field smf sel">
-        <option v-for="k in KIND_OPTIONS" :key="k.v" :value="k.v">{{ k.t }}</option>
-      </NativeSelect>
+      <Select v-model="newFieldKind">
+        <SelectTrigger class="field smf sel"><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectItem v-for="k in KIND_OPTIONS" :key="k.v" :value="k.v">{{ k.t }}</SelectItem>
+        </SelectContent>
+      </Select>
       <Button size="sm" @click="createField">添加字段</Button>
       <span class="fhint">敏感字段在界面默认打码，且永远不会进入 CSV 导出</span>
     </div>
@@ -237,10 +240,13 @@ onMounted(async () => {
               />
             </template>
             <template v-else-if="f.kind === 'Enum'">
-              <NativeSelect class="pfi sel" :model-value="valueOf(r.p, f.key)" @change="(e: any) => commitField(r.p, f, e.target.value)">
-                <option value="">未填写</option>
-                <option v-for="o in f.options ?? []" :key="o" :value="o">{{ o }}</option>
-              </NativeSelect>
+              <Select :model-value="valueOf(r.p, f.key)" @update:model-value="(v: any) => commitField(r.p, f, String(v ?? ''))">
+                <SelectTrigger class="pfi sel"><SelectValue placeholder="未填写" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">未填写</SelectItem>
+                  <SelectItem v-for="o in f.options ?? []" :key="o" :value="o">{{ o }}</SelectItem>
+                </SelectContent>
+              </Select>
             </template>
             <template v-else>
               <Input

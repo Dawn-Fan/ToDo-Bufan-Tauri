@@ -60,7 +60,8 @@ function setZoom(z: number) {
   zoom.value = z;
 }
 function pan(dir: number) {
-  offset.value += dir * (zoom.value === 0 ? 1 : zoom.value === 1 ? 14 : 1);
+  // 步长对齐 core nav_step：日 1 天 / 周 7 天 / 月 31 天（月档会吸附到当月 1 号，故 +31 必进下月）
+  offset.value += dir * (zoom.value === 0 ? 1 : zoom.value === 1 ? 7 : 31);
 }
 function goToday() {
   offset.value = 0;

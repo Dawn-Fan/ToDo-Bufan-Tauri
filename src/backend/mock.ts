@@ -453,19 +453,21 @@ export function mockInvoke(cmd: string, a: Record<string, unknown>): AppData {
       const n = new Date();
       let span: number;
       let startD: Date;
+      // 与 core 对齐：offset_days 为“天”，先算锚点日，再吸附到窗口起点（日=当天/周=周一/月=月初）
+      const anchor = new Date(n.getFullYear(), n.getMonth(), n.getDate() + off);
       if (zoom === 0) {
-        // 日档：与 core 对齐——窗口仅锚点当天，底部为 24 小时刻度
         span = 1;
-        startD = new Date(n.getFullYear(), n.getMonth(), n.getDate());
+        startD = new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate());
       } else if (zoom === 1) {
-        span = 14;
-        startD = new Date(n.getFullYear(), n.getMonth(), n.getDate() - 3);
+        span = 7;
+        startD = new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate());
+        const wd = (startD.getDay() + 6) % 7; // 周一为一周起点
+        startD.setDate(startD.getDate() - wd);
       } else {
-        // 月档：当月
-        startD = new Date(n.getFullYear(), n.getMonth(), 1);
-        span = new Date(n.getFullYear(), n.getMonth() + 1, 0).getDate();
+        // 月档：锚点所在月
+        startD = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
+        span = new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0).getDate();
       }
-      startD.setDate(startD.getDate() + off * (zoom === 2 ? 30 : span));
       const pxPerDay = Math.max(28, avail / span);
       const startTs = Math.floor(startD.getTime() / 1000);
       const dow = ["日", "一", "二", "三", "四", "五", "六"];
