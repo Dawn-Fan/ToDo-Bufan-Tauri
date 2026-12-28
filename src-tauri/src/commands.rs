@@ -223,6 +223,7 @@ pub fn update_todo(
     list_id: Option<u64>,
 ) -> AppData {
     let mut data = state.data.lock().unwrap();
+    let valid_lists: Vec<u64> = data.lists.iter().map(|l| l.id).collect();
     if let Some(t) = data.todos.iter_mut().find(|t| t.id == id) {
         if let Some(v) = title {
             let v = v.trim().to_string();
@@ -250,7 +251,7 @@ pub fn update_todo(
         }
         if let Some(v) = list_id {
             // 仅当目标清单存在才改所属，避免指向失效清单
-            if data.lists.iter().any(|l| l.id == v) {
+            if valid_lists.contains(&v) {
                 t.list_id = v;
             }
         }
