@@ -67,6 +67,38 @@ function goToday() {
   offset.value = 0;
 }
 
+// 【临时诊断 · v0.7.25】定位"月视图只显示 1 条任务"：区分后端只返回 1 条 vs 前端丢数据。
+// 用 JS 复刻 core::build_bars 的窗口过滤，和后端返回的 bars 数对比。定位后删除本段与模板里的 .dbg。
+const dbg = computed(() => {
+  const todos = store.data?.todos ?? [];
+  const dated = todos.filter((t) => !t.deleted_at && (t.due_at || t.start_at));
+  const bars = gd.value?.bars ?? [];
+  // 复刻 build_bars：due_at 存在、且与窗口 [start,end] 有交集（start_date = start_at 或 due）
+  const dayStr = (ts?: number | null) =>
+    ts ? new Date(ts * 1000).toLocaleDateString("sv-SE") : ""; // sv-SE => YYYY-MM-DD
+  const winStart = gd.value?.start ?? "";
+  const winEnd = gd.value?.end ?? "";
+  let inWin = 0;
+  for (const t of dated) {
+    const due = dayStr(t.due_at);
+    const start = t.start_at ? dayStr(t.start_at) : due;
+    if (!due) continue;
+    if (due < winStart || start > winEnd) continue;
+    inWin++;
+  }
+  return {
+    total: todos.length,
+    dated: dated.length,
+    inWin,
+    bars: bars.length,
+    start: winStart || "-",
+    end: winEnd || "-",
+    days: gd.value?.days ?? 0,
+    px: Math.round(gd.value?.px_per_day ?? 0),
+    ids: bars.slice(0, 6).map((b) => b.todo_id).join(","),
+  };
+});
+
 const barColor = (b: GanttBar): string => {
   if (b.completed) return "var(--success)";
   if (b.overdue) return "var(--danger)";
@@ -174,6 +206,7 @@ function onBarClick(id: number) {
         <Button variant="outline" size="icon-sm" aria-label="向后" @click="pan(1)"><ChevronRight :size="15" /></Button>
       </div>
       <div v-if="gd" class="range muted">{{ gd.start }} → 共 {{ gd.days }} 天 · {{ gd.zoom_label }}档</div>
+      <div class="dbg">诊断 总{{ dbg.total }} · 有日期{{ dbg.dated }} · JS窗口内{{ dbg.inWin }} · 后端bars={{ dbg.bars }} · 窗{{ dbg.start }}~{{ dbg.end }} · days={{ dbg.days }} px={{ dbg.px }} · ids[{{ dbg.ids }}]</div>
       <div class="spacer" />
       <div class="hint muted">拖动条形按天改期 · 点击打开任务</div>
     </div>
@@ -251,6 +284,7 @@ function onBarClick(id: number) {
 .range { font-size: 12px; }
 .spacer { flex: 1; }
 .hint { font-size: 12px; }
+.dbg { font-size: 11px; font-family: ui-monospace, monospace; color: #fff; background: #b00020; padding: 2px 8px; border-radius: 6px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gantt { border-radius: var(--r-card); overflow: hidden; flex: 1; min-height: 0; position: relative; }
 .ld, .empty { padding: 50px; text-align: center; color: var(--text-3); font-size: 13px; }
 .empty .lnk { border: none; background: none; color: var(--brand-solid); font: inherit; cursor: pointer; text-decoration: underline; padding: 0; }
