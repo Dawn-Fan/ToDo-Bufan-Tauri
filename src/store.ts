@@ -482,11 +482,13 @@ export const priColor: Record<string, string> = {
 const TAG_PALETTE = [
   0x007aff, 0x34c759, 0xff9500, 0xff3b30, 0x5856d6, 0xff2d55, 0x00c7be, 0xac7f5e, 0x5ac8fa, 0xaf52de,
 ];
+// 历史“未配色”默认灰：数据里存这些值时视为没有真正配色，改用哈希色板
+const TAG_GRAY_DEFAULTS = new Set([0x948b82, 0x636b88, 0x8a91a2, 0x8e8e93, 0x000000]);
 export function tagColor(name: string): string {
   const tg = (store.data?.tags as { name: string; color: number }[] | undefined)?.find(
     (x) => x.name === name,
   );
-  if (tg) return hexOf(tg.color);
+  if (tg && !TAG_GRAY_DEFAULTS.has(tg.color)) return hexOf(tg.color);
   let h = 0;
   for (const ch of name) h = (h * 31 + ch.codePointAt(0)!) >>> 0;
   return hexOf(TAG_PALETTE[h % TAG_PALETTE.length]);
