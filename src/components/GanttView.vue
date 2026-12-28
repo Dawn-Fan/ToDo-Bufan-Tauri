@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount, watch, nextTick } from "vue";
+import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from "vue";
 import { ChevronLeft, ChevronRight } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { api } from "../backend";
 import { store, actions, todoById, hexOf } from "../store";
 import type { GanttData, GanttBar } from "../types";
@@ -10,6 +11,17 @@ const NAME_W = 190;
 // 0 日 / 1 周 / 2 月：初始档位读取 settings.default_zoom（核心 clamp 0–2）。
 const savedZoom = () => Math.min(2, Math.max(0, Number(store.data?.settings?.default_zoom ?? 1)));
 const zoom = ref(savedZoom());
+const zoomVal = computed({
+  get: () => String(zoom.value),
+  set: (v: string) => {
+    if (v !== "") zoom.value = Number(v);
+  },
+});
+// 今日（本地 YYYY-MM-DD），用于表头「今天」列高亮。
+const todayStr = computed(() => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+});
 const offset = ref(0);
 const availW = ref(900);
 const loading = ref(true);
@@ -165,13 +177,13 @@ function onBarClick(id: number) {
 <template>
   <div class="gw">
     <div class="tb">
-      <div class="seg">
-        <button v-for="z in zooms" :key="z.v" :class="{ on: zoom === z.v }" @click="zoom = z.v">{{ z.t }}</button>
-      </div>
+      <ToggleGroup v-model:model-value="zoomVal" type="single" class="seg" aria-label="缩放档位">
+        <ToggleGroupItem v-for="z in zooms" :key="z.v" :value="String(z.v)">{{ z.t }}</ToggleGroupItem>
+      </ToggleGroup>
       <div class="nav">
-        <Button variant="outline" size="icon-sm" aria-label="向前" @click="pan(-1)"><ChevronLeft :size="15" /></Button>
-        <Button variant="outline" size="sm" @click="goToday">回到今天</Button>
-        <Button variant="outline" size="icon-sm" aria-label="向后" @click="pan(1)"><ChevronRight :size="15" /></Button>
+        <Button variant="ghost" size="icon-sm" aria-label="向前" @click="pan(-1)"><ChevronLeft :size="15" /></Button>
+        <Button variant="outline" size="sm" class="today-btn" @click="goToday">回到今天</Button>
+        <Button variant="ghost" size="icon-sm" aria-label="向后" @click="pan(1)"><ChevronRight :size="15" /></Button>
       </div>
       <div v-if="gd" class="range muted">{{ gd.start }} → 共 {{ gd.days }} 天 · {{ gd.zoom_label }}档</div>
       <div class="spacer" />
@@ -202,7 +214,7 @@ function onBarClick(id: number) {
                   v-for="(t, i) in gd.bottom"
                   :key="'b' + i"
                   class="botc"
-                  :class="{ wk: t.is_weekend }"
+                  :class="{ wk: t.is_weekend, today: t.date === todayStr }"
                   :style="{ left: t.x + 'px', width: t.width + 'px' }"
                 >
                   <span class="bl">{{ t.label }}</span>
@@ -213,13 +225,14 @@ function onBarClick(id: number) {
           </div>
           <div class="gbody">
             <!-- 今日线 -->
-            <div v-if="gd.today_x != null" class="todayline" :style="{ left: NAME_W + gd.today_x + 'px' }" />
+            <div v-if="gd.today_x != null" class="todayline" :style="{ left: NAME_W + gd.today_x + 'px' }"><span class="tbadge">今天</span></div>
             <!-- 纵向网格 -->
             <div class="gridlines" :style="{ width: gd.total_width + 'px', left: NAME_W + 'px' }">
               <div v-for="(t, i) in gd.bottom" :key="'g' + i" class="gl" :class="{ wkg: t.is_weekend }" :style="{ left: t.x + 'px', width: t.width + 'px' }" />
             </div>
             <div v-for="b in gd.bars" :key="b.todo_id" class="grow">
               <div class="gname" :style="{ width: NAME_W + 'px' }" @click="actions.openTodo(b.todo_id)">
+                <i class="dot" :style="{ background: barColor(b) }" />
                 <span class="gnm">{{ b.title }}</span>
               </div>
               <div class="gtrack" :style="{ width: gd.total_width + 'px' }">
@@ -232,6 +245,7 @@ function onBarClick(id: number) {
                 >
                   <div class="fill" :style="{ width: b.progress + '%' }" />
                   <span class="bt">{{ b.title }}</span>
+                  <span v-if="b.progress > 0 && b.progress < 100" class="pct">{{ b.progress }}%</span>
                   <div class="hnd l" @pointerdown.stop="onBarDown($event, b, 'start')" />
                   <div class="hnd r" @pointerdown.stop="onBarDown($event, b, 'end')" />
                 </div>
@@ -247,44 +261,78 @@ function onBarClick(id: number) {
 <style scoped>
 .gw { display: flex; flex-direction: column; gap: 12px; height: 100%; }
 .tb { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-.nav { display: flex; align-items: center; gap: 6px; }
-.range { font-size: 12px; }
+.nav { display: flex; align-items: center; gap: 4px; }
+.range { font-size: var(--fs-xs); color: var(--text-3); font-variant-numeric: tabular-nums; }
 .spacer { flex: 1; }
-.hint { font-size: 12px; }
-.gantt { border-radius: var(--r-card); overflow: hidden; flex: 1; min-height: 0; position: relative; }
-.ld, .empty { padding: 50px; text-align: center; color: var(--text-3); font-size: 13px; }
+.hint { font-size: var(--fs-xs); color: var(--text-4); }
+.today-btn { border-radius: var(--r-ctrl); }
+
+/* Apple 分段控件（shadcn ToggleGroup 之上换装） */
+.seg {
+  display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--r-ctrl);
+  background: var(--hover); border: 0.5px solid rgba(0, 0, 0, 0.04);
+}
+.seg :deep(button) {
+  appearance: none; border: 0; background: transparent; cursor: pointer; font: inherit;
+  padding: 4px 16px; border-radius: 8px; font-size: var(--fs-sm); color: var(--text-2);
+  transition: all var(--dur-base) var(--ease-out); box-shadow: none;
+}
+.seg :deep(button:hover) { color: var(--text); background: transparent; }
+.seg :deep(button[data-state="on"]) {
+  background: var(--panel); color: var(--text); font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+}
+
+.gantt { border-radius: var(--r-card); overflow: hidden; flex: 1; min-height: 0; position: relative; background: var(--panel); box-shadow: var(--sh-card); }
+.ld, .empty { padding: 50px; text-align: center; color: var(--text-3); font-size: var(--fs-base); }
 .empty .lnk { border: none; background: none; color: var(--brand-solid); font: inherit; cursor: pointer; text-decoration: underline; padding: 0; }
 .scroll { overflow: auto; height: 100%; touch-action: none; }
 .inner { position: relative; }
-.hrow { display: flex; position: sticky; top: 0; z-index: 4; background: var(--toolbar); border-bottom: 0.5px solid var(--separator); }
-.hname { flex: none; display: flex; align-items: center; padding: 6px 14px; font-size: 12px; font-weight: 700; color: var(--text-3); border-right: 0.5px solid var(--separator); position: sticky; left: 0; background: var(--toolbar); }
+
+/* 表头：毛玻璃 sticky + 两层日期 */
+.hrow { display: flex; position: sticky; top: 0; z-index: 4; background: var(--toolbar); backdrop-filter: blur(14px); border-bottom: 0.5px solid var(--sep); }
+.hname { flex: none; display: flex; align-items: center; padding: 8px 14px; font-size: var(--fs-sm); font-weight: 600; color: var(--text-3); border-right: 0.5px solid var(--sep); position: sticky; left: 0; z-index: 5; background: var(--toolbar); backdrop-filter: blur(14px); }
 .hright { position: relative; }
 .htop { height: 24px; position: relative; border-bottom: 1px solid var(--sep); }
-.topc { position: absolute; top: 0; height: 24px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: var(--text-2); border-right: 1px solid var(--sep); overflow: hidden; white-space: nowrap; }
+.topc { position: absolute; top: 0; height: 24px; display: flex; align-items: center; justify-content: center; font-size: var(--fs-sm); font-weight: 600; color: var(--text-2); border-right: 1px solid var(--sep); overflow: hidden; white-space: nowrap; }
 .hbot { height: 30px; position: relative; }
-.botc { position: absolute; top: 0; height: 30px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 11px; color: var(--text-3); border-right: 1px solid var(--sep); }
-.botc.wk { background: color-mix(in srgb, var(--chip) 60%, transparent); }
-.bl { font-weight: 700; color: var(--text-2); }
+.botc { position: absolute; top: 0; height: 30px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: var(--fs-xs); color: var(--text-3); border-right: 1px solid var(--sep); transition: color var(--dur-base) var(--ease-out); }
+.botc.wk { background: rgba(120, 120, 128, 0.06); }
+.botc.wk .bl { color: var(--text-3); }
+.botc.today { color: var(--brand); }
+.bl { font-weight: 600; color: var(--text-2); }
+.botc.today .bl { color: var(--brand); font-weight: 700; }
 .bs { font-size: 9px; opacity: 0.7; }
+
 .gbody { position: relative; }
-.todayline { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--brand); opacity: 0.6; z-index: 3; pointer-events: none; }
+/* 今天线 + 徽标 */
+.todayline { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--brand); z-index: 3; pointer-events: none; border-radius: 1px; }
+.tbadge { position: absolute; top: 2px; left: 4px; font-size: 9px; font-weight: 700; color: var(--brand); background: var(--brand-soft); padding: 1px 5px; border-radius: 20px; white-space: nowrap; }
 .gridlines { position: absolute; top: 0; bottom: 0; z-index: 0; }
 .gl { position: absolute; top: 0; bottom: 0; border-right: 1px solid var(--sep); }
-.gl.wkg { background: color-mix(in srgb, var(--chip) 34%, transparent); }
-.grow { display: flex; height: 42px; align-items: center; border-top: 0.5px solid var(--separator); position: relative; z-index: 1; transition: background 0.12s; }
-.grow:hover { background: var(--fill-2); }
-.grow:hover .gname { background: var(--fill-2); }
-.gname { flex: none; display: flex; align-items: center; padding: 0 14px; position: sticky; left: 0; background: var(--panel); z-index: 2; cursor: pointer; border-right: 0.5px solid var(--separator); }
+.gl.wkg { background: rgba(120, 120, 128, 0.05); }
+
+/* 任务行：macOS 分组列表 */
+.grow { display: flex; height: 44px; align-items: center; border-top: 0.5px solid var(--sep); position: relative; z-index: 1; transition: background var(--dur-base) var(--ease-out); }
+.grow:first-child { border-top: 0; }
+.grow:hover { background: var(--hover); }
+.gname { flex: none; display: flex; align-items: center; gap: 8px; padding: 0 14px; position: sticky; left: 0; background: var(--panel); z-index: 2; cursor: pointer; border-right: 0.5px solid var(--sep); }
+.grow:hover .gname { background: var(--hover); }
+.dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
 .gname:hover .gnm { color: var(--brand); }
-.gnm { font-size: 13px; font-weight: 500; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gnm { font-size: var(--fs-base); font-weight: 500; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gtrack { position: relative; height: 100%; }
-.bar { position: absolute; top: 8px; height: 24px; border-radius: 7px; display: flex; align-items: center; padding: 0 8px; color: #fff; font-size: 11px; white-space: nowrap; overflow: hidden; box-shadow: var(--sh-card); cursor: grab; touch-action: none; transition: filter 0.14s, transform 0.08s; }
-.bar:hover { filter: brightness(1.08); }
+
+/* 胶囊条形 */
+.bar { position: absolute; top: 9px; height: 26px; border-radius: 13px; display: flex; align-items: center; padding: 0 10px; color: #fff; font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; overflow: hidden; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18); cursor: grab; touch-action: none; transition: filter 0.14s, transform 0.08s, box-shadow 0.14s; }
+.bar:hover { filter: brightness(1.06); transform: scale(1.01); }
 .bar.dragging { cursor: grabbing; z-index: 5; box-shadow: var(--sh-pop); transform: scale(1.02); }
-.bar .fill { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(255, 255, 255, 0.22); }
+.bar .fill { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(255, 255, 255, 0.22); border-radius: inherit; }
 .bt { position: relative; overflow: hidden; text-overflow: ellipsis; z-index: 1; }
-.bar .hnd { position: absolute; top: 0; bottom: 0; width: 9px; z-index: 3; cursor: ew-resize; }
-.bar .hnd.l { left: 0; border-radius: 7px 0 0 7px; }
-.bar .hnd.r { right: 0; border-radius: 0 7px 7px 0; }
-.bar .hnd:hover { background: rgba(255, 255, 255, 0.28); }
+.pct { position: relative; z-index: 1; margin-left: 6px; font-size: 9px; font-weight: 500; opacity: 0.85; }
+/* 拖拽手柄：悬停才显现 */
+.bar .hnd { position: absolute; top: 0; bottom: 0; width: 10px; z-index: 3; cursor: ew-resize; opacity: 0; transition: opacity 0.14s; }
+.bar .hnd.l { left: 0; border-radius: 13px 0 0 13px; }
+.bar .hnd.r { right: 0; border-radius: 0 13px 13px 0; }
+.bar:hover .hnd { opacity: 1; background: rgba(255, 255, 255, 0.28); }
 </style>

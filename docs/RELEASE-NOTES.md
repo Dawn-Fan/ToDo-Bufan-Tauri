@@ -2,9 +2,20 @@
 
 本文件记录 [ToDo-Bufan-Tauri](https://github.com/Dawn-Fan/ToDo-Bufan-Tauri) 的正式发布历史，按版本倒序排列，采用「新增 / 变更 / 修复」分类，并标注对应的 [实现笔记](IMPLEMENTATION-NOTES.md) 小节与 [GitHub Releases](https://github.com/Dawn-Fan/ToDo-Bufan-Tauri/releases)。
 
-- **版本口径**：以 GitHub Release tag、`package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 为准，遵循 Semantic Versioning；当前版本 **v0.7.26**。
+- **版本口径**：以 GitHub Release tag、`package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 为准，遵循 Semantic Versioning；当前版本 **v0.7.27**。
 - **发布产物**：Windows x64 NSIS 安装包 `Todo-BuFan_<版本>_x64-setup.exe`（不提供 `.msi`）。安装包未做代码签名。
 - **数据兼容**：与 GPUI 原版 [ToDo-BuFan](https://github.com/Dawn-Fan/ToDo-BuFan) 共用 v11 本地数据（`%APPDATA%\todo-bufan\todos.json`），无需迁移。
+
+## v0.7.27
+
+**改进（Apple HIG · 甘特图）**
+- 按已确认原型对甘特图做 Apple 风格化，全部基于 shadcn 组件与既有 token：
+  - 缩放档位改用 **shadcn ToggleGroup** 换装的 Apple 分段控件（灰底胶囊容器 + 选中白底浮起阴影）。
+  - 表头改**毛玻璃 sticky**（backdrop blur 14px），两层日期；**今天列**用品牌蓝高亮加粗，周末列浅灰底。
+  - 任务行参考 **macOS 分组列表**：行高 44px、悬停填充、左列 sticky、行前加**状态/优先级色点**（复用条形配色）。
+  - 条形改**胶囊圆角 13px**（含进度遮罩 + 百分比），拖拽手柄改为**悬停才显现**；今天线加「今天」小徽标。
+  - 前进/后退按钮改 ghost 图标按钮，「回到今天」保留 outline。
+- 逻辑与拖拽改期交互不变；预览 DOM 计算样式已验证（分段/胶囊/色点/毛玻璃/今天高亮/百分比全部生效）。
 
 ## v0.7.26
 
