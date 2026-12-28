@@ -63,9 +63,10 @@ impl Zoom {
     /// 所以窄窗口下会退化成横向滚动而不是把「周一」两个字挤没。
     pub const WEEK_MIN_DAY_W: f32 = 96.0;
 
-    /// 月档每天的上下限。见 [`month_day_width`]。
-    pub const MONTH_MIN_DAY_W: f32 = 56.0;
-    pub const MONTH_MAX_DAY_W: f32 = 160.0;
+    /// 月档每天的保底格宽。月档按可用宽度铺满整月（见 [`day_width_for`]），
+    /// 只有窗口窄到每格不足此值时才退化成横向滚动，避免日历列被挤没。
+    /// 不再按最长标题撑宽——真机反馈那样会把整月拉成数千像素、横向要拖很久。
+    pub const MONTH_MIN_DAY_W: f32 = 28.0;
 
     /// 窗口跨度（天数）。月档由 [`window_end`] 按实际月份算。
     pub fn span_days(self) -> i64 {
@@ -137,29 +138,16 @@ pub fn estimate_text_width(text: &str, font_size: f32) -> f32 {
         .sum()
 }
 
-/// 月档每天多宽。
-///
-/// 需求：「按每月最长的标题长度自适应」。取当月所有任务标题**截断后**的最宽者，
-/// 加固定余量（条形端点 + 左右内边距），再夹到 `[MONTH_MIN_DAY_W, MONTH_MAX_DAY_W]`。
-///
-/// 下限存在是因为没有标题、或全是短标题时，格子不该窄到又挤回去；
-/// 上限存在是因为一条 60 字的长标题不该把整月拉成 5000px。
-pub fn month_day_width(titles: &[&str], title_chars: usize) -> f32 {
-    let longest = titles
-        .iter()
-        .map(|t| estimate_text_width(&truncate_chars(t, title_chars), BAR_TITLE_FONT))
-        .fold(0.0_f32, f32::max);
-    (longest + 26.0).clamp(Zoom::MONTH_MIN_DAY_W, Zoom::MONTH_MAX_DAY_W)
-}
-
 /// 某档位的每格像素宽。
 ///
-/// 日档 / 周档按容器铺满（太窄时保底，交给横向滚动）；月档看内容。
-pub fn day_width_for(zoom: Zoom, avail_w: f32, titles: &[&str], title_chars: usize) -> f32 {
+/// 三档都按可用宽度铺满，太窄时保底交给横向滚动：日档整窗一天，周档 7 格，
+/// 月档按窗口实际天数 `days` 铺满——**不再按最长标题撑宽**，否则一条长标题会把
+/// 整月拉成数千像素、逼用户横向拖很久（真机反馈）。条形标题改由左侧名称列承载。
+pub fn day_width_for(zoom: Zoom, avail_w: f32, days: i64) -> f32 {
     match zoom {
         Zoom::Day => avail_w.max(Zoom::DAY_MIN_WIDTH),
         Zoom::Week => (avail_w / Zoom::Week.span_days() as f32).max(Zoom::WEEK_MIN_DAY_W),
-        Zoom::Month => month_day_width(titles, title_chars),
+        Zoom::Month => (avail_w / days.max(1) as f32).max(Zoom::MONTH_MIN_DAY_W),
     }
 }
 
@@ -322,7 +310,8 @@ pub struct Timeline {
 }
 
 impl Timeline {
-    /// 同 [`Timeline::new`]，但月档会用 `titles` 决定列宽。视图走这个。
+    /// 同 [`Timeline::new`]，视图走这个。`titles` / `title_chars` 仅为兼容既有调用保留，
+    /// 月档列宽已改为按可用宽度铺满，不再依赖标题长度（见 [`day_width_for`]）。
     pub fn new_with_titles(
         anchor: NaiveDate,
         zoom: Zoom,
@@ -335,8 +324,8 @@ impl Timeline {
 
     /// 以 `anchor` 所在日期构建窗口（自动对齐刻度边界）。
     ///
-    /// `avail_w` 是时间轴可用像素宽。日档与周档要按它铺满，否则要么横向拖不到头、
-    /// 要么在宽窗口下留一大片空白。月档不看它，看内容（见 [`with_titles`]）。
+    /// `avail_w` 是时间轴可用像素宽。三档都按它铺满（日档整窗、周档 7 格、月档按实际
+    /// 天数），太窄时保底交给横向滚动，避免在宽窗口下留一大片空白或横向拖很久。
     ///
     /// 视图用的是 [`Timeline::new_with_titles`]；这两个不带 titles 的入口
     /// 只服务于「不关心列宽」的测试，所以在二进制里是 dead code。
@@ -351,7 +340,8 @@ impl Timeline {
         Timeline::with_titles(anchor, zoom, avail_w, now, &[], BAR_TITLE_CHARS)
     }
 
-    /// 完整版：月档用 `titles` 里最长的标题决定列宽。
+    /// 完整版：保留 `titles` / `title_chars` 入口以兼容既有调用与测试，
+    /// 但月档列宽已改为「按可用宽度铺满」，不再依赖标题长度（见 [`day_width_for`]）。
     ///
     /// 拆成两个入口是为了让「不带内容也能建窗口」这条路径保持可测——
     /// 大量单测只关心刻度对齐，不该被迫编一组假标题。
@@ -360,13 +350,13 @@ impl Timeline {
         zoom: Zoom,
         avail_w: f32,
         now: i64,
-        titles: &[&str],
-        title_chars: usize,
+        _titles: &[&str],
+        _title_chars: usize,
     ) -> Timeline {
         let start = align_start(anchor, zoom);
         let end = window_end(start, zoom);
         let days = (end - start).num_days() + 1;
-        let px_per_day = day_width_for(zoom, avail_w, titles, title_chars);
+        let px_per_day = day_width_for(zoom, avail_w, days);
         let bottom = build_ticks(start, end, zoom, px_per_day);
         let top = build_head_groups(&bottom, zoom, days as f32 * px_per_day);
         let now_dt = DateTime::from_timestamp(now, 0)
@@ -1319,38 +1309,48 @@ mod tests {
     }
 
     #[test]
-    fn month_day_width_follows_the_longest_title() {
-        // 需求：月档「按每月最长的标题长度自适应」
-        let short = month_day_width(&["开会", "买菜"], BAR_TITLE_CHARS);
-        let long = month_day_width(&["开会", "和下级对齐新版首页视觉规范细节"], BAR_TITLE_CHARS);
-        assert!(
-            long > short,
-            "长标题应把列撑宽：short={short} long={long}"
+    fn month_view_fits_the_viewport_instead_of_the_longest_title() {
+        // 真机反馈：月档曾按最长标题撑到 ~160px/天，一条长标题把整月拉成近 5000px，
+        // 横向要拖很久。现在按可用宽度铺满，长标题不再撑宽列。
+        let long_titles = ["一条特别特别长的任务标题用来撑宽列"];
+        let dec = Timeline::new_with_titles(
+            d(2026, 12, 17),
+            Zoom::Month,
+            900.0,
+            &long_titles,
+            BAR_TITLE_CHARS,
         );
-        // 空标题 / 无任务时落到下限，而不是窄到没法看
+        assert_eq!(dec.days, 31);
         assert!(
-            (month_day_width(&[], BAR_TITLE_CHARS) - Zoom::MONTH_MIN_DAY_W).abs() < 1e-3,
-            "没有标题时用下限"
+            (dec.total_width() - 900.0).abs() < 1.0,
+            "12 月应铺满 900px，实际 {}",
+            dec.total_width()
         );
-        // 上限：一条超长标题不能把整月拉成几千米宽
-        let huge = month_day_width(&["一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十"], BAR_TITLE_CHARS);
         assert!(
-            (huge - Zoom::MONTH_MAX_DAY_W).abs() < 1e-3,
-            "超长标题应被夹到上限，实际 {huge}"
+            dec.px_per_day < 40.0,
+            "列宽应回落到铺满值而非标题撑宽，实际 {}",
+            dec.px_per_day
+        );
+        // 短月份同样按实际天数铺满，不留大片空白也不溢出
+        let feb = Timeline::new_with_titles(d(2026, 2, 10), Zoom::Month, 900.0, &long_titles, BAR_TITLE_CHARS);
+        assert_eq!(feb.days, 28);
+        assert!(
+            (feb.total_width() - 900.0).abs() < 1.0,
+            "2 月也应铺满 900px，实际 {}",
+            feb.total_width()
         );
     }
 
     #[test]
-    fn month_day_width_uses_the_truncated_title() {
-        // 画出来的是截断后的标题（GANTT-05 与 BAR_TITLE_CHARS），
-        // 估算却按整条标题算的话，列会被撑得比实际需要宽
-        let full = "一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十";
-        let capped = "一二三四五六七八九十一二三四五六七八九十"; // 正好 BAR_TITLE_CHARS 个字
-        assert_eq!(
-            month_day_width(&[full], BAR_TITLE_CHARS),
-            month_day_width(&[capped], BAR_TITLE_CHARS),
-            "超过 BAR_TITLE_CHARS 的部分不该再影响列宽"
+    fn month_view_keeps_a_floor_when_the_window_is_too_narrow() {
+        // 窗口很窄时铺满会挤没列，保底到 MONTH_MIN_DAY_W 并退化成横向滚动
+        let tl = Timeline::new_with_titles(d(2026, 12, 17), Zoom::Month, 500.0, &[], BAR_TITLE_CHARS);
+        assert!(
+            (tl.px_per_day - Zoom::MONTH_MIN_DAY_W).abs() < 1e-3,
+            "窄窗口应落到保底格宽，实际 {}",
+            tl.px_per_day
         );
+        assert!(tl.total_width() > 500.0, "保底后应可横向滚动");
     }
 
     #[test]
