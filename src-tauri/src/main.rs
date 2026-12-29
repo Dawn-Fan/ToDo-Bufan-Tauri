@@ -131,6 +131,7 @@ fn main() {
             commands::add_person_field,
             commands::rename_person_field,
             commands::remove_person_field,
+            commands::set_person_field_kind,
             commands::export_people_csv,
             commands::rename_tag,
             commands::remove_tag,

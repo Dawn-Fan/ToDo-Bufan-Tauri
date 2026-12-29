@@ -491,6 +491,20 @@ pub fn remove_person_field(state: State<AppState>, key: String) -> AppData {
     commit(&mut data);
     data.clone()
 }
+#[tauri::command(rename_all = "snake_case")]
+pub fn set_person_field_kind(state: State<AppState>, key: String, kind: String, options: Vec<String>) -> AppData {
+    let mut data = state.data.lock().unwrap();
+    let fk = match kind.as_str() {
+        "Number" => todo_core::people::FieldKind::Number,
+        "Date" => todo_core::people::FieldKind::Date,
+        "Enum" => todo_core::people::FieldKind::Enum,
+        "Secret" => todo_core::people::FieldKind::Secret,
+        _ => todo_core::people::FieldKind::Text,
+    };
+    let _ = data.set_person_field_kind(&key, fk, options);
+    commit(&mut data);
+    data.clone()
+}
 /// 导出花名册 CSV（复用 core::people::to_csv，open_counts 用当前任务口径）。
 #[tauri::command(rename_all = "snake_case")]
 pub fn export_people_csv(state: State<AppState>) -> String {

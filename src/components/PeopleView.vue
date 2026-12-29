@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, onMounted } from "vue";
-import { Download, Pencil, Plus, X, Eye, EyeOff } from "@lucide/vue";
+import { Download, Pencil, Plus, X, Eye, EyeOff, Settings2 } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -151,6 +151,32 @@ function removeField(f: PersonField) {
   if (window.confirm(tip)) actions.removePersonField(f.key);
 }
 
+// 编辑已有字段的定义（类型 / 下拉候选项）。内置列不显示此入口。
+const editDefKey = ref<string | null>(null);
+const editDefKind = ref<FieldKind>("Text");
+const editDefOptions = ref("");
+function startEditDef(f: PersonField) {
+  editDefKey.value = f.key;
+  editDefKind.value = f.kind;
+  editDefOptions.value = (f.options ?? []).join(", ");
+  renamingField.value = null;
+}
+function cancelEditDef() {
+  editDefKey.value = null;
+}
+function saveEditDef(f: PersonField) {
+  const options = editDefKind.value === "Enum"
+    ? editDefOptions.value.split(/[,，、\n]/).map((s) => s.trim()).filter(Boolean)
+    : [];
+  if (editDefKind.value === "Enum" && !options.length) {
+    fieldMsg.value = "下拉类型至少要有一个候选项";
+    return;
+  }
+  fieldMsg.value = "";
+  actions.setPersonFieldKind(f.key, editDefKind.value, options);
+  editDefKey.value = null;
+}
+
 const msg = ref("");
 async function exportCsv() {
   try {
@@ -239,7 +265,20 @@ onMounted(async () => {
               @blur="commitFieldRename(f)"
             />
             <button v-else class="pfl" title="点击改名" @click="startFieldRename(f)">{{ f.label }}</button>
-            <template v-if="f.kind === 'Secret'">
+            <template v-if="editDefKey === f.key">
+              <div class="def-edit">
+                <Select :model-value="editDefKind" @update:model-value="(v: any) => { if (v) editDefKind = v as FieldKind; }">
+                  <SelectTrigger class="pfi sel"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem v-for="k in KIND_OPTIONS" :key="k.v" :value="k.v">{{ k.t }}</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Input v-if="editDefKind === 'Enum'" v-model="editDefOptions" class="pfi" placeholder="候选项，逗号分隔" />
+                <button class="mini def-save" @click="saveEditDef(f)">保存</button>
+                <button class="mini" @click="cancelEditDef()">取消</button>
+              </div>
+            </template>
+            <template v-else-if="f.kind === 'Secret'">
               <div class="sec-wrap">
                 <Input
                   class="pfi secret"
@@ -267,10 +306,10 @@ onMounted(async () => {
               </div>
             </template>
             <template v-else-if="f.kind === 'Enum'">
-              <Select :model-value="valueOf(r.p, f.key)" @update:model-value="(v: any) => commitField(r.p, f, String(v ?? ''))">
+              <Select :model-value="valueOf(r.p, f.key) || '__none__'" @update:model-value="(v: any) => commitField(r.p, f, !v || v === '__none__' ? '' : String(v))">
                 <SelectTrigger class="pfi sel"><SelectValue placeholder="未填写" /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">未填写</SelectItem>
+                  <SelectItem value="__none__">未填写</SelectItem>
                   <SelectItem v-for="o in f.options ?? []" :key="o" :value="o">{{ o }}</SelectItem>
                 </SelectContent>
               </Select>
@@ -283,6 +322,7 @@ onMounted(async () => {
                 @change="(e: any) => commitField(r.p, f, e.target.value)"
               />
             </template>
+            <button v-if="!f.builtin" class="fx" title="编辑字段类型" @click="startEditDef(f)"><Settings2 :size="12" /></button>
             <button v-if="!f.builtin" class="fx" title="删除该自定义字段" @click="removeField(f)"><X :size="12" /></button>
           </div>
           <div v-if="!editFields.length" class="free">还没有字段，点右上角「＋ 字段」添加</div>
@@ -358,5 +398,10 @@ onMounted(async () => {
 .mini { border: none; background: transparent; color: var(--text-4); cursor: pointer; font-size: 12px; padding: 3px 8px; border-radius: 7px; display: inline-flex; align-items: center; gap: 4px; }
 .mini:hover { color: var(--text); background: var(--hover); }
 .mini.del:hover { color: var(--danger); background: var(--danger-soft); }
+.def-edit { flex: 1; display: flex; align-items: center; gap: 6px; min-width: 0; }
+.def-edit .pfi { flex: none; width: 118px; }
+.def-edit .pfi.sel { width: 130px; }
+.mini.def-save { color: var(--brand); }
+.mini.def-save:hover { background: var(--brand-soft); }
 .empty { grid-column: 1 / -1; text-align: center; padding: 60px; color: var(--text-3); }
 </style>

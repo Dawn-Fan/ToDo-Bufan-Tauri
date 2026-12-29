@@ -216,7 +216,8 @@ export const actions = {
   setPersonField: (id: number, key: string, value: string) => apply(api.setPersonField(id, key, value)),
   addPersonField: (label: string, kind: string) => apply(api.addPersonField(label, kind)),
   renamePersonField: (key: string, label: string) => apply(api.renamePersonField(key, label)),
-  removePersonField: (key: string) => apply(api.removePersonField(key)),
+    removePersonField: (key: string) => apply(api.removePersonField(key)),
+    setPersonFieldKind: (key: string, kind: string, options: string[]) => apply(api.setPersonFieldKind(key, kind, options)),
   exportPeopleCsv: () => api.exportPeopleCsv(),
 
   // 标签管理 / 清单排序

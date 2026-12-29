@@ -728,6 +728,20 @@ export function mockInvoke(cmd: string, a: Record<string, unknown>): AppData {
       }
       return ret();
     }
+    case "set_person_field_kind": {
+      const key = String(a.key);
+      const defs = state.person_fields as any[];
+      const f = defs.find((x) => x.key === key);
+      const kind = ["Text", "Number", "Date", "Enum", "Secret"].includes(String(a.kind))
+        ? String(a.kind) : "Text";
+      if (f && !f.builtin) {
+        f.kind = kind;
+        f.options = kind === "Enum"
+          ? Array.from(new Set(((a.options as string[]) ?? []).map((o) => String(o).trim()).filter(Boolean)))
+          : [];
+      }
+      return ret();
+    }
     case "export_people_csv": {
       // 镜像 core::people::to_csv：按 FieldKind 排除 Secret 列、公式注入防护、BOM + CRLF。
       const cols = ((state.person_fields as any[]) ?? []).filter((f) => f.kind !== "Secret");

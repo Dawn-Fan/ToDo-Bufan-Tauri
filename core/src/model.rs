@@ -1130,6 +1130,32 @@ impl AppData {
         Ok(filled)
     }
 
+    /// 修改自定义列的类型（及 `Enum` 候选项）。`key` 不动，已有值全部保留——
+    /// 值本就是字符串，改类型只影响输入控件、导出与脱敏策略。内置列拒绝改类型
+    /// （电话/身份证/密码等有专门语义与导出规则，改类型会破坏这些约定）。
+    pub fn set_person_field_kind(
+        &mut self,
+        key: &str,
+        kind: crate::people::FieldKind,
+        options: Vec<String>,
+    ) -> Result<(), String> {
+        let Some(f) = self.person_fields.iter_mut().find(|f| f.key == key) else {
+            return Err("没有这一列".into());
+        };
+        if f.builtin {
+            return Err("内置列不能改类型，只能改显示名".into());
+        }
+        f.options = if kind == crate::people::FieldKind::Enum {
+            let mut v: Vec<String> = options.iter().map(|o| o.trim().to_string()).filter(|o| !o.is_empty()).collect();
+            v.dedup();
+            v
+        } else {
+            Vec::new()
+        };
+        f.kind = kind;
+        Ok(())
+    }
+
     pub fn distinct_owners(&self) -> Vec<OwnerStat> {
         use std::collections::HashMap;
         let mut map: HashMap<String, OwnerStat> = HashMap::new();
@@ -3413,6 +3439,30 @@ mod tests {
         assert!(data.rename_person_field(&key, "  ").is_err());
         assert!(data.rename_person_field(&key, "手机号码").is_err());
         assert!(data.rename_person_field("x_nope", "不存在").is_err());
+    }
+
+    #[test]
+    fn set_person_field_kind_updates_custom_and_blocks_builtin() {
+        let mut data = AppData::default();
+        let key = data.add_person_field("状态", crate::people::FieldKind::Text).unwrap();
+        // 已有值：改类型后必须原样保留
+        let pid = data.add_person("张三");
+        data.person_by_id_mut(pid).unwrap().extra.insert(key.clone(), "进行中".into());
+        // 改成 Enum 并带上候选项
+        data.set_person_field_kind(&key, crate::people::FieldKind::Enum, vec!["进行中".into(), "已完成".into(), " ".into()])
+            .unwrap();
+        let f = data.person_fields.iter().find(|f| f.key == key).unwrap();
+        assert_eq!(f.kind, crate::people::FieldKind::Enum);
+        assert_eq!(f.options, vec!["进行中".to_string(), "已完成".to_string()], "空候选项应被过滤");
+        assert_eq!(data.persons[0].extra.get(&key).map(|s| s.as_str()), Some("进行中"), "改类型不丢已有值");
+        // 改回 Text 时清空 options
+        data.set_person_field_kind(&key, crate::people::FieldKind::Text, vec![]).unwrap();
+        let f = data.person_fields.iter().find(|f| f.key == key).unwrap();
+        assert_eq!(f.kind, crate::people::FieldKind::Text);
+        assert!(f.options.is_empty());
+        // 内置列拒绝改类型；不存在的列拒绝
+        assert!(data.set_person_field_kind(crate::people::K_PHONE, crate::people::FieldKind::Number, vec![]).is_err());
+        assert!(data.set_person_field_kind("x_nope", crate::people::FieldKind::Text, vec![]).is_err());
     }
 
     #[test]

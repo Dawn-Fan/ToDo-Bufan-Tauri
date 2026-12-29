@@ -142,6 +142,8 @@ export const api = {
   renamePersonField: (key: string, label: string) =>
     call("rename_person_field", { key, label }),
   removePersonField: (key: string) => call("remove_person_field", { key }),
+  setPersonFieldKind: (key: string, kind: string, options: string[]) =>
+    call("set_person_field_kind", { key, kind, options }),
   exportPeopleCsv: () => callResult<string>("export_people_csv", {}),
 
   // 标签管理 / 清单排序

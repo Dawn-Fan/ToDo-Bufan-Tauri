@@ -2,9 +2,16 @@
 
 本文件记录 [ToDo-Bufan-Tauri](https://github.com/Dawn-Fan/ToDo-Bufan-Tauri) 的正式发布历史，按版本倒序排列，采用「新增 / 变更 / 修复」分类，并标注对应的 [实现笔记](IMPLEMENTATION-NOTES.md) 小节与 [GitHub Releases](https://github.com/Dawn-Fan/ToDo-Bufan-Tauri/releases)。
 
-- **版本口径**：以 GitHub Release tag、`package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 为准，遵循 Semantic Versioning；当前版本 **v0.7.29**。
+- **版本口径**：以 GitHub Release tag、`package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 为准，遵循 Semantic Versioning；当前版本 **v0.7.30**。
 - **发布产物**：Windows x64 NSIS 安装包 `Todo-BuFan_<版本>_x64-setup.exe`（不提供 `.msi`）。安装包未做代码签名。
 - **数据兼容**：与 GPUI 原版 [ToDo-BuFan](https://github.com/Dawn-Fan/ToDo-BuFan) 共用 v11 本地数据（`%APPDATA%\todo-bufan\todos.json`），无需迁移。
+
+## v0.7.30
+
+**新增 / 修复**
+- 人员字段可修改：自定义字段行新增「编辑字段类型」齿轮按钮，可把已有字段在 文本/数字/日期/下拉/敏感 之间切换；选「下拉」时可编辑候选项（逗号/顿号/换行分隔）。`key` 不动、已填数据全部保留。内置列（姓名/手机/身份证等）有固定语义与导出规则，仍只可改显示名、不可改类型。
+  - 后端：`core::AppData::set_person_field_kind`（含单测）+ Tauri 命令 `set_person_field_kind` + 前端 api/mock/store 全链路。
+- 顺带修复：人员「下拉」字段的「未填写」选项此前用 `value=""`（Radix 不接受空串，选了清不掉），改为哨兵 `__none__`。
 
 ## v0.7.29
 
